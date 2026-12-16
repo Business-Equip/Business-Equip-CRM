@@ -254,7 +254,7 @@ final class Fields {
 				if ( 'select' !== $field['type'] || ! $required ) {
 					echo '<option value="">' . esc_html__( '— Select —', 'business-equip-crm' ) . '</option>';
 				}
-				foreach ( self::choices( $field ) as $option_value => $option ) {
+				foreach ( self::choices( $field, $value ) as $option_value => $option ) {
 					printf(
 						'<option value="%1$s"%2$s%3$s>%4$s</option>',
 						esc_attr( (string) $option_value ),
@@ -286,10 +286,11 @@ final class Fields {
 	/**
 	 * Choices for a dropdown field.
 	 *
-	 * @param array<string, mixed> $field Field definition.
+	 * @param array<string, mixed> $field   Field definition.
+	 * @param string               $current Current value, kept as a choice even if it is no longer active.
 	 * @return array<string|int, array{label: string, filter: string}>
 	 */
-	public static function choices( array $field ): array {
+	public static function choices( array $field, string $current = '' ): array {
 		$choices = array();
 
 		switch ( $field['type'] ) {
@@ -315,6 +316,14 @@ final class Fields {
 				foreach ( Lookups::options( (string) $field['list'] ) as $lookup_id => $label ) {
 					$choices[ $lookup_id ] = array(
 						'label'  => $label,
+						'filter' => '',
+					);
+				}
+				$current_id = absint( $current );
+				if ( $current_id && ! isset( $choices[ $current_id ] ) && '' !== Lookups::label( $current_id ) ) {
+					$choices[ $current_id ] = array(
+						/* translators: %s: inactive list entry. */
+						'label'  => sprintf( __( '%s (inactive)', 'business-equip-crm' ), Lookups::label( $current_id ) ),
 						'filter' => '',
 					);
 				}

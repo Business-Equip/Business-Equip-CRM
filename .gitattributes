@@ -1,0 +1,6 @@
+# Keep development files out of GitHub's "Download ZIP" / release archives.
+/.gitattributes export-ignore
+/.gitignore     export-ignore
+/composer.json  export-ignore
+/composer.lock  export-ignore
+/phpcs.xml.dist export-ignore

@@ -1,0 +1,30 @@
+<?php
+/**
+ * Uninstall Business Equip CRM.
+ *
+ * Always removes the plugin's capability and options. CRM data (the custom
+ * tables) is only deleted when this line is added to wp-config.php first:
+ *
+ *     define( 'BE_CRM_REMOVE_DATA', true );
+ *
+ * This protects client records from being lost by an accidental uninstall.
+ *
+ * @package BusinessEquip\CRM
+ */
+
+defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
+
+global $wpdb;
+
+foreach ( wp_roles()->role_objects as $be_crm_role ) {
+	$be_crm_role->remove_cap( 'manage_be_crm' );
+}
+
+delete_option( 'be_crm_db_version' );
+
+if ( defined( 'BE_CRM_REMOVE_DATA' ) && BE_CRM_REMOVE_DATA ) {
+	foreach ( array( 'organisations', 'contacts', 'projects', 'products', 'actions', 'notes', 'lookups' ) as $be_crm_table ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Removing the plugin's own tables on uninstall.
+		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'be_crm_' . $be_crm_table ) );
+	}
+}

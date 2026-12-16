@@ -32,6 +32,39 @@ final class Shortcode {
 	public function register(): void {
 		add_shortcode( self::TAG, array( $this, 'render' ) );
 		add_action( 'wp_enqueue_scripts', array( $this, 'register_assets' ) );
+		add_action( 'template_redirect', array( $this, 'protect_page' ), 1 );
+	}
+
+	/**
+	 * Keep the CRM page out of page caches and search engines.
+	 *
+	 * @return void
+	 */
+	public function protect_page(): void {
+		if ( ! self::is_crm_page() ) {
+			return;
+		}
+
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Standard flag read by page-cache plugins.
+		}
+		nocache_headers();
+		add_filter( 'wp_robots', 'wp_robots_no_robots' );
+	}
+
+	/**
+	 * Whether the current request is for a page containing the shortcode.
+	 *
+	 * @return bool
+	 */
+	public static function is_crm_page(): bool {
+		if ( ! is_singular() ) {
+			return false;
+		}
+
+		$post = get_post( get_queried_object_id() );
+
+		return $post instanceof \WP_Post && has_shortcode( $post->post_content, self::TAG );
 	}
 
 	/**

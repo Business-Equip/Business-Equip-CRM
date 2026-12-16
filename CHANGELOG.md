@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.0.0] - 2026-12-16
+
+### Added
+- `uninstall.php`: removes the capability and settings; CRM data is only deleted when `BE_CRM_REMOVE_DATA` is defined.
+- CRM page excluded from page caches (`DONOTCACHEPAGE`, no-cache headers) and marked `noindex`.
+- Silence `index.php` files and `.gitattributes` so downloads contain only the plugin.
+- Full README: installing, access, features, deleting rules, uninstalling and customising.
+
+### Fixed
+- Editing a product whose product type or platform has been deactivated keeps that value instead of clearing it.
+
 ## [0.9.0] - 2026-12-16
 
 ### Added
