@@ -131,6 +131,231 @@
 	color: var(--be-crm-danger);
 }
 
+/* Buttons */
+.be-crm__button {
+	display: inline-block;
+	padding: 0.45rem 0.9rem;
+	border: 1px solid var(--be-crm-border);
+	border-radius: var(--be-crm-radius);
+	background: #fff;
+	color: inherit;
+	font: inherit;
+	line-height: 1.4;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.be-crm__button:hover,
+.be-crm__button:focus {
+	border-color: var(--be-crm-accent);
+	color: var(--be-crm-accent);
+}
+
+.be-crm__button--primary {
+	border-color: var(--be-crm-accent);
+	background: var(--be-crm-accent);
+	color: #fff;
+}
+
+.be-crm__button--primary:hover,
+.be-crm__button--primary:focus {
+	background: #1e40af;
+	color: #fff;
+}
+
+.be-crm__button--danger {
+	border-color: var(--be-crm-danger);
+	color: var(--be-crm-danger);
+}
+
+.be-crm__button--danger:hover,
+.be-crm__button--danger:focus {
+	background: var(--be-crm-danger);
+	border-color: var(--be-crm-danger);
+	color: #fff;
+}
+
+.be-crm__button--small {
+	padding: 0.25rem 0.6rem;
+	font-size: 0.875em;
+}
+
+.be-crm__header-actions,
+.be-crm__actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.be-crm__inline-form {
+	display: inline;
+	margin: 0;
+}
+
+/* Notices */
+.be-crm__notice {
+	margin-bottom: 1rem;
+	padding: 0.75rem 1rem;
+	border-left: 4px solid;
+	border-radius: var(--be-crm-radius);
+}
+
+.be-crm__notice--success {
+	border-color: #067647;
+	background: #ecfdf3;
+}
+
+.be-crm__notice--error {
+	border-color: var(--be-crm-danger);
+	background: #fef3f2;
+}
+
+/* Toolbar */
+.be-crm__toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	margin-bottom: 1rem;
+}
+
+.be-crm__toolbar input,
+.be-crm__toolbar select {
+	padding: 0.4rem 0.6rem;
+	border: 1px solid var(--be-crm-border);
+	border-radius: var(--be-crm-radius);
+	font: inherit;
+}
+
+.be-crm__pagination {
+	margin-top: 1rem;
+}
+
+.be-crm__pagination .page-numbers {
+	display: inline-block;
+	padding: 0.25rem 0.6rem;
+}
+
+.be-crm__pagination .current {
+	font-weight: 700;
+}
+
+.be-crm__count,
+.be-crm__muted,
+.be-crm__breadcrumb a {
+	color: var(--be-crm-muted);
+}
+
+.be-crm__table-wrap {
+	overflow-x: auto;
+}
+
+/* Forms */
+.be-crm__fields {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+	gap: 1rem 1.5rem;
+	margin-bottom: 1.5rem;
+}
+
+.be-crm__field label {
+	display: block;
+	margin-bottom: 0.25rem;
+	font-weight: 600;
+}
+
+.be-crm__field input[type="text"],
+.be-crm__field input[type="email"],
+.be-crm__field input[type="tel"],
+.be-crm__field input[type="date"],
+.be-crm__field input[type="number"],
+.be-crm__field select,
+.be-crm__field textarea {
+	width: 100%;
+	padding: 0.5rem 0.6rem;
+	border: 1px solid var(--be-crm-border);
+	border-radius: var(--be-crm-radius);
+	font: inherit;
+}
+
+.be-crm__field--textarea {
+	grid-column: 1 / -1;
+}
+
+.be-crm__field .be-crm__check {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	margin-top: 1.8rem;
+	font-weight: 400;
+}
+
+.be-crm__field.has-error input,
+.be-crm__field.has-error select,
+.be-crm__field.has-error textarea {
+	border-color: var(--be-crm-danger);
+}
+
+.be-crm__error,
+.be-crm__required {
+	color: var(--be-crm-danger);
+}
+
+.be-crm__error {
+	margin: 0.25rem 0 0;
+	font-size: 0.875em;
+}
+
+/* Details */
+.be-crm__details {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+	gap: 1rem 1.5rem;
+	margin: 0 0 2rem;
+}
+
+.be-crm__detail dt {
+	color: var(--be-crm-muted);
+	font-size: 0.875em;
+}
+
+.be-crm__detail dd {
+	margin: 0;
+}
+
+.be-crm__detail--textarea {
+	grid-column: 1 / -1;
+}
+
+/* Sections */
+.be-crm__section {
+	margin-bottom: 2rem;
+}
+
+.be-crm__section-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	margin-bottom: 0.5rem;
+}
+
+.be-crm__section-header h3 {
+	margin: 0;
+}
+
+.be-crm__badge {
+	display: inline-block;
+	min-width: 1.5em;
+	padding: 0 0.4em;
+	border-radius: 999px;
+	background: var(--be-crm-bg);
+	color: var(--be-crm-muted);
+	font-size: 0.8em;
+	text-align: center;
+}
+
 /* Small screens */
 @media (max-width: 700px) {
 	.be-crm__nav-toggle {
@@ -145,5 +370,10 @@
 
 	.be-crm__menu.is-open {
 		display: flex;
+	}
+
+	.be-crm__header {
+		flex-direction: column;
+		align-items: flex-start;
 	}
 }

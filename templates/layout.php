@@ -4,7 +4,7 @@
  *
  * @package BusinessEquip\CRM
  *
- * @var array{current_view: string, content: string} $data
+ * @var array{current_view: string, notices: array<int, array{type: string, message: string}>, content: string} $data
  */
 
 use BusinessEquip\CRM\Router;
@@ -30,6 +30,7 @@ defined( 'ABSPATH' ) || exit;
 	</nav>
 
 	<main class="be-crm__main">
+		<?php \BusinessEquip\CRM\View::output( 'notices', array( 'messages' => $data['notices'] ) ); ?>
 		<?php
 		// Content is built from escaped templates.
 		echo $data['content']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped

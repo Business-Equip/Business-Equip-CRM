@@ -1,0 +1,97 @@
+<?php
+/**
+ * Record list with search, filters and pagination.
+ *
+ * @package BusinessEquip\CRM
+ *
+ * @var array{
+ *     entity: \BusinessEquip\CRM\Entity,
+ *     rows: array<int, array<string, mixed>>,
+ *     total: int,
+ *     page: int,
+ *     per_page: int,
+ *     search: string,
+ *     filters: array<string, string>
+ * } $data
+ */
+
+use BusinessEquip\CRM\Fields;
+use BusinessEquip\CRM\Router;
+
+defined( 'ABSPATH' ) || exit;
+
+$be_crm_entity = $data['entity'];
+$be_crm_pages  = (int) max( 1, ceil( $data['total'] / max( 1, $data['per_page'] ) ) );
+?>
+<header class="be-crm__header">
+	<h2 class="be-crm__title"><?php echo esc_html( $be_crm_entity->plural ); ?></h2>
+	<a class="be-crm__button be-crm__button--primary" href="<?php echo esc_url( Router::url( $be_crm_entity->key, 0, array( Router::DO_ARG => 'new' ) ) ); ?>">
+		<?php
+		/* translators: %s: record type. */
+		echo esc_html( sprintf( __( 'Add %s', 'business-equip-crm' ), strtolower( $be_crm_entity->singular ) ) );
+		?>
+	</a>
+</header>
+
+<form class="be-crm__toolbar" method="get" action="<?php echo esc_url( Router::base_url() ); ?>">
+	<input type="hidden" name="<?php echo esc_attr( Router::VIEW_ARG ); ?>" value="<?php echo esc_attr( $be_crm_entity->key ); ?>">
+	<label class="screen-reader-text" for="be-crm-search"><?php esc_html_e( 'Search', 'business-equip-crm' ); ?></label>
+	<input type="search" id="be-crm-search" name="<?php echo esc_attr( Router::SEARCH_ARG ); ?>" value="<?php echo esc_attr( $data['search'] ); ?>" placeholder="<?php esc_attr_e( 'Search…', 'business-equip-crm' ); ?>">
+
+	<?php foreach ( $be_crm_entity->filters as $be_crm_column ) : ?>
+		<?php $be_crm_field = $be_crm_entity->field( $be_crm_column ); ?>
+		<label class="screen-reader-text" for="be-crm-filter-<?php echo esc_attr( $be_crm_column ); ?>"><?php echo esc_html( $be_crm_field['label'] ); ?></label>
+		<select id="be-crm-filter-<?php echo esc_attr( $be_crm_column ); ?>" name="<?php echo esc_attr( Router::FILTER_ARG . '[' . $be_crm_column . ']' ); ?>">
+			<?php /* translators: %s: field label. */ ?>
+			<option value=""><?php echo esc_html( sprintf( __( 'All: %s', 'business-equip-crm' ), $be_crm_field['label'] ) ); ?></option>
+			<?php foreach ( Fields::choices( $be_crm_field ) as $be_crm_value => $be_crm_choice ) : ?>
+				<option value="<?php echo esc_attr( (string) $be_crm_value ); ?>" <?php selected( (string) $be_crm_value, $data['filters'][ $be_crm_column ] ?? '' ); ?>><?php echo esc_html( $be_crm_choice['label'] ); ?></option>
+			<?php endforeach; ?>
+		</select>
+	<?php endforeach; ?>
+
+	<button type="submit" class="be-crm__button"><?php esc_html_e( 'Filter', 'business-equip-crm' ); ?></button>
+	<?php if ( '' !== $data['search'] || ! empty( $data['filters'] ) ) : ?>
+		<a href="<?php echo esc_url( Router::url( $be_crm_entity->key ) ); ?>"><?php esc_html_e( 'Clear', 'business-equip-crm' ); ?></a>
+	<?php endif; ?>
+</form>
+
+<?php if ( empty( $data['rows'] ) ) : ?>
+	<p class="be-crm__empty"><?php esc_html_e( 'No records found.', 'business-equip-crm' ); ?></p>
+<?php else : ?>
+	<?php
+	\BusinessEquip\CRM\View::output(
+		'table',
+		array(
+			'entity' => $be_crm_entity,
+			'rows'   => $data['rows'],
+		)
+	);
+	?>
+
+	<?php if ( $be_crm_pages > 1 ) : ?>
+		<nav class="be-crm__pagination" aria-label="<?php esc_attr_e( 'Pagination', 'business-equip-crm' ); ?>">
+			<?php
+			echo wp_kses_post(
+				paginate_links(
+					array(
+						'base'      => esc_url_raw( add_query_arg( Router::PAGE_ARG, '%#%' ) ),
+						'format'    => '',
+						'current'   => $data['page'],
+						'total'     => $be_crm_pages,
+						'prev_text' => __( '« Previous', 'business-equip-crm' ),
+						'next_text' => __( 'Next »', 'business-equip-crm' ),
+					)
+				)
+			);
+			?>
+		</nav>
+	<?php endif; ?>
+
+	<p class="be-crm__count">
+		<?php
+		/* translators: %s: number of records. */
+		echo esc_html( sprintf( _n( '%s record', '%s records', $data['total'], 'business-equip-crm' ), number_format_i18n( $data['total'] ) ) );
+		?>
+	</p>
+<?php endif; ?>

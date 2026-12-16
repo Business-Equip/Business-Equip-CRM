@@ -40,6 +40,17 @@ final class View {
 	}
 
 	/**
+	 * Render a template and echo its output.
+	 *
+	 * @param string               $template Template name without extension.
+	 * @param array<string, mixed> $data     Variables available to the template as $data.
+	 * @return void
+	 */
+	public static function output( string $template, array $data = array() ): void {
+		echo self::render( $template, $data ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Templates escape their own output.
+	}
+
+	/**
 	 * Find a template, preferring a theme override.
 	 *
 	 * @param string $template Template name without extension.

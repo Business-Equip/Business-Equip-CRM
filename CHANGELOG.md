@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-16
+
+### Added
+- Generic record engine: list (search, filters, pagination), single view with related records, add/edit form and delete.
+- Field types: text, email, URL, phone, textarea, select, date, money, checkbox, relation, lookup, user and month, with sanitising, validation and display formatting.
+- Form handling on `template_redirect` with nonces, capability checks and Post/Redirect/Get; errors and entered values survive the redirect.
+- Organisations: name, type, status, address, phone, email, website.
+- Delete protection: records that still have linked records that block deletion cannot be deleted.
+- Front-end JS: delete confirmation, show/hide dependent fields, filter dropdowns by organisation.
+
 ## [0.2.0] - 2026-12-16
 
 ### Added

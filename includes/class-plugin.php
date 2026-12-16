@@ -56,6 +56,7 @@ final class Plugin {
 		add_action( 'init', array( $this, 'load_textdomain' ) );
 
 		( new Shortcode() )->register();
+		( new Controller() )->register();
 	}
 
 	/**

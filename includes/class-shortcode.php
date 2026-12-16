@@ -74,13 +74,15 @@ final class Shortcode {
 
 		wp_enqueue_script( self::HANDLE );
 
-		$view = Router::current_view();
+		$view    = Router::current_view();
+		$content = $this->render_view( $view );
 
 		return View::render(
 			'layout',
 			array(
 				'current_view' => $view,
-				'content'      => $this->render_view( $view ),
+				'notices'      => Notices::messages(),
+				'content'      => $content,
 			)
 		);
 	}
@@ -96,9 +98,160 @@ final class Shortcode {
 			return View::render( 'dashboard', Dashboard::data() );
 		}
 
+		$screen = apply_filters( 'be_crm_render_view', null, $view );
+		if ( is_string( $screen ) ) {
+			return $screen;
+		}
+
+		if ( Entities::has( $view ) ) {
+			return $this->render_entity( Entities::get( $view ) );
+		}
+
 		return View::render(
 			'placeholder',
 			array( 'title' => Router::views()[ $view ] )
+		);
+	}
+
+	/**
+	 * Render the list, single or form screen for an entity.
+	 *
+	 * @param Entity $entity Entity.
+	 * @return string
+	 */
+	private function render_entity( Entity $entity ): string {
+		$id = Router::current_id();
+		$do = Router::current_do();
+
+		if ( 'new' === $do || ( 'edit' === $do && $id ) ) {
+			return $this->render_form( $entity, 'edit' === $do ? $id : 0 );
+		}
+
+		if ( $id ) {
+			return $this->render_single( $entity, $id );
+		}
+
+		return $this->render_list( $entity );
+	}
+
+	/**
+	 * Render the list screen.
+	 *
+	 * @param Entity $entity Entity.
+	 * @return string
+	 */
+	private function render_list( Entity $entity ): string {
+		$per_page = (int) apply_filters( 'be_crm_per_page', 25, $entity->key );
+		$page     = max( 1, absint( Router::query_text( Router::PAGE_ARG ) ) );
+		$search   = Router::query_text( Router::SEARCH_ARG );
+		$filters  = array_intersect_key( Router::current_filters(), array_flip( $entity->filters ) );
+		$result   = $entity->repository()->query(
+			array(
+				'search'   => $search,
+				'where'    => $filters,
+				'page'     => $page,
+				'per_page' => $per_page,
+			)
+		);
+
+		return View::render(
+			'list',
+			array(
+				'entity'   => $entity,
+				'rows'     => $result['rows'],
+				'total'    => $result['total'],
+				'page'     => $page,
+				'per_page' => $per_page,
+				'search'   => $search,
+				'filters'  => $filters,
+			)
+		);
+	}
+
+	/**
+	 * Render a single record with its related records.
+	 *
+	 * @param Entity $entity Entity.
+	 * @param int    $id     Record ID.
+	 * @return string
+	 */
+	private function render_single( Entity $entity, int $id ): string {
+		$record = $entity->repository()->find( $id );
+		if ( ! $record ) {
+			return View::render( 'not-found', array( 'entity' => $entity ) );
+		}
+
+		$related = array();
+		foreach ( $entity->children as $child ) {
+			$child_entity = Entities::get( $child['entity'] );
+			$prefill      = array( $child['foreign_key'] => $id );
+			if ( isset( $record['organisation_id'] ) && $child_entity->field( 'organisation_id' ) ) {
+				$prefill['organisation_id'] = (int) $record['organisation_id'];
+			}
+
+			$related[] = array(
+				'entity'      => $child_entity,
+				'foreign_key' => $child['foreign_key'],
+				'rows'        => $child_entity->repository()->query(
+					array(
+						'where'    => array( $child['foreign_key'] => $id ),
+						'per_page' => 0,
+					)
+				)['rows'],
+				'prefill'     => array( Router::PREFILL_ARG => $prefill ),
+			);
+		}
+
+		return View::render(
+			'single',
+			array(
+				'entity'  => $entity,
+				'record'  => $record,
+				'related' => $related,
+			)
+		);
+	}
+
+	/**
+	 * Render the add / edit form.
+	 *
+	 * @param Entity $entity Entity.
+	 * @param int    $id     Record ID, or 0 for a new record.
+	 * @return string
+	 */
+	private function render_form( Entity $entity, int $id ): string {
+		$values = array();
+
+		if ( $id ) {
+			$record = $entity->repository()->find( $id );
+			if ( ! $record ) {
+				return View::render( 'not-found', array( 'entity' => $entity ) );
+			}
+			$values = $record;
+		} else {
+			foreach ( $entity->fields as $column => $field ) {
+				$values[ $column ] = $field['default'] ?? null;
+			}
+			foreach ( Router::current_prefill() as $column => $value ) {
+				if ( $entity->field( $column ) ) {
+					$values[ $column ] = $value;
+				}
+			}
+		}
+
+		$old = Notices::old();
+		if ( null !== $old ) {
+			$values = array_merge( $values, $old );
+		}
+
+		return View::render(
+			'form',
+			array(
+				'entity' => $entity,
+				'id'     => $id,
+				'values' => $values,
+				'errors' => Notices::errors(),
+			)
 		);
 	}
 }
