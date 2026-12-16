@@ -20,19 +20,28 @@
 	box-sizing: inherit;
 }
 
-/* Full width: break out of the theme's content column. */
-.be-crm--full {
-	position: relative;
-	left: 50%;
-	width: calc(100vw - var(--be-crm-scrollbar, 0px));
-	max-width: none;
-	margin-left: calc(-50vw + (var(--be-crm-scrollbar, 0px) / 2));
-}
-
+/*
+ * Full width: be-crm.js stretches .be-crm--full to the browser width by
+ * measuring its position, which works whatever layout the theme uses.
+ * Without JavaScript the CRM simply stays inside the theme's column.
+ */
 .be-crm--full .be-crm__inner {
 	max-width: 1600px;
 	margin: 0 auto;
 	padding: 0 2rem;
+}
+
+/* Visually hidden labels (in case the theme does not define this class). */
+.be-crm .screen-reader-text {
+	position: absolute !important;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
 }
 
 /* Navigation */

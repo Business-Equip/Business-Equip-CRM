@@ -106,12 +106,40 @@
 	}
 
 	/**
-	 * Expose the scrollbar width so the full-width layout does not cause
-	 * horizontal scrolling.
+	 * Stretch the CRM to the full browser width.
+	 *
+	 * Themes place content in many different ways (centred columns, block
+	 * layouts that force margins with !important, sidebars), so instead of
+	 * guessing with CSS this measures where the CRM sits and offsets it so it
+	 * starts at the left edge of the window and spans its visible width.
+	 *
+	 * @param {HTMLElement} root CRM root element.
 	 */
-	function setScrollbarWidth() {
-		var width = window.innerWidth - document.documentElement.clientWidth;
-		document.documentElement.style.setProperty( '--be-crm-scrollbar', width + 'px' );
+	function initFullWidth( root ) {
+		if ( ! root.classList.contains( 'be-crm--full' ) ) {
+			return;
+		}
+
+		function fit() {
+			root.style.removeProperty( 'margin-left' );
+			root.style.removeProperty( 'width' );
+			root.style.removeProperty( 'max-width' );
+
+			var left = root.getBoundingClientRect().left;
+			var width = document.documentElement.clientWidth;
+
+			root.style.setProperty( 'max-width', 'none', 'important' );
+			root.style.setProperty( 'width', width + 'px', 'important' );
+			root.style.setProperty( 'margin-left', ( -Math.round( left ) ) + 'px', 'important' );
+			root.classList.add( 'is-stretched' );
+		}
+
+		var timer;
+		window.addEventListener( 'resize', function () {
+			window.clearTimeout( timer );
+			timer = window.setTimeout( fit, 100 );
+		} );
+		fit();
 	}
 
 	function init() {
@@ -120,9 +148,7 @@
 			return;
 		}
 
-		setScrollbarWidth();
-		window.addEventListener( 'resize', setScrollbarWidth );
-
+		initFullWidth( root );
 		initNavToggle( root );
 		initConfirm( root );
 		initShowIf( root );

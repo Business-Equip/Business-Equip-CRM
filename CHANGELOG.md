@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.1.1] - 2026-12-16
+
+### Fixed
+- Full-width layout pushed the CRM off to the right with horizontal scrolling on themes that force their own content margins (block themes). The CRM is now stretched by measuring its position in the browser, so it lines up with the window edge on any theme with no horizontal scrollbar. Without JavaScript it stays inside the theme's column.
+- Hidden form labels stay hidden even if the theme does not define `.screen-reader-text`.
+
 ## [1.1.0] - 2026-12-16
 
 ### Added
