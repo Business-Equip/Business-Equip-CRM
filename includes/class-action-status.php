@@ -68,11 +68,9 @@ final class Action_Status {
 	 * @return string Redirect URL.
 	 */
 	public function toggle(): string {
-		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Verified by Controller::handle().
-		$id     = isset( $_POST['be_crm_id'] ) ? absint( $_POST['be_crm_id'] ) : 0;
-		$status = isset( $_POST['be_crm_status'] ) && 'open' === $_POST['be_crm_status'] ? 'open' : 'done';
-		$return = isset( $_POST['be_crm_return'] ) ? esc_url_raw( wp_unslash( $_POST['be_crm_return'] ) ) : '';
-		// phpcs:enable
+		$id     = isset( $_POST['be_crm_id'] ) ? absint( $_POST['be_crm_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified by Controller::handle().
+		$status = isset( $_POST['be_crm_status'] ) && 'open' === $_POST['be_crm_status'] ? 'open' : 'done'; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified by Controller::handle().
+		$return = isset( $_POST['be_crm_return'] ) ? esc_url_raw( wp_unslash( $_POST['be_crm_return'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified by Controller::handle().
 
 		$repo = Entities::get( 'actions' )->repository();
 		if ( $id && $repo->find( $id ) ) {

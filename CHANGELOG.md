@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.8.0] - 2026-12-16
+
+### Added
+- Notes on every record: organisations, contacts, projects, products and actions.
+- Notes show the author and date, newest first, and can be deleted.
+- A record's notes are deleted when the record is deleted.
+
 ## [0.7.0] - 2026-12-16
 
 ### Added
