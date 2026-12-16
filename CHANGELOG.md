@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2026-12-16
+
+### Added
+- Projects: name, organisation, contact, status (Enquiry, Quoted, In progress, On hold, Complete), start date, due date, value and description.
+- Contact dropdown is narrowed to the chosen organisation, and a contact from another organisation is rejected.
+- Projects listed on their organisation's and contact's pages.
+- An organisation cannot be deleted while it has projects. Deleting a contact unlinks it from its projects.
+
 ## [0.4.0] - 2026-12-16
 
 ### Added

@@ -71,6 +71,7 @@ final class Entities {
 		return array(
 			'organisations' => array( self::class, 'organisations' ),
 			'contacts'      => array( self::class, 'contacts' ),
+			'projects'      => array( self::class, 'projects' ),
 		);
 	}
 
@@ -154,6 +155,11 @@ final class Entities {
 					'foreign_key'   => 'organisation_id',
 					'blocks_delete' => true,
 				),
+				array(
+					'entity'        => 'projects',
+					'foreign_key'   => 'organisation_id',
+					'blocks_delete' => true,
+				),
 			),
 		);
 	}
@@ -218,6 +224,110 @@ final class Entities {
 			list_columns: array( 'first_name', 'organisation_id', 'job_title', 'email', 'phone', 'is_primary' ),
 			search_columns: array( 'first_name', 'last_name', 'job_title', 'email', 'phone', 'mobile' ),
 			filters: array( 'organisation_id' ),
+			children: array(
+				array(
+					'entity'        => 'projects',
+					'foreign_key'   => 'contact_id',
+					'blocks_delete' => false,
+				),
+			),
 		);
+	}
+
+	/**
+	 * Projects.
+	 *
+	 * @return Entity
+	 */
+	private static function projects(): Entity {
+		return new Entity(
+			key: 'projects',
+			singular: __( 'Project', 'business-equip-crm' ),
+			plural: __( 'Projects', 'business-equip-crm' ),
+			fields: array(
+				'name'            => array(
+					'label'    => __( 'Project name', 'business-equip-crm' ),
+					'type'     => 'text',
+					'required' => true,
+				),
+				'organisation_id' => self::organisation_field(),
+				'contact_id'      => array(
+					'label'     => __( 'Contact', 'business-equip-crm' ),
+					'type'      => 'relation',
+					'entity'    => 'contacts',
+					'filter_by' => 'organisation_id',
+				),
+				'status'          => array(
+					'label'    => __( 'Status', 'business-equip-crm' ),
+					'type'     => 'select',
+					'required' => true,
+					'default'  => 'enquiry',
+					'options'  => array(
+						'enquiry'     => __( 'Enquiry', 'business-equip-crm' ),
+						'quoted'      => __( 'Quoted', 'business-equip-crm' ),
+						'in_progress' => __( 'In progress', 'business-equip-crm' ),
+						'on_hold'     => __( 'On hold', 'business-equip-crm' ),
+						'complete'    => __( 'Complete', 'business-equip-crm' ),
+					),
+				),
+				'start_date'      => array(
+					'label' => __( 'Start date', 'business-equip-crm' ),
+					'type'  => 'date',
+				),
+				'due_date'        => array(
+					'label' => __( 'Due date', 'business-equip-crm' ),
+					'type'  => 'date',
+				),
+				'value'           => array(
+					'label' => __( 'Value', 'business-equip-crm' ),
+					'type'  => 'money',
+				),
+				'description'     => array(
+					'label' => __( 'Description', 'business-equip-crm' ),
+					'type'  => 'textarea',
+				),
+			),
+			title_fields: array( 'name' ),
+			list_columns: array( 'name', 'organisation_id', 'contact_id', 'status', 'due_date', 'value' ),
+			search_columns: array( 'name', 'description' ),
+			filters: array( 'status', 'organisation_id' ),
+			validate: static function ( array $data ): array {
+				return self::contact_matches_organisation( $data );
+			},
+		);
+	}
+
+	/**
+	 * Check that a chosen contact belongs to the chosen organisation.
+	 *
+	 * @param array<string, mixed> $data Sanitised data.
+	 * @return array<string, string>
+	 */
+	private static function contact_matches_organisation( array $data ): array {
+		return self::belongs_to_organisation( $data, 'contact_id', 'contacts' );
+	}
+
+	/**
+	 * Check that a related record belongs to the chosen organisation.
+	 *
+	 * @param array<string, mixed> $data   Sanitised data.
+	 * @param string               $column Relation column, e.g. contact_id.
+	 * @param string               $entity Related entity key.
+	 * @return array<string, string>
+	 */
+	private static function belongs_to_organisation( array $data, string $column, string $entity ): array {
+		if ( empty( $data[ $column ] ) || empty( $data['organisation_id'] ) ) {
+			return array();
+		}
+
+		$related = self::get( $entity )->repository()->find( (int) $data[ $column ] );
+		if ( $related && (int) $related['organisation_id'] !== (int) $data['organisation_id'] ) {
+			return array(
+				/* translators: %s: record type, e.g. Contact. */
+				$column => sprintf( __( 'That %s belongs to a different organisation.', 'business-equip-crm' ), strtolower( self::get( $entity )->singular ) ),
+			);
+		}
+
+		return array();
 	}
 }
