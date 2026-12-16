@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.6.0] - 2026-12-16
+
+### Added
+- Products: name or domain, organisation, project, product type, platform, live since, renewal price, billing cycle (Monthly or Annual), renewal month (Annual only) and status.
+- Product types and platforms come from the editable lookups lists.
+- Dashboard lists active annual renewals for this month and next month.
+- Products listed on their organisation's and project's pages.
+- An organisation cannot be deleted while it has products. Deleting a project unlinks it from its products.
+
 ## [0.5.0] - 2026-12-16
 
 ### Added

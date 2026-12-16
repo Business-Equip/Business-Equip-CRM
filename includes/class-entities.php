@@ -72,6 +72,7 @@ final class Entities {
 			'organisations' => array( self::class, 'organisations' ),
 			'contacts'      => array( self::class, 'contacts' ),
 			'projects'      => array( self::class, 'projects' ),
+			'products'      => array( self::class, 'products' ),
 		);
 	}
 
@@ -157,6 +158,11 @@ final class Entities {
 				),
 				array(
 					'entity'        => 'projects',
+					'foreign_key'   => 'organisation_id',
+					'blocks_delete' => true,
+				),
+				array(
+					'entity'        => 'products',
 					'foreign_key'   => 'organisation_id',
 					'blocks_delete' => true,
 				),
@@ -291,8 +297,103 @@ final class Entities {
 			list_columns: array( 'name', 'organisation_id', 'contact_id', 'status', 'due_date', 'value' ),
 			search_columns: array( 'name', 'description' ),
 			filters: array( 'status', 'organisation_id' ),
+			children: array(
+				array(
+					'entity'        => 'products',
+					'foreign_key'   => 'project_id',
+					'blocks_delete' => false,
+				),
+			),
 			validate: static function ( array $data ): array {
 				return self::contact_matches_organisation( $data );
+			},
+		);
+	}
+
+	/**
+	 * Products a client has, e.g. a website hosted on WP Engine renewing annually.
+	 *
+	 * @return Entity
+	 */
+	private static function products(): Entity {
+		return new Entity(
+			key: 'products',
+			singular: __( 'Product', 'business-equip-crm' ),
+			plural: __( 'Products', 'business-equip-crm' ),
+			fields: array(
+				'name'            => array(
+					'label'    => __( 'Name or domain', 'business-equip-crm' ),
+					'type'     => 'text',
+					'required' => true,
+				),
+				'organisation_id' => self::organisation_field(),
+				'project_id'      => array(
+					'label'     => __( 'Project', 'business-equip-crm' ),
+					'type'      => 'relation',
+					'entity'    => 'projects',
+					'filter_by' => 'organisation_id',
+				),
+				'product_type_id' => array(
+					'label'    => __( 'Product type', 'business-equip-crm' ),
+					'type'     => 'lookup',
+					'list'     => 'product_type',
+					'required' => true,
+				),
+				'platform_id'     => array(
+					'label' => __( 'Platform', 'business-equip-crm' ),
+					'type'  => 'lookup',
+					'list'  => 'platform',
+				),
+				'live_since'      => array(
+					'label' => __( 'Live since', 'business-equip-crm' ),
+					'type'  => 'date',
+				),
+				'renewal_price'   => array(
+					'label' => __( 'Renewal price', 'business-equip-crm' ),
+					'type'  => 'money',
+				),
+				'billing_cycle'   => array(
+					'label'    => __( 'Billing cycle', 'business-equip-crm' ),
+					'type'     => 'select',
+					'required' => true,
+					'default'  => 'monthly',
+					'options'  => array(
+						'monthly' => __( 'Monthly', 'business-equip-crm' ),
+						'annual'  => __( 'Annual', 'business-equip-crm' ),
+					),
+				),
+				'renewal_month'   => array(
+					'label'   => __( 'Renewal month', 'business-equip-crm' ),
+					'type'    => 'month',
+					'show_if' => array( 'billing_cycle' => 'annual' ),
+				),
+				'status'          => array(
+					'label'    => __( 'Status', 'business-equip-crm' ),
+					'type'     => 'select',
+					'required' => true,
+					'default'  => 'active',
+					'options'  => array(
+						'active'    => __( 'Active', 'business-equip-crm' ),
+						'cancelled' => __( 'Cancelled', 'business-equip-crm' ),
+					),
+				),
+			),
+			title_fields: array( 'name' ),
+			list_columns: array( 'name', 'organisation_id', 'product_type_id', 'platform_id', 'renewal_price', 'billing_cycle', 'renewal_month', 'status' ),
+			search_columns: array( 'name' ),
+			filters: array( 'product_type_id', 'platform_id', 'billing_cycle', 'status', 'organisation_id' ),
+			prepare: static function ( array $data ): array {
+				if ( 'annual' !== $data['billing_cycle'] ) {
+					$data['renewal_month'] = null;
+				}
+				return $data;
+			},
+			validate: static function ( array $data ): array {
+				$errors = self::belongs_to_organisation( $data, 'project_id', 'projects' );
+				if ( 'annual' === $data['billing_cycle'] && empty( $data['renewal_month'] ) ) {
+					$errors['renewal_month'] = __( 'Please choose the month an annual product renews.', 'business-equip-crm' );
+				}
+				return $errors;
 			},
 		);
 	}

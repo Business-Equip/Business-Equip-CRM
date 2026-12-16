@@ -26,8 +26,9 @@ final class Dashboard {
 	 */
 	public static function data(): array {
 		return array(
-			'counts'  => self::counts(),
-			'actions' => self::open_actions(),
+			'counts'   => self::counts(),
+			'actions'  => self::open_actions(),
+			'renewals' => self::renewals(),
 		);
 	}
 
@@ -80,5 +81,39 @@ final class Dashboard {
 		);
 
 		return is_array( $rows ) ? $rows : array();
+	}
+
+	/**
+	 * Active annual products renewing this month and next month.
+	 *
+	 * @return array<int, array{month: int, rows: array<int, array<string, mixed>>}>
+	 */
+	private static function renewals(): array {
+		global $wpdb;
+
+		$this_month = (int) current_time( 'n' );
+		$next_month = 12 === $this_month ? 1 : $this_month + 1;
+		$renewals   = array();
+
+		foreach ( array( $this_month, $next_month ) as $month ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Live list from a custom table.
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					'SELECT * FROM %i WHERE status = %s AND billing_cycle = %s AND renewal_month = %d ORDER BY name ASC',
+					Schema::table_name( 'products' ),
+					'active',
+					'annual',
+					$month
+				),
+				ARRAY_A
+			);
+
+			$renewals[] = array(
+				'month' => $month,
+				'rows'  => is_array( $rows ) ? $rows : array(),
+			);
+		}
+
+		return $renewals;
 	}
 }

@@ -4,10 +4,13 @@
  *
  * @package BusinessEquip\CRM
  *
- * @var array{counts: array<string, int>, actions: array<int, object>} $data
+ * @var array{counts: array<string, int>, actions: array<int, object>, renewals: array<int, array{month: int, rows: array<int, array<string, mixed>>}>} $data
  */
 
+use BusinessEquip\CRM\Entities;
+use BusinessEquip\CRM\Fields;
 use BusinessEquip\CRM\Router;
+use BusinessEquip\CRM\View;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -67,4 +70,26 @@ $be_crm_today = current_time( 'Y-m-d' );
 			</tbody>
 		</table>
 	<?php endif; ?>
+</section>
+
+<section class="be-crm__section">
+	<h3><?php esc_html_e( 'Annual renewals', 'business-equip-crm' ); ?></h3>
+	<?php $be_crm_products = Entities::get( 'products' ); ?>
+	<?php foreach ( $data['renewals'] as $be_crm_renewal ) : ?>
+		<h4><?php echo esc_html( Fields::months()[ $be_crm_renewal['month'] ] ); ?></h4>
+		<?php if ( empty( $be_crm_renewal['rows'] ) ) : ?>
+			<p class="be-crm__empty"><?php esc_html_e( 'No renewals.', 'business-equip-crm' ); ?></p>
+		<?php else : ?>
+			<?php
+			View::output(
+				'table',
+				array(
+					'entity'  => $be_crm_products,
+					'rows'    => $be_crm_renewal['rows'],
+					'columns' => array( 'name', 'organisation_id', 'product_type_id', 'platform_id', 'renewal_price' ),
+				)
+			);
+			?>
+		<?php endif; ?>
+	<?php endforeach; ?>
 </section>
