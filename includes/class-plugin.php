@@ -57,6 +57,7 @@ final class Plugin {
 
 		( new Shortcode() )->register();
 		( new Controller() )->register();
+		( new Action_Status() )->register();
 	}
 
 	/**

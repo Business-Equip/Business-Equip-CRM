@@ -37,6 +37,7 @@ final class Entity {
 	 * @param string[]                            $search_columns Columns searched by the list search box.
 	 * @param string[]                            $filters        Columns offered as list filters (select/lookup/relation).
 	 * @param array<int, array<string, mixed>>    $children       Related records: entity, foreign_key, blocks_delete.
+	 * @param string                              $order_by       Default list sort column (defaults to the first title field).
 	 * @param callable|null                       $prepare        Adjusts sanitised data before saving: fn( array $data ): array.
 	 * @param callable|null                       $validate       Extra validation: fn( array $data ): array of field => message.
 	 */
@@ -50,6 +51,7 @@ final class Entity {
 		public array $search_columns = array(),
 		public array $filters = array(),
 		public array $children = array(),
+		public string $order_by = '',
 		private $prepare = null,
 		private $validate = null
 	) {}

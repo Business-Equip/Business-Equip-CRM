@@ -61,7 +61,7 @@ final class Repository {
 			array(
 				'search'   => '',
 				'where'    => array(),
-				'orderby'  => $this->entity->title_fields[0] ?? 'id',
+				'orderby'  => '' !== $this->entity->order_by ? $this->entity->order_by : ( $this->entity->title_fields[0] ?? 'id' ),
 				'order'    => 'ASC',
 				'page'     => 1,
 				'per_page' => 25,

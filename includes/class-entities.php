@@ -73,6 +73,7 @@ final class Entities {
 			'contacts'      => array( self::class, 'contacts' ),
 			'projects'      => array( self::class, 'projects' ),
 			'products'      => array( self::class, 'products' ),
+			'actions'       => array( self::class, 'actions' ),
 		);
 	}
 
@@ -163,6 +164,11 @@ final class Entities {
 				),
 				array(
 					'entity'        => 'products',
+					'foreign_key'   => 'organisation_id',
+					'blocks_delete' => true,
+				),
+				array(
+					'entity'        => 'actions',
 					'foreign_key'   => 'organisation_id',
 					'blocks_delete' => true,
 				),
@@ -303,6 +309,11 @@ final class Entities {
 					'foreign_key'   => 'project_id',
 					'blocks_delete' => false,
 				),
+				array(
+					'entity'        => 'actions',
+					'foreign_key'   => 'project_id',
+					'blocks_delete' => false,
+				),
 			),
 			validate: static function ( array $data ): array {
 				return self::contact_matches_organisation( $data );
@@ -382,6 +393,13 @@ final class Entities {
 			list_columns: array( 'name', 'organisation_id', 'product_type_id', 'platform_id', 'renewal_price', 'billing_cycle', 'renewal_month', 'status' ),
 			search_columns: array( 'name' ),
 			filters: array( 'product_type_id', 'platform_id', 'billing_cycle', 'status', 'organisation_id' ),
+			children: array(
+				array(
+					'entity'        => 'actions',
+					'foreign_key'   => 'product_id',
+					'blocks_delete' => false,
+				),
+			),
 			prepare: static function ( array $data ): array {
 				if ( 'annual' !== $data['billing_cycle'] ) {
 					$data['renewal_month'] = null;
@@ -430,5 +448,82 @@ final class Entities {
 		}
 
 		return array();
+	}
+
+	/**
+	 * Actions (to-dos), linked to an organisation and optionally a project and/or product.
+	 *
+	 * @return Entity
+	 */
+	private static function actions(): Entity {
+		return new Entity(
+			key: 'actions',
+			singular: __( 'Action', 'business-equip-crm' ),
+			plural: __( 'Actions', 'business-equip-crm' ),
+			fields: array(
+				'title'           => array(
+					'label'    => __( 'Action', 'business-equip-crm' ),
+					'type'     => 'text',
+					'required' => true,
+				),
+				'organisation_id' => self::organisation_field(),
+				'project_id'      => array(
+					'label'     => __( 'Project', 'business-equip-crm' ),
+					'type'      => 'relation',
+					'entity'    => 'projects',
+					'filter_by' => 'organisation_id',
+				),
+				'product_id'      => array(
+					'label'     => __( 'Product', 'business-equip-crm' ),
+					'type'      => 'relation',
+					'entity'    => 'products',
+					'filter_by' => 'organisation_id',
+				),
+				'assigned_to'     => array(
+					'label' => __( 'Assigned to', 'business-equip-crm' ),
+					'type'  => 'user',
+				),
+				'due_date'        => array(
+					'label' => __( 'Due date', 'business-equip-crm' ),
+					'type'  => 'date',
+				),
+				'priority'        => array(
+					'label'    => __( 'Priority', 'business-equip-crm' ),
+					'type'     => 'select',
+					'required' => true,
+					'default'  => 'normal',
+					'options'  => array(
+						'low'    => __( 'Low', 'business-equip-crm' ),
+						'normal' => __( 'Normal', 'business-equip-crm' ),
+						'high'   => __( 'High', 'business-equip-crm' ),
+					),
+				),
+				'status'          => array(
+					'label'    => __( 'Status', 'business-equip-crm' ),
+					'type'     => 'select',
+					'required' => true,
+					'default'  => 'open',
+					'options'  => array(
+						'open' => __( 'Open', 'business-equip-crm' ),
+						'done' => __( 'Done', 'business-equip-crm' ),
+					),
+				),
+				'description'     => array(
+					'label' => __( 'Details', 'business-equip-crm' ),
+					'type'  => 'textarea',
+				),
+			),
+			title_fields: array( 'title' ),
+			list_columns: array( 'title', 'organisation_id', 'project_id', 'product_id', 'assigned_to', 'due_date', 'priority', 'status' ),
+			search_columns: array( 'title', 'description' ),
+			filters: array( 'status', 'priority', 'assigned_to', 'organisation_id' ),
+			order_by: 'due_date',
+			validate: static function ( array $data ): array {
+				return array_merge(
+					self::belongs_to_organisation( $data, 'project_id', 'projects' ),
+					self::belongs_to_organisation( $data, 'product_id', 'products' )
+				);
+			},
+		);
 	}
 }

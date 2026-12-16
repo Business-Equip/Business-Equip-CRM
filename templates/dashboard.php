@@ -49,6 +49,7 @@ $be_crm_today = current_time( 'Y-m-d' );
 					<th scope="col"><?php esc_html_e( 'Organisation', 'business-equip-crm' ); ?></th>
 					<th scope="col"><?php esc_html_e( 'Priority', 'business-equip-crm' ); ?></th>
 					<th scope="col"><?php esc_html_e( 'Due', 'business-equip-crm' ); ?></th>
+					<th scope="col"><span class="screen-reader-text"><?php esc_html_e( 'Status', 'business-equip-crm' ); ?></span></th>
 				</tr>
 			</thead>
 			<tbody>
@@ -65,6 +66,7 @@ $be_crm_today = current_time( 'Y-m-d' );
 								: '&ndash;';
 							?>
 						</td>
+						<td><?php \BusinessEquip\CRM\Action_Status::button( (array) $be_crm_action + array( 'status' => 'open' ), Router::url(), true ); ?></td>
 					</tr>
 				<?php endforeach; ?>
 			</tbody>

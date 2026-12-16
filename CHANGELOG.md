@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.7.0] - 2026-12-16
+
+### Added
+- Actions: title, organisation, project, product, assigned user, due date, priority, status and details.
+- Actions can sit under a project, a product or both, and are listed on the organisation, project and product pages.
+- "Mark done" / "Reopen" buttons on the dashboard and the action's page; completion time is recorded.
+- Overdue actions highlighted on the dashboard; the actions list is sorted by due date.
+- An organisation cannot be deleted while it has actions. Deleting a project or product unlinks its actions.
+
 ## [0.6.0] - 2026-12-16
 
 ### Added
