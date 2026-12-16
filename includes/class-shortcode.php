@@ -89,16 +89,14 @@ final class Shortcode {
 	/**
 	 * Render the shortcode.
 	 *
-	 * Attributes:
-	 * - width: "full" (default) stretches the CRM across the whole browser
-	 *   width, breaking out of the theme's content column; "content" keeps it
-	 *   inside the theme's column.
+	 * The CRM fills the width of the content area it is placed in. For a wider
+	 * layout, choose the "BE CRM full width" template for the page.
 	 *
-	 * @param array<string, string>|string $atts Shortcode attributes.
+	 * @param array<string, string>|string $atts Shortcode attributes (unused).
 	 * @return string
 	 */
 	public function render( $atts = array() ): string {
-		$atts = shortcode_atts( array( 'width' => 'full' ), is_array( $atts ) ? $atts : array(), self::TAG );
+		unset( $atts );
 
 		wp_enqueue_style( self::HANDLE );
 
@@ -121,7 +119,6 @@ final class Shortcode {
 				'current_view' => $view,
 				'notices'      => Notices::messages(),
 				'content'      => $content,
-				'full_width'   => 'content' !== $atts['width'],
 			)
 		);
 	}

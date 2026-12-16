@@ -16,7 +16,12 @@ No build step is needed: upload the plugin folder and activate it.
 3. Create a page (for example "CRM"), add the shortcode `[be_crm]` and publish it.
 4. Visit the page while logged in as an Administrator.
 
-The CRM stretches across the full browser width, even inside a narrow theme column. To keep it inside the theme's column instead, use `[be_crm width="content"]`.
+### Making the CRM wider
+
+The CRM fills whatever content area the theme gives it. If that is a narrow column, edit the CRM page and under **Page → Template** choose **BE CRM full width**. That template keeps the theme's header and footer but gives the CRM the full width of the site (up to 1600px).
+
+- Classic themes: works on any WordPress 6.2+.
+- Block themes: needs WordPress 6.7+.
 
 Test on a staging copy of the site before installing on the live site.
 

@@ -4,14 +4,14 @@
  *
  * @package BusinessEquip\CRM
  *
- * @var array{current_view: string, notices: array<int, array{type: string, message: string}>, content: string, full_width: bool} $data
+ * @var array{current_view: string, notices: array<int, array{type: string, message: string}>, content: string} $data
  */
 
 use BusinessEquip\CRM\Router;
 
 defined( 'ABSPATH' ) || exit;
 ?>
-<div class="be-crm<?php echo $data['full_width'] ? ' be-crm--full' : ''; ?>" id="be-crm">
+<div class="be-crm" id="be-crm">
 	<div class="be-crm__inner">
 	<nav class="be-crm__nav" aria-label="<?php esc_attr_e( 'CRM navigation', 'business-equip-crm' ); ?>">
 		<button type="button" class="be-crm__nav-toggle" aria-expanded="false" aria-controls="be-crm-menu">

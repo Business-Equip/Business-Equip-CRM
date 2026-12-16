@@ -9,6 +9,8 @@
 	--be-crm-radius: 6px;
 
 	box-sizing: border-box;
+	width: 100%;
+	max-width: none;
 	font-size: 15px;
 	line-height: 1.5;
 	color: #1f2933;
@@ -20,15 +22,19 @@
 	box-sizing: inherit;
 }
 
-/*
- * Full width: be-crm.js stretches .be-crm--full to the browser width by
- * measuring its position, which works whatever layout the theme uses.
- * Without JavaScript the CRM simply stays inside the theme's column.
- */
-.be-crm--full .be-crm__inner {
+/* "BE CRM full width" page template wrapper. */
+.be-crm-page {
+	box-sizing: border-box;
+	width: 100%;
 	max-width: 1600px;
 	margin: 0 auto;
-	padding: 0 2rem;
+	padding: 2rem;
+}
+
+@media (max-width: 700px) {
+	.be-crm-page {
+		padding: 1rem;
+	}
 }
 
 /* Visually hidden labels (in case the theme does not define this class). */
@@ -509,10 +515,6 @@
 	.be-crm__header {
 		flex-direction: column;
 		align-items: flex-start;
-	}
-
-	.be-crm--full .be-crm__inner {
-		padding: 0 1rem;
 	}
 
 	.be-crm__panels {

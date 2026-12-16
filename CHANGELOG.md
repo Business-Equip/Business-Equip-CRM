@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-16
+
+### Added
+- "BE CRM full width" page template, chosen under Page → Template. It keeps the theme's header and footer and gives the CRM the full site width (up to 1600px). Classic themes: PHP template. Block themes: block template (WordPress 6.7+).
+
+### Changed
+- The CRM now simply fills the content area it is placed in. The automatic full-width breakout (CSS in 1.1.0, JavaScript in 1.1.1) has been removed because it mis-positioned the CRM on some themes. The `width` shortcode attribute is no longer used.
+
 ## [1.1.1] - 2026-12-16
 
 ### Fixed
