@@ -1,0 +1,70 @@
+<?php
+/**
+ * Dashboard view.
+ *
+ * @package BusinessEquip\CRM
+ *
+ * @var array{counts: array<string, int>, actions: array<int, object>} $data
+ */
+
+use BusinessEquip\CRM\Router;
+
+defined( 'ABSPATH' ) || exit;
+
+$be_crm_cards = array(
+	'organisations' => __( 'Organisations', 'business-equip-crm' ),
+	'contacts'      => __( 'Contacts', 'business-equip-crm' ),
+	'projects'      => __( 'Projects', 'business-equip-crm' ),
+	'products'      => __( 'Products', 'business-equip-crm' ),
+	'actions'       => __( 'Open actions', 'business-equip-crm' ),
+);
+$be_crm_today = current_time( 'Y-m-d' );
+?>
+<header class="be-crm__header">
+	<h2 class="be-crm__title"><?php esc_html_e( 'Dashboard', 'business-equip-crm' ); ?></h2>
+</header>
+
+<div class="be-crm__cards">
+	<?php foreach ( $be_crm_cards as $be_crm_key => $be_crm_label ) : ?>
+		<a class="be-crm__card" href="<?php echo esc_url( Router::url( $be_crm_key ) ); ?>">
+			<span class="be-crm__card-count"><?php echo esc_html( number_format_i18n( $data['counts'][ $be_crm_key ] ?? 0 ) ); ?></span>
+			<span class="be-crm__card-label"><?php echo esc_html( $be_crm_label ); ?></span>
+		</a>
+	<?php endforeach; ?>
+</div>
+
+<section class="be-crm__section">
+	<h3><?php esc_html_e( 'Open actions', 'business-equip-crm' ); ?></h3>
+
+	<?php if ( empty( $data['actions'] ) ) : ?>
+		<p class="be-crm__empty"><?php esc_html_e( 'No open actions.', 'business-equip-crm' ); ?></p>
+	<?php else : ?>
+		<table class="be-crm__table">
+			<thead>
+				<tr>
+					<th scope="col"><?php esc_html_e( 'Action', 'business-equip-crm' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Organisation', 'business-equip-crm' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Priority', 'business-equip-crm' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Due', 'business-equip-crm' ); ?></th>
+				</tr>
+			</thead>
+			<tbody>
+				<?php foreach ( $data['actions'] as $be_crm_action ) : ?>
+					<?php $be_crm_overdue = $be_crm_action->due_date && $be_crm_action->due_date < $be_crm_today; ?>
+					<tr class="<?php echo $be_crm_overdue ? 'is-overdue' : ''; ?>">
+						<td><a href="<?php echo esc_url( Router::url( 'actions', (int) $be_crm_action->id ) ); ?>"><?php echo esc_html( $be_crm_action->title ); ?></a></td>
+						<td><?php echo esc_html( (string) $be_crm_action->organisation_name ); ?></td>
+						<td><?php echo esc_html( ucfirst( $be_crm_action->priority ) ); ?></td>
+						<td>
+							<?php
+							echo $be_crm_action->due_date
+								? esc_html( date_i18n( get_option( 'date_format' ), strtotime( $be_crm_action->due_date ) ) )
+								: '&ndash;';
+							?>
+						</td>
+					</tr>
+				<?php endforeach; ?>
+			</tbody>
+		</table>
+	<?php endif; ?>
+</section>

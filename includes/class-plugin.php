@@ -54,6 +54,8 @@ final class Plugin {
 		Installer::maybe_upgrade();
 
 		add_action( 'init', array( $this, 'load_textdomain' ) );
+
+		( new Shortcode() )->register();
 	}
 
 	/**

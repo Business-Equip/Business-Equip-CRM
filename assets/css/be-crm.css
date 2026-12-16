@@ -1,0 +1,149 @@
+/* Business Equip CRM: plain CSS, scoped to .be-crm. */
+
+.be-crm {
+	--be-crm-accent: #1d4ed8;
+	--be-crm-border: #d8dde3;
+	--be-crm-muted: #5f6b7a;
+	--be-crm-bg: #f6f7f9;
+	--be-crm-danger: #b42318;
+	--be-crm-radius: 6px;
+
+	box-sizing: border-box;
+	font-size: 15px;
+	line-height: 1.5;
+	color: #1f2933;
+}
+
+.be-crm *,
+.be-crm *::before,
+.be-crm *::after {
+	box-sizing: inherit;
+}
+
+/* Navigation */
+.be-crm__nav {
+	margin-bottom: 1.5rem;
+	border-bottom: 1px solid var(--be-crm-border);
+}
+
+.be-crm__nav-toggle {
+	display: none;
+}
+
+.be-crm__menu {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.be-crm__menu-link {
+	display: block;
+	padding: 0.6rem 0.9rem;
+	border-bottom: 3px solid transparent;
+	color: var(--be-crm-muted);
+	text-decoration: none;
+}
+
+.be-crm__menu-link:hover,
+.be-crm__menu-link:focus {
+	color: var(--be-crm-accent);
+}
+
+.be-crm__menu-link.is-active {
+	border-bottom-color: var(--be-crm-accent);
+	color: var(--be-crm-accent);
+	font-weight: 600;
+}
+
+/* Headings */
+.be-crm__header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	margin-bottom: 1rem;
+}
+
+.be-crm__title {
+	margin: 0;
+}
+
+.be-crm__empty {
+	color: var(--be-crm-muted);
+}
+
+/* Dashboard cards */
+.be-crm__cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+	gap: 1rem;
+	margin-bottom: 2rem;
+}
+
+.be-crm__card {
+	display: flex;
+	flex-direction: column;
+	padding: 1rem;
+	border: 1px solid var(--be-crm-border);
+	border-radius: var(--be-crm-radius);
+	background: var(--be-crm-bg);
+	color: inherit;
+	text-decoration: none;
+}
+
+.be-crm__card:hover,
+.be-crm__card:focus {
+	border-color: var(--be-crm-accent);
+}
+
+.be-crm__card-count {
+	font-size: 1.8rem;
+	font-weight: 700;
+	line-height: 1.2;
+}
+
+.be-crm__card-label {
+	color: var(--be-crm-muted);
+}
+
+/* Tables */
+.be-crm__table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.be-crm__table th,
+.be-crm__table td {
+	padding: 0.5rem 0.75rem;
+	border-bottom: 1px solid var(--be-crm-border);
+	text-align: left;
+}
+
+.be-crm__table th {
+	background: var(--be-crm-bg);
+	font-weight: 600;
+}
+
+.be-crm__table tr.is-overdue td {
+	color: var(--be-crm-danger);
+}
+
+/* Small screens */
+@media (max-width: 700px) {
+	.be-crm__nav-toggle {
+		display: block;
+		margin-bottom: 0.5rem;
+	}
+
+	.be-crm__menu {
+		display: none;
+		flex-direction: column;
+	}
+
+	.be-crm__menu.is-open {
+		display: flex;
+	}
+}

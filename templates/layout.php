@@ -1,0 +1,38 @@
+<?php
+/**
+ * CRM layout: navigation plus the current view.
+ *
+ * @package BusinessEquip\CRM
+ *
+ * @var array{current_view: string, content: string} $data
+ */
+
+use BusinessEquip\CRM\Router;
+
+defined( 'ABSPATH' ) || exit;
+?>
+<div class="be-crm" id="be-crm">
+	<nav class="be-crm__nav" aria-label="<?php esc_attr_e( 'CRM navigation', 'business-equip-crm' ); ?>">
+		<button type="button" class="be-crm__nav-toggle" aria-expanded="false" aria-controls="be-crm-menu">
+			<?php esc_html_e( 'Menu', 'business-equip-crm' ); ?>
+		</button>
+		<ul class="be-crm__menu" id="be-crm-menu">
+			<?php foreach ( Router::views() as $be_crm_key => $be_crm_label ) : ?>
+				<li>
+					<a
+						href="<?php echo esc_url( Router::url( $be_crm_key ) ); ?>"
+						class="be-crm__menu-link<?php echo $be_crm_key === $data['current_view'] ? ' is-active' : ''; ?>"
+						<?php echo $be_crm_key === $data['current_view'] ? 'aria-current="page"' : ''; ?>
+					><?php echo esc_html( $be_crm_label ); ?></a>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+	</nav>
+
+	<main class="be-crm__main">
+		<?php
+		// Content is built from escaped templates.
+		echo $data['content']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		?>
+	</main>
+</div>

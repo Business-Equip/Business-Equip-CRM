@@ -4,6 +4,14 @@ A lightweight WordPress CRM plugin for Business Equip. It manages Organisations,
 
 No build step is needed: upload the plugin folder and activate it.
 
+## Usage
+
+1. Activate the plugin.
+2. Create a page (for example "CRM") and add the shortcode `[be_crm]`.
+3. Visit the page while logged in as an Administrator.
+
+Templates can be overridden by copying a file from `templates/` into `your-theme/business-equip-crm/`.
+
 ## Requirements
 
 - WordPress 6.2 or later
