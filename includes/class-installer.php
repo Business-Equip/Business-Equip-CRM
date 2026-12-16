@@ -1,0 +1,139 @@
+<?php
+/**
+ * Installer: creates and upgrades database tables, roles and default data.
+ *
+ * @package BusinessEquip\CRM
+ */
+
+namespace BusinessEquip\CRM;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Handles activation and schema upgrades.
+ */
+final class Installer {
+
+	/**
+	 * Option that stores the installed schema version.
+	 */
+	public const DB_VERSION_OPTION = 'be_crm_db_version';
+
+	/**
+	 * Roles that receive the CRM capability by default.
+	 */
+	private const DEFAULT_ROLES = array( 'administrator' );
+
+	/**
+	 * Default entries for the editable lookup lists.
+	 */
+	private const DEFAULT_LOOKUPS = array(
+		'product_type' => array( 'Website', 'CRM', 'Database', 'Other' ),
+		'platform'     => array( 'WP Engine', '20i', 'Other' ),
+	);
+
+	/**
+	 * Activation hook callback.
+	 *
+	 * @return void
+	 */
+	public static function activate(): void {
+		self::install();
+	}
+
+	/**
+	 * Run the installer if the stored schema version is out of date.
+	 *
+	 * @return void
+	 */
+	public static function maybe_upgrade(): void {
+		if ( get_option( self::DB_VERSION_OPTION ) !== BE_CRM_DB_VERSION ) {
+			self::install();
+		}
+	}
+
+	/**
+	 * Create or update tables, capabilities and default data.
+	 *
+	 * @return void
+	 */
+	public static function install(): void {
+		self::create_tables();
+		self::add_capabilities();
+		self::seed_lookups();
+
+		update_option( self::DB_VERSION_OPTION, BE_CRM_DB_VERSION );
+	}
+
+	/**
+	 * Create or update all plugin tables using dbDelta.
+	 *
+	 * @return void
+	 */
+	private static function create_tables(): void {
+		global $wpdb;
+
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+
+		$charset_collate = $wpdb->get_charset_collate();
+
+		foreach ( Schema::tables() as $name => $columns ) {
+			$table = Schema::table_name( $name );
+			dbDelta( "CREATE TABLE {$table} (\n{$columns}\n) {$charset_collate};" );
+		}
+	}
+
+	/**
+	 * Give the CRM capability to the default roles.
+	 *
+	 * @return void
+	 */
+	private static function add_capabilities(): void {
+		foreach ( self::DEFAULT_ROLES as $role_name ) {
+			$role = get_role( $role_name );
+			if ( $role instanceof \WP_Role ) {
+				$role->add_cap( Plugin::CAPABILITY );
+			}
+		}
+	}
+
+	/**
+	 * Insert default lookup entries if a list is empty.
+	 *
+	 * @return void
+	 */
+	private static function seed_lookups(): void {
+		global $wpdb;
+
+		$table = Schema::table_name( 'lookups' );
+		$now   = current_time( 'mysql', true );
+
+		foreach ( self::DEFAULT_LOOKUPS as $list_key => $labels ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Install-time check on a custom table.
+			$count = (int) $wpdb->get_var(
+				$wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE list_key = %s', $table, $list_key )
+			);
+
+			if ( $count > 0 ) {
+				continue;
+			}
+
+			foreach ( $labels as $order => $label ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Custom table insert.
+				$wpdb->insert(
+					$table,
+					array(
+						'list_key'   => $list_key,
+						'label'      => $label,
+						'sort_order' => $order,
+						'is_active'  => 1,
+						'created_at' => $now,
+						'updated_at' => $now,
+						'created_by' => get_current_user_id(),
+					),
+					array( '%s', '%s', '%d', '%d', '%s', '%s', '%d' )
+				);
+			}
+		}
+	}
+}

@@ -1,0 +1,160 @@
+<?php
+/**
+ * Database schema definitions.
+ *
+ * Column definitions are written in the strict format dbDelta() expects:
+ * one column per line, two spaces after PRIMARY KEY, and KEY not INDEX.
+ *
+ * @package BusinessEquip\CRM
+ */
+
+namespace BusinessEquip\CRM;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Table names and column definitions.
+ */
+final class Schema {
+
+	/**
+	 * Prefix added after the WordPress table prefix.
+	 */
+	public const TABLE_PREFIX = 'be_crm_';
+
+	/**
+	 * Full table name for a short table key, e.g. 'organisations'.
+	 *
+	 * @param string $name Short table name.
+	 * @return string
+	 */
+	public static function table_name( string $name ): string {
+		global $wpdb;
+
+		return $wpdb->prefix . self::TABLE_PREFIX . $name;
+	}
+
+	/**
+	 * Column definitions shared by every table.
+	 *
+	 * @return string
+	 */
+	private static function audit_columns(): string {
+		return 'created_at datetime NOT NULL,
+updated_at datetime NOT NULL,
+created_by bigint(20) unsigned NOT NULL DEFAULT 0,';
+	}
+
+	/**
+	 * All table definitions, keyed by short table name.
+	 *
+	 * @return array<string, string>
+	 */
+	public static function tables(): array {
+		$audit = self::audit_columns();
+
+		return array(
+			'organisations' => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+name varchar(191) NOT NULL,
+type varchar(20) NOT NULL DEFAULT 'client',
+address_1 varchar(191) NOT NULL DEFAULT '',
+address_2 varchar(191) NOT NULL DEFAULT '',
+town varchar(100) NOT NULL DEFAULT '',
+county varchar(100) NOT NULL DEFAULT '',
+postcode varchar(20) NOT NULL DEFAULT '',
+phone varchar(50) NOT NULL DEFAULT '',
+email varchar(191) NOT NULL DEFAULT '',
+website varchar(191) NOT NULL DEFAULT '',
+status varchar(20) NOT NULL DEFAULT 'active',
+{$audit}
+PRIMARY KEY  (id),
+KEY name (name),
+KEY type (type),
+KEY status (status)",
+
+			'contacts'      => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+organisation_id bigint(20) unsigned NOT NULL,
+first_name varchar(100) NOT NULL DEFAULT '',
+last_name varchar(100) NOT NULL DEFAULT '',
+job_title varchar(100) NOT NULL DEFAULT '',
+email varchar(191) NOT NULL DEFAULT '',
+phone varchar(50) NOT NULL DEFAULT '',
+mobile varchar(50) NOT NULL DEFAULT '',
+is_primary tinyint(1) unsigned NOT NULL DEFAULT 0,
+{$audit}
+PRIMARY KEY  (id),
+KEY organisation_id (organisation_id),
+KEY last_name (last_name)",
+
+			'projects'      => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+organisation_id bigint(20) unsigned NOT NULL,
+contact_id bigint(20) unsigned DEFAULT NULL,
+name varchar(191) NOT NULL,
+description text NULL,
+status varchar(20) NOT NULL DEFAULT 'enquiry',
+start_date date DEFAULT NULL,
+due_date date DEFAULT NULL,
+value decimal(10,2) DEFAULT NULL,
+{$audit}
+PRIMARY KEY  (id),
+KEY organisation_id (organisation_id),
+KEY contact_id (contact_id),
+KEY status (status)",
+
+			'products'      => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+organisation_id bigint(20) unsigned NOT NULL,
+project_id bigint(20) unsigned DEFAULT NULL,
+product_type_id bigint(20) unsigned DEFAULT NULL,
+name varchar(191) NOT NULL,
+platform_id bigint(20) unsigned DEFAULT NULL,
+live_since date DEFAULT NULL,
+renewal_price decimal(10,2) DEFAULT NULL,
+billing_cycle varchar(10) NOT NULL DEFAULT 'monthly',
+renewal_month tinyint(2) unsigned DEFAULT NULL,
+status varchar(20) NOT NULL DEFAULT 'active',
+{$audit}
+PRIMARY KEY  (id),
+KEY organisation_id (organisation_id),
+KEY project_id (project_id),
+KEY product_type_id (product_type_id),
+KEY platform_id (platform_id),
+KEY status (status)",
+
+			'actions'       => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+organisation_id bigint(20) unsigned NOT NULL,
+project_id bigint(20) unsigned DEFAULT NULL,
+product_id bigint(20) unsigned DEFAULT NULL,
+title varchar(191) NOT NULL,
+description text NULL,
+assigned_to bigint(20) unsigned DEFAULT NULL,
+due_date date DEFAULT NULL,
+priority varchar(10) NOT NULL DEFAULT 'normal',
+status varchar(10) NOT NULL DEFAULT 'open',
+completed_at datetime DEFAULT NULL,
+{$audit}
+PRIMARY KEY  (id),
+KEY organisation_id (organisation_id),
+KEY project_id (project_id),
+KEY product_id (product_id),
+KEY assigned_to (assigned_to),
+KEY status_due (status,due_date)",
+
+			'notes'         => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+object_type varchar(20) NOT NULL,
+object_id bigint(20) unsigned NOT NULL,
+note longtext NOT NULL,
+{$audit}
+PRIMARY KEY  (id),
+KEY object (object_type,object_id)",
+
+			'lookups'       => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+list_key varchar(40) NOT NULL,
+label varchar(100) NOT NULL,
+sort_order int(11) NOT NULL DEFAULT 0,
+is_active tinyint(1) unsigned NOT NULL DEFAULT 1,
+{$audit}
+PRIMARY KEY  (id),
+KEY list_key (list_key,sort_order)",
+		);
+	}
+}

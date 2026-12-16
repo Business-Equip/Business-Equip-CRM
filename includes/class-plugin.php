@@ -1,0 +1,76 @@
+<?php
+/**
+ * Main plugin class.
+ *
+ * @package BusinessEquip\CRM
+ */
+
+namespace BusinessEquip\CRM;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Boots the plugin and wires up its components.
+ */
+final class Plugin {
+
+	/**
+	 * Capability required to use any part of the CRM.
+	 */
+	public const CAPABILITY = 'manage_be_crm';
+
+	/**
+	 * Single instance of the plugin.
+	 *
+	 * @var Plugin|null
+	 */
+	private static ?Plugin $instance = null;
+
+	/**
+	 * Get (and on first call, boot) the plugin instance.
+	 *
+	 * @return Plugin
+	 */
+	public static function instance(): Plugin {
+		if ( null === self::$instance ) {
+			self::$instance = new self();
+			self::$instance->boot();
+		}
+
+		return self::$instance;
+	}
+
+	/**
+	 * Private constructor: use Plugin::instance().
+	 */
+	private function __construct() {}
+
+	/**
+	 * Register hooks.
+	 *
+	 * @return void
+	 */
+	private function boot(): void {
+		Installer::maybe_upgrade();
+
+		add_action( 'init', array( $this, 'load_textdomain' ) );
+	}
+
+	/**
+	 * Load translations.
+	 *
+	 * @return void
+	 */
+	public function load_textdomain(): void {
+		load_plugin_textdomain( 'business-equip-crm', false, dirname( plugin_basename( BE_CRM_FILE ) ) . '/languages' );
+	}
+
+	/**
+	 * Whether the current user may use the CRM.
+	 *
+	 * @return bool
+	 */
+	public static function current_user_can_manage(): bool {
+		return is_user_logged_in() && current_user_can( self::CAPABILITY );
+	}
+}
