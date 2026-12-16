@@ -70,6 +70,7 @@ final class Entities {
 	private static function builders(): array {
 		return array(
 			'organisations' => array( self::class, 'organisations' ),
+			'contacts'      => array( self::class, 'contacts' ),
 		);
 	}
 
@@ -147,6 +148,76 @@ final class Entities {
 			list_columns: array( 'name', 'type', 'town', 'phone', 'status' ),
 			search_columns: array( 'name', 'town', 'postcode', 'email', 'phone', 'website' ),
 			filters: array( 'type', 'status' ),
+			children: array(
+				array(
+					'entity'        => 'contacts',
+					'foreign_key'   => 'organisation_id',
+					'blocks_delete' => true,
+				),
+			),
+		);
+	}
+
+	/**
+	 * Organisation relation field shared by most entities.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function organisation_field(): array {
+		return array(
+			'label'    => __( 'Organisation', 'business-equip-crm' ),
+			'type'     => 'relation',
+			'entity'   => 'organisations',
+			'required' => true,
+		);
+	}
+
+	/**
+	 * Contacts.
+	 *
+	 * @return Entity
+	 */
+	private static function contacts(): Entity {
+		return new Entity(
+			key: 'contacts',
+			singular: __( 'Contact', 'business-equip-crm' ),
+			plural: __( 'Contacts', 'business-equip-crm' ),
+			fields: array(
+				'first_name'      => array(
+					'label'    => __( 'First name', 'business-equip-crm' ),
+					'type'     => 'text',
+					'required' => true,
+				),
+				'last_name'       => array(
+					'label' => __( 'Last name', 'business-equip-crm' ),
+					'type'  => 'text',
+				),
+				'organisation_id' => self::organisation_field(),
+				'job_title'       => array(
+					'label' => __( 'Job title', 'business-equip-crm' ),
+					'type'  => 'text',
+				),
+				'email'           => array(
+					'label' => __( 'Email', 'business-equip-crm' ),
+					'type'  => 'email',
+				),
+				'phone'           => array(
+					'label' => __( 'Phone', 'business-equip-crm' ),
+					'type'  => 'tel',
+				),
+				'mobile'          => array(
+					'label' => __( 'Mobile', 'business-equip-crm' ),
+					'type'  => 'tel',
+				),
+				'is_primary'      => array(
+					'label' => __( 'Primary contact', 'business-equip-crm' ),
+					'type'  => 'checkbox',
+				),
+			),
+			title_fields: array( 'first_name', 'last_name' ),
+			list_columns: array( 'first_name', 'organisation_id', 'job_title', 'email', 'phone', 'is_primary' ),
+			search_columns: array( 'first_name', 'last_name', 'job_title', 'email', 'phone', 'mobile' ),
+			filters: array( 'organisation_id' ),
 		);
 	}
 }

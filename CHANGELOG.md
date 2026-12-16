@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2026-12-16
+
+### Added
+- Contacts: first name, last name, organisation, job title, email, phone, mobile and primary-contact flag.
+- Contacts listed on their organisation's page, with an "Add contact" link that preselects the organisation.
+- An organisation cannot be deleted while it has contacts.
+
 ## [0.3.0] - 2026-12-16
 
 ### Added
