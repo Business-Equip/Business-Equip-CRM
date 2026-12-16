@@ -20,6 +20,21 @@
 	box-sizing: inherit;
 }
 
+/* Full width: break out of the theme's content column. */
+.be-crm--full {
+	position: relative;
+	left: 50%;
+	width: calc(100vw - var(--be-crm-scrollbar, 0px));
+	max-width: none;
+	margin-left: calc(-50vw + (var(--be-crm-scrollbar, 0px) / 2));
+}
+
+.be-crm--full .be-crm__inner {
+	max-width: 1600px;
+	margin: 0 auto;
+	padding: 0 2rem;
+}
+
 /* Navigation */
 .be-crm__nav {
 	margin-bottom: 1.5rem;
@@ -107,6 +122,35 @@
 
 .be-crm__card-label {
 	color: var(--be-crm-muted);
+}
+
+/* Dashboard panels */
+.be-crm__panels {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 1.5rem;
+}
+
+.be-crm__panel {
+	padding: 1rem 1.25rem;
+	border: 1px solid var(--be-crm-border);
+	border-radius: var(--be-crm-radius);
+}
+
+.be-crm__panel h3 {
+	margin: 0 0 0.25rem;
+	font-size: 1.15em;
+}
+
+.be-crm__panel h4 {
+	margin: 1rem 0 0.5rem;
+	font-size: 1em;
+}
+
+.be-crm__panel-intro {
+	margin: 0 0 0.75rem;
+	color: var(--be-crm-muted);
+	font-size: 0.875em;
 }
 
 /* Tables */
@@ -456,5 +500,13 @@
 	.be-crm__header {
 		flex-direction: column;
 		align-items: flex-start;
+	}
+
+	.be-crm--full .be-crm__inner {
+		padding: 0 1rem;
+	}
+
+	.be-crm__panels {
+		grid-template-columns: 1fr;
 	}
 }

@@ -105,11 +105,23 @@
 		} );
 	}
 
+	/**
+	 * Expose the scrollbar width so the full-width layout does not cause
+	 * horizontal scrolling.
+	 */
+	function setScrollbarWidth() {
+		var width = window.innerWidth - document.documentElement.clientWidth;
+		document.documentElement.style.setProperty( '--be-crm-scrollbar', width + 'px' );
+	}
+
 	function init() {
 		var root = document.getElementById( 'be-crm' );
 		if ( ! root ) {
 			return;
 		}
+
+		setScrollbarWidth();
+		window.addEventListener( 'resize', setScrollbarWidth );
 
 		initNavToggle( root );
 		initConfirm( root );

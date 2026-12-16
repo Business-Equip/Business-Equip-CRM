@@ -16,6 +16,8 @@ No build step is needed: upload the plugin folder and activate it.
 3. Create a page (for example "CRM"), add the shortcode `[be_crm]` and publish it.
 4. Visit the page while logged in as an Administrator.
 
+The CRM stretches across the full browser width, even inside a narrow theme column. To keep it inside the theme's column instead, use `[be_crm width="content"]`.
+
 Test on a staging copy of the site before installing on the live site.
 
 ## Access

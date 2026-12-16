@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-16
+
+### Added
+- `[be_crm]` now uses the full browser width by default, breaking out of the theme's content column (content capped at 1600px). Use `[be_crm width="content"]` to keep the old behaviour.
+
+### Changed
+- Dashboard: "Open actions" and "Upcoming annual renewals" are now side-by-side panels with a short explanation, and a single clear message when nothing is due.
+- The CRM wrapper no longer outputs a nested `<main>` element inside the theme's own.
+
 ## [1.0.0] - 2026-12-16
 
 ### Added

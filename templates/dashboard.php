@@ -36,11 +36,13 @@ $be_crm_today = current_time( 'Y-m-d' );
 	<?php endforeach; ?>
 </div>
 
-<section class="be-crm__section">
+<div class="be-crm__panels">
+<section class="be-crm__panel">
 	<h3><?php esc_html_e( 'Open actions', 'business-equip-crm' ); ?></h3>
+	<p class="be-crm__panel-intro"><?php esc_html_e( 'Your to-do list across all clients, soonest due first. Overdue actions are shown in red.', 'business-equip-crm' ); ?></p>
 
 	<?php if ( empty( $data['actions'] ) ) : ?>
-		<p class="be-crm__empty"><?php esc_html_e( 'No open actions.', 'business-equip-crm' ); ?></p>
+		<p class="be-crm__empty"><?php esc_html_e( 'Nothing to do. Add actions from an organisation, project or product.', 'business-equip-crm' ); ?></p>
 	<?php else : ?>
 		<table class="be-crm__table">
 			<thead>
@@ -74,14 +76,28 @@ $be_crm_today = current_time( 'Y-m-d' );
 	<?php endif; ?>
 </section>
 
-<section class="be-crm__section">
-	<h3><?php esc_html_e( 'Annual renewals', 'business-equip-crm' ); ?></h3>
-	<?php $be_crm_products = Entities::get( 'products' ); ?>
-	<?php foreach ( $data['renewals'] as $be_crm_renewal ) : ?>
-		<h4><?php echo esc_html( Fields::months()[ $be_crm_renewal['month'] ] ); ?></h4>
-		<?php if ( empty( $be_crm_renewal['rows'] ) ) : ?>
-			<p class="be-crm__empty"><?php esc_html_e( 'No renewals.', 'business-equip-crm' ); ?></p>
-		<?php else : ?>
+<section class="be-crm__panel">
+	<?php
+	$be_crm_products = Entities::get( 'products' );
+	$be_crm_months   = array_map( static fn( array $renewal ): string => Fields::months()[ $renewal['month'] ], $data['renewals'] );
+	$be_crm_any      = array_filter( array_column( $data['renewals'], 'rows' ) );
+	?>
+	<h3><?php esc_html_e( 'Upcoming annual renewals', 'business-equip-crm' ); ?></h3>
+	<p class="be-crm__panel-intro">
+		<?php
+		/* translators: 1: this month, 2: next month. */
+		echo esc_html( sprintf( __( 'Active annual products renewing in %1$s and %2$s.', 'business-equip-crm' ), $be_crm_months[0], $be_crm_months[1] ) );
+		?>
+	</p>
+
+	<?php if ( empty( $be_crm_any ) ) : ?>
+		<p class="be-crm__empty"><?php esc_html_e( 'No renewals due.', 'business-equip-crm' ); ?></p>
+	<?php else : ?>
+		<?php foreach ( $data['renewals'] as $be_crm_index => $be_crm_renewal ) : ?>
+			<?php if ( empty( $be_crm_renewal['rows'] ) ) : ?>
+				<?php continue; ?>
+			<?php endif; ?>
+			<h4><?php echo esc_html( $be_crm_months[ $be_crm_index ] ); ?></h4>
 			<?php
 			View::output(
 				'table',
@@ -92,6 +108,7 @@ $be_crm_today = current_time( 'Y-m-d' );
 				)
 			);
 			?>
-		<?php endif; ?>
-	<?php endforeach; ?>
+		<?php endforeach; ?>
+	<?php endif; ?>
 </section>
+</div>
