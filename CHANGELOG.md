@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.9.0] - 2026-12-16
+
+### Added
+- Settings screen in the CRM for the editable lists: product types and platforms.
+- Add, rename, reorder and deactivate entries. Inactive entries are hidden from new products but kept on existing ones.
+- Entries used by products cannot be deleted; the settings screen shows how many products use each entry.
+
 ## [0.8.0] - 2026-12-16
 
 ### Added

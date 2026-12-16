@@ -411,6 +411,32 @@
 	cursor: pointer;
 }
 
+/* Settings */
+.be-crm__lookup-table input[type="text"] {
+	width: 100%;
+	min-width: 10rem;
+	padding: 0.3rem 0.5rem;
+	border: 1px solid var(--be-crm-border);
+	border-radius: var(--be-crm-radius);
+	font: inherit;
+}
+
+.be-crm__small-input {
+	width: 5rem;
+	padding: 0.3rem 0.5rem;
+	border: 1px solid var(--be-crm-border);
+	border-radius: var(--be-crm-radius);
+	font: inherit;
+}
+
+.be-crm__row-actions {
+	white-space: nowrap;
+}
+
+.be-crm__lookup-add {
+	margin-top: 0.75rem;
+}
+
 /* Small screens */
 @media (max-width: 700px) {
 	.be-crm__nav-toggle {

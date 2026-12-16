@@ -59,6 +59,7 @@ final class Plugin {
 		( new Controller() )->register();
 		( new Action_Status() )->register();
 		( new Notes() )->register();
+		( new Settings() )->register();
 	}
 
 	/**
