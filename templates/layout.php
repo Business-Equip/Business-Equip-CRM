@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
 <div class="be-crm" id="be-crm">
 	<div class="be-crm__inner">
 	<nav class="be-crm__nav" aria-label="<?php esc_attr_e( 'CRM navigation', 'business-equip-crm' ); ?>">
-		<button type="button" class="be-crm__nav-toggle" aria-expanded="false" aria-controls="be-crm-menu">
+		<button type="button" class="be-crm__button be-crm__nav-toggle" aria-expanded="false" aria-controls="be-crm-menu">
 			<?php esc_html_e( 'Menu', 'business-equip-crm' ); ?>
 		</button>
 		<ul class="be-crm__menu" id="be-crm-menu">

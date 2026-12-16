@@ -58,13 +58,30 @@ final class Shortcode {
 	 * @return bool
 	 */
 	public static function is_crm_page(): bool {
+		return null !== self::page_atts();
+	}
+
+	/**
+	 * Attributes of the first [be_crm] shortcode on the current page.
+	 *
+	 * @return array<string, string>|null Null when the page has no [be_crm] shortcode.
+	 */
+	public static function page_atts(): ?array {
 		if ( ! is_singular() ) {
-			return false;
+			return null;
 		}
 
 		$post = get_post( get_queried_object_id() );
+		if ( ! $post instanceof \WP_Post || ! has_shortcode( $post->post_content, self::TAG ) ) {
+			return null;
+		}
 
-		return $post instanceof \WP_Post && has_shortcode( $post->post_content, self::TAG );
+		if ( preg_match( '/' . get_shortcode_regex( array( self::TAG ) ) . '/', $post->post_content, $match ) ) {
+			$atts = shortcode_parse_atts( $match[3] );
+			return is_array( $atts ) ? $atts : array();
+		}
+
+		return array();
 	}
 
 	/**
@@ -84,15 +101,21 @@ final class Shortcode {
 				'strategy'  => 'defer',
 			)
 		);
+
+		// Load the stylesheet in the <head> on CRM pages to avoid a flash of unstyled content.
+		if ( self::is_crm_page() ) {
+			wp_enqueue_style( self::HANDLE );
+		}
 	}
 
 	/**
 	 * Render the shortcode.
 	 *
-	 * The CRM fills the width of the content area it is placed in. For a wider
-	 * layout, choose the "BE CRM full width" template for the page.
+	 * By default the page holding the shortcode is shown with the plugin's own
+	 * full-page app layout (see App). Use [be_crm layout="theme"] to show the
+	 * CRM inside the theme's normal page instead.
 	 *
-	 * @param array<string, string>|string $atts Shortcode attributes (unused).
+	 * @param array<string, string>|string $atts Shortcode attributes (layout is read by App).
 	 * @return string
 	 */
 	public function render( $atts = array() ): string {

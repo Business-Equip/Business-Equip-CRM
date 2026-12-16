@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.0.0] - 2026-12-16
+
+### Changed (breaking)
+- Pages containing `[be_crm]` now use the plugin's own full-page app layout (`templates/app.php`) instead of the theme's templates. The theme's header, footer, stylesheets and scripts are not loaded on that page, so the CRM looks identical on any theme. `wp_head()` and `wp_footer()` still run.
+- New CRM top bar with the site name, current user, "View site" and "Log out".
+- Removed the "BE CRM full width" page template from 1.2.0; it is no longer needed.
+
+### Added
+- `[be_crm layout="theme"]` to show the CRM inside the theme's normal page instead.
+- Base typography and form styles inside `.be-crm`, so headings, links and inputs no longer depend on the theme.
+- The CRM stylesheet now loads in the page `<head>`, avoiding a flash of unstyled content.
+
 ## [1.2.0] - 2026-12-16
 
 ### Added

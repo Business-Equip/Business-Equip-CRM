@@ -60,7 +60,7 @@ final class Plugin {
 		( new Action_Status() )->register();
 		( new Notes() )->register();
 		( new Settings() )->register();
-		( new Page_Template() )->register();
+		( new App() )->register();
 	}
 
 	/**
