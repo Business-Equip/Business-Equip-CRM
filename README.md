@@ -57,7 +57,7 @@ The CRM page is automatically excluded from page caching and marked `noindex`.
 | Organisations | Name, type, status, address, phone, email, website. Shows its contacts, projects, products, actions and notes |
 | Contacts | Name, organisation, job title, email, phone, mobile, primary contact |
 | Projects | Name, organisation, contact, status, start/due dates, value, description. Shows its products and actions |
-| Products | Name or domain, organisation, project, product type, platform, live since, renewal price, billing cycle, renewal month (annual only), status. Shows its actions |
+| Products | Name, URL, organisation, project, product type, platform, live since, renewal price, billing cycle, renewal month (annual only), status. Shows its actions |
 | Actions | Title, organisation, optional project and/or product, assigned user, due date, priority, status, details. "Mark done" / "Reopen" |
 | Notes | Add and delete notes on any record |
 | Settings | Add, rename, reorder and deactivate product types and platforms |

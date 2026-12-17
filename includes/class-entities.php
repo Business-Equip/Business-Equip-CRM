@@ -333,9 +333,13 @@ final class Entities {
 			plural: __( 'Products', 'business-equip-crm' ),
 			fields: array(
 				'name'            => array(
-					'label'    => __( 'Name or domain', 'business-equip-crm' ),
+					'label'    => __( 'Name', 'business-equip-crm' ),
 					'type'     => 'text',
 					'required' => true,
+				),
+				'url'             => array(
+					'label' => __( 'URL', 'business-equip-crm' ),
+					'type'  => 'url',
 				),
 				'organisation_id' => self::organisation_field(),
 				'project_id'      => array(
@@ -390,8 +394,8 @@ final class Entities {
 				),
 			),
 			title_fields: array( 'name' ),
-			list_columns: array( 'name', 'organisation_id', 'product_type_id', 'platform_id', 'renewal_price', 'billing_cycle', 'renewal_month', 'status' ),
-			search_columns: array( 'name' ),
+			list_columns: array( 'name', 'url', 'organisation_id', 'product_type_id', 'platform_id', 'renewal_price', 'billing_cycle', 'renewal_month', 'status' ),
+			search_columns: array( 'name', 'url' ),
 			filters: array( 'product_type_id', 'platform_id', 'billing_cycle', 'status', 'organisation_id' ),
 			children: array(
 				array(

@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.1.0] - 2026-12-17
+
+### Added
+- Products: new **URL** field (shown as a link, included in list and search). The database is updated automatically on the next page load after updating the plugin.
+
+### Changed
+- Products: "Name or domain" is now labelled **Name**.
+
 ## [2.0.0] - 2026-12-16
 
 ### Changed (breaking)
