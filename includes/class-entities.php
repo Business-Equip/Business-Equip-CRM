@@ -332,42 +332,64 @@ final class Entities {
 			singular: __( 'Product', 'business-equip-crm' ),
 			plural: __( 'Products', 'business-equip-crm' ),
 			fields: array(
-				'name'            => array(
+				'name'             => array(
 					'label'    => __( 'Name', 'business-equip-crm' ),
 					'type'     => 'text',
 					'required' => true,
 				),
-				'url'             => array(
+				'url'              => array(
 					'label' => __( 'URL', 'business-equip-crm' ),
 					'type'  => 'url',
 				),
-				'organisation_id' => self::organisation_field(),
-				'project_id'      => array(
+				'organisation_id'  => self::organisation_field(),
+				'project_id'       => array(
 					'label'     => __( 'Project', 'business-equip-crm' ),
 					'type'      => 'relation',
 					'entity'    => 'projects',
 					'filter_by' => 'organisation_id',
 				),
-				'product_type_id' => array(
+				'product_type_id'  => array(
 					'label'    => __( 'Product type', 'business-equip-crm' ),
 					'type'     => 'lookup',
 					'list'     => 'product_type',
 					'required' => true,
 				),
-				'platform_id'     => array(
+				'platform_id'      => array(
 					'label' => __( 'Platform', 'business-equip-crm' ),
 					'type'  => 'lookup',
 					'list'  => 'platform',
 				),
-				'live_since'      => array(
+				'environment_type' => array(
+					'label'   => __( 'Environment', 'business-equip-crm' ),
+					'type'    => 'select',
+					'default' => '',
+					'options' => array(
+						'prd' => __( 'PRD (live)', 'business-equip-crm' ),
+						'stg' => __( 'STG (staging)', 'business-equip-crm' ),
+						'dev' => __( 'DEV (development)', 'business-equip-crm' ),
+					),
+				),
+				'environment_name' => array(
+					'label' => __( 'Environment name', 'business-equip-crm' ),
+					'type'  => 'text',
+				),
+				'php_version'      => array(
+					'label' => __( 'PHP version', 'business-equip-crm' ),
+					'type'  => 'text',
+				),
+				'wp_version'       => array(
+					'label' => __( 'WP version', 'business-equip-crm' ),
+					'type'  => 'text',
+				),
+				'live_since'       => array(
 					'label' => __( 'Live since', 'business-equip-crm' ),
 					'type'  => 'date',
 				),
-				'renewal_price'   => array(
+				'renewal_price'    => array(
 					'label' => __( 'Renewal price', 'business-equip-crm' ),
 					'type'  => 'money',
 				),
-				'billing_cycle'   => array(
+				'billing_cycle'    => array(
 					'label'    => __( 'Billing cycle', 'business-equip-crm' ),
 					'type'     => 'select',
 					'required' => true,
@@ -377,12 +399,12 @@ final class Entities {
 						'annual'  => __( 'Annual', 'business-equip-crm' ),
 					),
 				),
-				'renewal_month'   => array(
+				'renewal_month'    => array(
 					'label'   => __( 'Renewal month', 'business-equip-crm' ),
 					'type'    => 'month',
 					'show_if' => array( 'billing_cycle' => 'annual' ),
 				),
-				'status'          => array(
+				'status'           => array(
 					'label'    => __( 'Status', 'business-equip-crm' ),
 					'type'     => 'select',
 					'required' => true,
@@ -394,9 +416,9 @@ final class Entities {
 				),
 			),
 			title_fields: array( 'name' ),
-			list_columns: array( 'name', 'url', 'organisation_id', 'product_type_id', 'platform_id', 'renewal_price', 'billing_cycle', 'renewal_month', 'status' ),
-			search_columns: array( 'name', 'url' ),
-			filters: array( 'product_type_id', 'platform_id', 'billing_cycle', 'status', 'organisation_id' ),
+			list_columns: array( 'name', 'url', 'organisation_id', 'product_type_id', 'platform_id', 'environment_type', 'php_version', 'wp_version', 'renewal_price', 'billing_cycle', 'status' ),
+			search_columns: array( 'name', 'url', 'environment_name' ),
+			filters: array( 'product_type_id', 'platform_id', 'environment_type', 'billing_cycle', 'status', 'organisation_id' ),
 			children: array(
 				array(
 					'entity'        => 'actions',

@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.2.0] - 2026-12-17
+
+### Added
+- Products: **Environment** (PRD / STG / DEV), **Environment name**, **PHP version** and **WP version** fields. Environment type is shown in the list and can be filtered; environment name is searchable. The database is updated automatically on the next page load.
+
 ## [2.1.0] - 2026-12-17
 
 ### Added
