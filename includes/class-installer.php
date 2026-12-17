@@ -28,7 +28,7 @@ final class Installer {
 	 * Default entries for the editable lookup lists.
 	 */
 	private const DEFAULT_LOOKUPS = array(
-		'product_type' => array( 'Website', 'CRM', 'Database', 'Other' ),
+		'product_type' => array( 'Website', 'CRM', 'Database', 'Domain', 'Other' ),
 		'platform'     => array( 'WP Engine', '20i', 'Other' ),
 	);
 

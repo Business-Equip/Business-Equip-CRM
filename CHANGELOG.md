@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.3.0] - 2026-12-17
+
+### Added
+- "Domain" is included in the default product types for new installs. Existing sites can add it under Settings → Product types (the domain import SQL also adds it if missing).
+
 ## [2.2.0] - 2026-12-17
 
 ### Added
