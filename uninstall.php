@@ -22,6 +22,8 @@ foreach ( wp_roles()->role_objects as $be_crm_role ) {
 
 remove_role( 'be_crm_ai' );
 
+delete_metadata( 'user', 0, 'be_crm_list_state', '', true );
+
 delete_option( 'be_crm_db_version' );
 
 if ( defined( 'BE_CRM_REMOVE_DATA' ) && BE_CRM_REMOVE_DATA ) {

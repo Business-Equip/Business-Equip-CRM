@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.5.0] - 2026-12-18
+
+### Added
+- Lists remember your last search and filters. Going back to Organisations, Contacts, Projects, Products or Actions shows the list as you last filtered it. **Clear** resets it. Each user has their own saved filters (stored in user meta).
+
 ## [2.4.2] - 2026-12-18
 
 ### Fixed

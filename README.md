@@ -45,7 +45,7 @@ The CRM page is automatically excluded from page caching and marked `noindex`.
 | Settings | Add, rename, reorder and deactivate product types and platforms. AI access status and connection address |
 | AI access | Claude and other AI assistants can search, read, create and edit records over MCP (see below) |
 
-Every list has search, filters and pagination. Dropdowns for contacts, projects and products are narrowed to the chosen organisation.
+Every list has search, filters and pagination. Each list remembers your last search and filters until you click **Clear**. Dropdowns for contacts, projects and products are narrowed to the chosen organisation.
 
 ## AI access (MCP)
 

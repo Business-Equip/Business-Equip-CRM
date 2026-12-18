@@ -52,7 +52,7 @@ $be_crm_pages  = (int) max( 1, ceil( $data['total'] / max( 1, $data['per_page'] 
 
 	<button type="submit" class="be-crm__button"><?php esc_html_e( 'Filter', 'business-equip-crm' ); ?></button>
 	<?php if ( '' !== $data['search'] || ! empty( $data['filters'] ) ) : ?>
-		<a href="<?php echo esc_url( Router::url( $be_crm_entity->key ) ); ?>"><?php esc_html_e( 'Clear', 'business-equip-crm' ); ?></a>
+		<a href="<?php echo esc_url( Router::url( $be_crm_entity->key, 0, array( Router::CLEAR_ARG => 1 ) ) ); ?>"><?php esc_html_e( 'Clear', 'business-equip-crm' ); ?></a>
 	<?php endif; ?>
 </form>
 

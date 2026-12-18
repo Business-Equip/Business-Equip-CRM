@@ -58,6 +58,11 @@ final class Router {
 	public const DEFAULT_VIEW = 'dashboard';
 
 	/**
+	 * Query argument that clears a list's remembered search and filters.
+	 */
+	public const CLEAR_ARG = 'be_clear';
+
+	/**
 	 * Available views and their navigation labels.
 	 *
 	 * @return array<string, string>
@@ -117,6 +122,17 @@ final class Router {
 	public static function query_text( string $name ): string {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only navigation parameter.
 		return isset( $_GET[ $name ] ) && is_scalar( $_GET[ $name ] ) ? sanitize_text_field( wp_unslash( $_GET[ $name ] ) ) : '';
+	}
+
+	/**
+	 * Whether the current URL carries a query argument (even an empty one).
+	 *
+	 * @param string $name Argument name.
+	 * @return bool
+	 */
+	public static function has_query_arg( string $name ): bool {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only navigation parameter.
+		return isset( $_GET[ $name ] );
 	}
 
 	/**

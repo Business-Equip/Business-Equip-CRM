@@ -202,8 +202,9 @@ final class Shortcode {
 	private function render_list( Entity $entity ): string {
 		$per_page = (int) apply_filters( 'be_crm_per_page', 25, $entity->key );
 		$page     = max( 1, absint( Router::query_text( Router::PAGE_ARG ) ) );
-		$search   = Router::query_text( Router::SEARCH_ARG );
-		$filters  = array_intersect_key( Router::current_filters(), array_flip( $entity->filters ) );
+		$state    = List_State::resolve( $entity );
+		$search   = $state['search'];
+		$filters  = $state['filters'];
 		$result   = $entity->repository()->query(
 			array(
 				'search'   => $search,
