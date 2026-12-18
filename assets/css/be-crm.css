@@ -92,6 +92,12 @@ body.be-crm-app {
 	}
 }
 
+/* Signed out: no white page card, the sign-in card sits on the grey page. */
+.be-crm-app--signed-out .be-crm-app__main {
+	background: transparent;
+	box-shadow: none;
+}
+
 /* ---------------------------------------------------------------------------
  * CRM component.
  * ------------------------------------------------------------------------ */
@@ -699,5 +705,136 @@ body.be-crm-app {
 
 	.be-crm__panels {
 		grid-template-columns: 1fr;
+	}
+}
+
+/* ---------------------------------------------------------------------------
+ * Sign-in card (templates/login.php).
+ * ------------------------------------------------------------------------ */
+.be-crm-login {
+	display: flex;
+	justify-content: center;
+	padding: 3rem 1rem;
+}
+
+.be-crm-login__card {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 400px;
+	padding: 2rem;
+	border: 1px solid var(--be-crm-border);
+	border-radius: 10px;
+	background: #fff;
+	box-shadow: 0 10px 30px rgba(17, 24, 39, 0.08);
+}
+
+.be-crm-login__brand {
+	margin-bottom: 1.5rem;
+	text-align: center;
+}
+
+.be-crm-login__logo {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 48px;
+	height: 48px;
+	margin-bottom: 0.75rem;
+	border-radius: 10px;
+	object-fit: cover;
+}
+
+.be-crm-login__logo--initial {
+	background: #111827;
+	color: #93c5fd;
+	font-size: 1.4rem;
+	font-weight: 700;
+}
+
+.be-crm .be-crm-login__title {
+	margin: 0;
+	font-size: 1.35rem;
+	line-height: 1.3;
+}
+
+.be-crm-login__subtitle {
+	margin: 0.25rem 0 0;
+	color: var(--be-crm-muted);
+}
+
+.be-crm-login form p {
+	margin: 0 0 1rem;
+}
+
+.be-crm-login .login-username label,
+.be-crm-login .login-password label {
+	display: block;
+	margin-bottom: 0.3rem;
+	font-weight: 600;
+}
+
+.be-crm-login .input {
+	box-sizing: border-box;
+	width: 100%;
+	padding: 0.6rem 0.75rem;
+	border: 1px solid var(--be-crm-border);
+	border-radius: var(--be-crm-radius);
+	background: #fff;
+	color: inherit;
+	font: inherit;
+}
+
+.be-crm-login .input:focus {
+	border-color: var(--be-crm-accent);
+	outline: 2px solid rgba(29, 78, 216, 0.2);
+	outline-offset: 0;
+}
+
+.be-crm-login .login-remember label {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	color: var(--be-crm-muted);
+	cursor: pointer;
+}
+
+.be-crm-login .login-submit {
+	margin-bottom: 0;
+}
+
+.be-crm-login .login-submit .button {
+	width: 100%;
+	padding: 0.65rem 1rem;
+	border: 1px solid var(--be-crm-accent);
+	border-radius: var(--be-crm-radius);
+	background: var(--be-crm-accent);
+	color: #fff;
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.be-crm-login .login-submit .button:hover,
+.be-crm-login .login-submit .button:focus {
+	background: #1e40af;
+}
+
+.be-crm-login__lost {
+	margin: 1rem 0 0;
+	text-align: center;
+	font-size: 0.9rem;
+}
+
+.be-crm-login__lost a {
+	color: var(--be-crm-accent);
+}
+
+@media (max-width: 700px) {
+	.be-crm-login {
+		padding: 1.5rem 0;
+	}
+
+	.be-crm-login__card {
+		padding: 1.5rem;
 	}
 }

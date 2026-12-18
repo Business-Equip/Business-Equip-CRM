@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.7.0] - 2026-12-18
+
+### Changed
+- New sign-in screen for visitors who are not logged in: a centred card with the site icon (or the site's initial), "Sign in to the CRM", full-width fields, a blue Sign in button, "Keep me signed in" ticked by default and a "Forgotten your password?" link.
+
 ## [2.6.0] - 2026-12-18
 
 ### Added

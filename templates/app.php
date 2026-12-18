@@ -18,7 +18,7 @@ $be_crm_user = wp_get_current_user();
 	<?php endif; ?>
 	<?php wp_head(); ?>
 </head>
-<body <?php body_class( 'be-crm-app' ); ?>>
+<body <?php body_class( $be_crm_user->exists() ? 'be-crm-app' : 'be-crm-app be-crm-app--signed-out' ); ?>>
 <?php wp_body_open(); ?>
 
 <header class="be-crm-app__bar">
