@@ -190,7 +190,8 @@ body.be-crm-app {
 	border-bottom: 1px solid var(--be-crm-border);
 }
 
-.be-crm__nav-toggle {
+/* Higher specificity than .be-crm__button, which comes later and sets display. */
+.be-crm__nav .be-crm__nav-toggle {
 	display: none;
 }
 
@@ -677,7 +678,7 @@ body.be-crm-app {
 
 /* Small screens */
 @media (max-width: 700px) {
-	.be-crm__nav-toggle {
+	.be-crm__nav .be-crm__nav-toggle {
 		display: block;
 		margin-bottom: 0.5rem;
 	}

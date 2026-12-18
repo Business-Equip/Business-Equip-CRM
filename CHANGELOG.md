@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.4.2] - 2026-12-18
+
+### Fixed
+- The mobile "Menu" button showed above the tabs on wide screens. The general button style was overriding the rule that hides it; it now only appears below 700px wide.
+
 ## [2.4.1] - 2026-12-18
 
 ### Fixed
