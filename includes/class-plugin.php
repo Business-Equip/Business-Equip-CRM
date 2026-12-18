@@ -51,7 +51,8 @@ final class Plugin {
 	 * @return void
 	 */
 	private function boot(): void {
-		Installer::maybe_upgrade();
+		// Upgrade on init, not plugins_loaded, so anything it translates loads safely.
+		add_action( 'init', array( Installer::class, 'maybe_upgrade' ), 0 );
 
 		add_action( 'init', array( $this, 'load_textdomain' ) );
 

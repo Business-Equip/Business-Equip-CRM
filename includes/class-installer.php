@@ -116,7 +116,8 @@ final class Installer {
 
 		$role = get_role( self::AI_ROLE );
 		if ( ! $role instanceof \WP_Role ) {
-			add_role( self::AI_ROLE, __( 'CRM AI assistant', 'business-equip-crm' ), $capabilities );
+			// Role names are stored untranslated; this can run before translations may load.
+			add_role( self::AI_ROLE, 'CRM AI assistant', $capabilities );
 			return;
 		}
 
