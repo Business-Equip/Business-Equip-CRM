@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.6.0] - 2026-12-18
+
+### Added
+- The back link on a record page now returns to where you came from. Open a project from an organisation and the link reads "← Organisation name" and goes back to it; open it from the Projects list and it goes back to the list (with its remembered filters). This works several levels deep (organisation → project → action), and survives editing, adding notes, "Mark done" and adding a linked record. Deleting a record also returns to where you came from.
+
 ## [2.5.0] - 2026-12-18
 
 ### Added

@@ -32,7 +32,7 @@ $be_crm_first   = $be_crm_columns[0] ?? '';
 						<?php $be_crm_field = $be_crm_entity->field( $be_crm_column ); ?>
 						<td data-label="<?php echo esc_attr( $be_crm_field['label'] ?? '' ); ?>">
 							<?php if ( $be_crm_column === $be_crm_first ) : ?>
-								<a href="<?php echo esc_url( Router::url( $be_crm_entity->key, (int) $be_crm_row['id'] ) ); ?>"><?php echo esc_html( $be_crm_entity->title( $be_crm_row ) ); ?></a>
+								<a href="<?php echo esc_url( Router::link_from_here( $be_crm_entity->key, (int) $be_crm_row['id'] ) ); ?>"><?php echo esc_html( $be_crm_entity->title( $be_crm_row ) ); ?></a>
 							<?php else : ?>
 								<?php echo Fields::display( $be_crm_field, $be_crm_row[ $be_crm_column ] ?? null ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fields::display() returns escaped HTML. ?>
 							<?php endif; ?>

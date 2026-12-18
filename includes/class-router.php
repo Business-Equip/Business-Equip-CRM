@@ -63,6 +63,17 @@ final class Router {
 	public const CLEAR_ARG = 'be_clear';
 
 	/**
+	 * Query/POST argument listing the records the user came from, newest first,
+	 * e.g. "projects-5,organisations-12". Used for the back link on record pages.
+	 */
+	public const FROM_ARG = 'be_from';
+
+	/**
+	 * Most records kept in the "came from" trail.
+	 */
+	private const FROM_LIMIT = 5;
+
+	/**
 	 * Available views and their navigation labels.
 	 *
 	 * @return array<string, string>
@@ -201,5 +212,133 @@ final class Router {
 		}
 
 		return add_query_arg( array_merge( $query, $args ), $base );
+	}
+
+	/**
+	 * The "came from" trail of the current request (URL or submitted form), newest first.
+	 *
+	 * @return array<int, array{0: string, 1: int}> Entity key and record ID pairs.
+	 */
+	public static function from_trail(): array {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Read-only navigation parameter, sanitised below; forms are verified by Controller::handle().
+		$raw = wp_unslash( $_GET[ self::FROM_ARG ] ?? $_POST[ self::FROM_ARG ] ?? '' );
+		if ( ! is_string( $raw ) || '' === $raw ) {
+			return array();
+		}
+
+		$trail = array();
+		foreach ( explode( ',', sanitize_text_field( $raw ) ) as $item ) {
+			if ( preg_match( '/^([a-z_]+)-(\d+)$/', trim( $item ), $match ) && Entities::has( $match[1] ) && (int) $match[2] > 0 ) {
+				$trail[] = array( $match[1], (int) $match[2] );
+			}
+			if ( count( $trail ) >= self::FROM_LIMIT ) {
+				break;
+			}
+		}
+
+		return $trail;
+	}
+
+	/**
+	 * Encode a trail for a URL.
+	 *
+	 * @param array<int, array{0: string, 1: int}> $trail Trail, newest first.
+	 * @return string
+	 */
+	private static function encode_trail( array $trail ): string {
+		$items = array();
+		foreach ( array_slice( $trail, 0, self::FROM_LIMIT ) as $step ) {
+			$items[] = $step[0] . '-' . $step[1];
+		}
+
+		return implode( ',', $items );
+	}
+
+	/**
+	 * The trail to give links that leave the record being viewed: this record, then where it came from.
+	 *
+	 * @return string Encoded trail, or '' when not on a record page.
+	 */
+	public static function from_here(): string {
+		$view = self::current_view();
+		$id   = self::current_id();
+		if ( ! $id || '' !== self::current_do() || ! Entities::has( $view ) ) {
+			return '';
+		}
+
+		$trail = array_filter(
+			self::from_trail(),
+			static fn( array $step ): bool => ! ( $step[0] === $view && $step[1] === $id )
+		);
+
+		return self::encode_trail( array_merge( array( array( $view, $id ) ), array_values( $trail ) ) );
+	}
+
+	/**
+	 * URL of a record (or a screen) reached from the record being viewed, remembering where the user was.
+	 *
+	 * @param string               $view View key.
+	 * @param int                  $id   Record ID.
+	 * @param array<string, mixed> $args Extra query arguments.
+	 * @return string
+	 */
+	public static function link_from_here( string $view, int $id = 0, array $args = array() ): string {
+		$from = self::from_here();
+		if ( '' !== $from ) {
+			$args[ self::FROM_ARG ] = $from;
+		}
+
+		return self::url( $view, $id, $args );
+	}
+
+	/**
+	 * Add the current request's trail to a URL, so the back link survives edits and form posts.
+	 *
+	 * @param string $url URL.
+	 * @return string
+	 */
+	public static function with_from( string $url ): string {
+		$trail = self::from_trail();
+
+		return empty( $trail ) ? $url : add_query_arg( self::FROM_ARG, self::encode_trail( $trail ), $url );
+	}
+
+	/**
+	 * Hidden form field carrying the current trail.
+	 *
+	 * @return void
+	 */
+	public static function from_field(): void {
+		$trail = self::from_trail();
+		if ( ! empty( $trail ) ) {
+			echo '<input type="hidden" name="' . esc_attr( self::FROM_ARG ) . '" value="' . esc_attr( self::encode_trail( $trail ) ) . '">';
+		}
+	}
+
+	/**
+	 * Where the back link on a record page goes: the record the user came from, or the list.
+	 *
+	 * @param Entity $entity Entity of the record being viewed.
+	 * @return array{url: string, label: string}
+	 */
+	public static function back( Entity $entity ): array {
+		$trail = self::from_trail();
+		while ( ! empty( $trail ) ) {
+			[ $key, $id ] = array_shift( $trail );
+			$from_entity  = Entities::get( $key );
+			$label        = $from_entity->repository()->label( $id );
+			if ( '' !== $label ) {
+				$args = empty( $trail ) ? array() : array( self::FROM_ARG => self::encode_trail( $trail ) );
+				return array(
+					'url'   => self::url( $key, $id, $args ),
+					'label' => $label,
+				);
+			}
+		}
+
+		return array(
+			'url'   => self::url( $entity->key ),
+			'label' => $entity->plural,
+		);
 	}
 }

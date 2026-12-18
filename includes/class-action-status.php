@@ -117,7 +117,7 @@ final class Action_Status {
 	 */
 	public function single_button( Entity $entity, array $record ): void {
 		if ( 'actions' === $entity->key ) {
-			self::button( $record, Router::url( 'actions', (int) $record['id'] ) );
+			self::button( $record, Router::with_from( Router::url( 'actions', (int) $record['id'] ) ) );
 		}
 	}
 }

@@ -145,14 +145,14 @@ final class Notes {
 
 		if ( '' === $note ) {
 			Notices::add( 'error', __( 'Please write a note before saving.', 'business-equip-crm' ) );
-			return Router::url( $type, $id ) . '#be-crm-notes';
+			return Router::with_from( Router::url( $type, $id ) ) . '#be-crm-notes';
 		}
 
 		self::insert( $type, $id, $note );
 
 		Notices::add( 'success', __( 'Note added.', 'business-equip-crm' ) );
 
-		return Router::url( $type, $id ) . '#be-crm-notes';
+		return Router::with_from( Router::url( $type, $id ) ) . '#be-crm-notes';
 	}
 
 	/**
@@ -174,6 +174,6 @@ final class Notes {
 		$wpdb->delete( $table, array( 'id' => $note_id ), array( '%d' ) );
 		Notices::add( 'success', __( 'Note deleted.', 'business-equip-crm' ) );
 
-		return Router::url( (string) $note['object_type'], (int) $note['object_id'] ) . '#be-crm-notes';
+		return Router::with_from( Router::url( (string) $note['object_type'], (int) $note['object_id'] ) ) . '#be-crm-notes';
 	}
 }

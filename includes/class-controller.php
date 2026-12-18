@@ -40,6 +40,7 @@ final class Controller {
 	public static function form_fields( string $op ): void {
 		echo '<input type="hidden" name="' . esc_attr( self::OP_FIELD ) . '" value="' . esc_attr( $op ) . '">';
 		wp_nonce_field( 'be_crm_' . $op, '_be_crm_nonce' );
+		Router::from_field();
 	}
 
 	/**
@@ -132,7 +133,7 @@ final class Controller {
 		if ( ! empty( $errors ) ) {
 			Notices::add( 'error', __( 'Please correct the highlighted fields.', 'business-equip-crm' ) );
 			Notices::set_form_state( $errors, $data );
-			return Router::url( $entity->key, $id, array( Router::DO_ARG => $id ? 'edit' : 'new' ) );
+			return Router::with_from( Router::url( $entity->key, $id, array( Router::DO_ARG => $id ? 'edit' : 'new' ) ) );
 		}
 
 		if ( $id ) {
@@ -145,7 +146,7 @@ final class Controller {
 		if ( ! $ok ) {
 			Notices::add( 'error', __( 'Sorry, the record could not be saved.', 'business-equip-crm' ) );
 			Notices::set_form_state( array(), $data );
-			return Router::url( $entity->key, $id, array( Router::DO_ARG => $id ? 'edit' : 'new' ) );
+			return Router::with_from( Router::url( $entity->key, $id, array( Router::DO_ARG => $id ? 'edit' : 'new' ) ) );
 		}
 
 		/* translators: %s: record type, e.g. Organisation. */
@@ -153,7 +154,7 @@ final class Controller {
 
 		do_action( 'be_crm_saved', $entity->key, $id, $data );
 
-		return Router::url( $entity->key, $id );
+		return Router::with_from( Router::url( $entity->key, $id ) );
 	}
 
 	/**
@@ -196,7 +197,7 @@ final class Controller {
 					wp_sprintf_l( '%l', $blockers )
 				)
 			);
-			return Router::url( $entity->key, $id );
+			return Router::with_from( Router::url( $entity->key, $id ) );
 		}
 
 		foreach ( $entity->children as $child ) {
@@ -212,6 +213,7 @@ final class Controller {
 		/* translators: %s: record name. */
 		Notices::add( 'success', sprintf( __( '%s deleted.', 'business-equip-crm' ), $entity->title( $record ) ) );
 
-		return Router::url( $entity->key );
+		// Go back to where the user came from (e.g. the organisation), or the list.
+		return Router::back( $entity )['url'];
 	}
 }

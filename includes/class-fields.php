@@ -141,7 +141,7 @@ final class Fields {
 				$label  = $entity->repository()->label( (int) $value );
 				return '' === $label
 					? '<span class="be-crm__muted">&ndash;</span>'
-					: '<a href="' . esc_url( Router::url( $entity->key, (int) $value ) ) . '">' . esc_html( $label ) . '</a>';
+					: '<a href="' . esc_url( Router::link_from_here( $entity->key, (int) $value ) ) . '">' . esc_html( $label ) . '</a>';
 			default:
 				return esc_html( self::text( $field, $value ) );
 		}

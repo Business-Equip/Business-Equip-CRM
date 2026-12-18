@@ -23,15 +23,16 @@ $be_crm_record = $data['record'];
 $be_crm_id     = (int) $be_crm_record['id'];
 $be_crm_name   = $be_crm_entity->title( $be_crm_record );
 ?>
+<?php $be_crm_back = Router::back( $be_crm_entity ); ?>
 <p class="be-crm__breadcrumb">
-	<a href="<?php echo esc_url( Router::url( $be_crm_entity->key ) ); ?>">&larr; <?php echo esc_html( $be_crm_entity->plural ); ?></a>
+	<a href="<?php echo esc_url( $be_crm_back['url'] ); ?>">&larr; <?php echo esc_html( $be_crm_back['label'] ); ?></a>
 </p>
 
 <header class="be-crm__header">
 	<h2 class="be-crm__title"><?php echo esc_html( $be_crm_name ); ?></h2>
 	<div class="be-crm__header-actions">
 		<?php do_action( 'be_crm_single_actions', $be_crm_entity, $be_crm_record ); ?>
-		<a class="be-crm__button" href="<?php echo esc_url( Router::url( $be_crm_entity->key, $be_crm_id, array( Router::DO_ARG => 'edit' ) ) ); ?>"><?php esc_html_e( 'Edit', 'business-equip-crm' ); ?></a>
+		<a class="be-crm__button" href="<?php echo esc_url( Router::with_from( Router::url( $be_crm_entity->key, $be_crm_id, array( Router::DO_ARG => 'edit' ) ) ) ); ?>"><?php esc_html_e( 'Edit', 'business-equip-crm' ); ?></a>
 		<form method="post" action="<?php echo esc_url( Router::base_url() ); ?>" class="be-crm__inline-form">
 			<?php Controller::form_fields( 'delete' ); ?>
 			<input type="hidden" name="be_crm_entity" value="<?php echo esc_attr( $be_crm_entity->key ); ?>">
@@ -67,7 +68,7 @@ $be_crm_name   = $be_crm_entity->title( $be_crm_record );
 	<section class="be-crm__section">
 		<header class="be-crm__section-header">
 			<h3><?php echo esc_html( $be_crm_child->plural ); ?> <span class="be-crm__badge"><?php echo esc_html( (string) count( $be_crm_related['rows'] ) ); ?></span></h3>
-			<a class="be-crm__button be-crm__button--small" href="<?php echo esc_url( Router::url( $be_crm_child->key, 0, array_merge( array( Router::DO_ARG => 'new' ), $be_crm_related['prefill'] ) ) ); ?>">
+			<a class="be-crm__button be-crm__button--small" href="<?php echo esc_url( Router::link_from_here( $be_crm_child->key, 0, array_merge( array( Router::DO_ARG => 'new' ), $be_crm_related['prefill'] ) ) ); ?>">
 				<?php
 				/* translators: %s: record type. */
 				echo esc_html( sprintf( __( 'Add %s', 'business-equip-crm' ), strtolower( $be_crm_child->singular ) ) );

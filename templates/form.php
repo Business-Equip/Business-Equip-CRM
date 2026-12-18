@@ -19,7 +19,7 @@ use BusinessEquip\CRM\Router;
 defined( 'ABSPATH' ) || exit;
 
 $be_crm_entity = $data['entity'];
-$be_crm_cancel = $data['id'] ? Router::url( $be_crm_entity->key, $data['id'] ) : Router::url( $be_crm_entity->key );
+$be_crm_cancel = $data['id'] ? Router::with_from( Router::url( $be_crm_entity->key, $data['id'] ) ) : Router::back( $be_crm_entity )['url'];
 $be_crm_title  = $data['id']
 	/* translators: %s: record type. */
 	? sprintf( __( 'Edit %s', 'business-equip-crm' ), strtolower( $be_crm_entity->singular ) )
