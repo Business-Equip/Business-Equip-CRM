@@ -549,6 +549,51 @@ body.be-crm-app {
 	text-align: center;
 }
 
+/* AI access */
+.be-crm__checklist {
+	margin: 0 0 1rem;
+	padding: 0;
+	list-style: none;
+}
+
+.be-crm__checklist li {
+	margin-bottom: 0.25rem;
+	padding-left: 1.5rem;
+	position: relative;
+}
+
+.be-crm__checklist li::before {
+	position: absolute;
+	left: 0;
+	font-weight: 700;
+}
+
+.be-crm__checklist .is-ok::before {
+	content: "\2713";
+	color: #067647;
+}
+
+.be-crm__checklist .is-missing::before {
+	content: "\2717";
+	color: var(--be-crm-danger);
+}
+
+.be-crm__code {
+	display: inline-block;
+	margin-top: 0.25rem;
+	padding: 0.25rem 0.5rem;
+	border: 1px solid var(--be-crm-border);
+	border-radius: var(--be-crm-radius);
+	background: var(--be-crm-bg);
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: 0.9em;
+	word-break: break-all;
+}
+
+.be-crm__steps li {
+	margin-bottom: 0.4rem;
+}
+
 /* Notes */
 .be-crm__note-form {
 	display: flex;

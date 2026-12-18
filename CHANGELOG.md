@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.4.0] - 2026-12-18
+
+### Added
+- **AI access over MCP.** The CRM registers 23 abilities with the WordPress Abilities API (WordPress 6.9+): describe the CRM, read the dashboard, and search, get, create and update organisations, contacts, projects, products and actions, plus add a note to any record. There are no delete abilities. Every ability requires the `manage_be_crm` capability.
+- A dedicated **Business Equip CRM** MCP server at `/wp-json/be-crm/mcp`, created when the [MCP Adapter](https://github.com/WordPress/mcp-adapter) plugin is active. Each ability is its own MCP tool. The abilities are also public on the adapter's default server.
+- New **CRM AI assistant** role with only the CRM capability, for the WordPress user an AI assistant signs in as (with an Application Password). The role is added automatically on the next page load after updating.
+- Changes made through an update ability are written as a note on the record ("Updated by AI assistant: Status: Open → Done").
+- Settings screen: **AI access (MCP)** panel showing whether the Abilities API, MCP Adapter and Application Passwords are available, the connection address and the setup steps.
+- README: setup guide for Claude Desktop and Claude Code.
+
 ## [2.3.0] - 2026-12-17
 
 ### Added

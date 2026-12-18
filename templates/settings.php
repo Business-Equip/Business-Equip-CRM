@@ -1,10 +1,10 @@
 <?php
 /**
- * Settings view: editable lookup lists.
+ * Settings view: editable lookup lists and AI access status.
  *
  * @package BusinessEquip\CRM
  *
- * @var array{lists: array<string, array{label: string, rows: array<int, array<string, mixed>>}>} $data
+ * @var array{lists: array<string, array{label: string, rows: array<int, array<string, mixed>>}>, mcp: array<string, mixed>} $data
  */
 
 use BusinessEquip\CRM\Controller;
@@ -86,3 +86,56 @@ defined( 'ABSPATH' ) || exit;
 		</form>
 	</section>
 <?php endforeach; ?>
+
+<?php $be_crm_mcp = $data['mcp']; ?>
+<section class="be-crm__section be-crm__mcp" id="be-crm-ai-access">
+	<h3><?php esc_html_e( 'AI access (MCP)', 'business-equip-crm' ); ?></h3>
+	<p class="be-crm__muted"><?php esc_html_e( 'Lets an AI assistant such as Claude search, read, create and edit CRM records (never delete). It signs in as its own WordPress user, so every record it creates and every change it makes is credited to that user, and each edit adds a note to the record.', 'business-equip-crm' ); ?></p>
+
+	<ul class="be-crm__checklist">
+		<li class="<?php echo esc_attr( $be_crm_mcp['abilities_api'] ? 'is-ok' : 'is-missing' ); ?>">
+			<?php if ( $be_crm_mcp['abilities_api'] ) : ?>
+				<?php esc_html_e( 'WordPress Abilities API: available.', 'business-equip-crm' ); ?>
+			<?php else : ?>
+				<?php esc_html_e( 'WordPress Abilities API: not available. Update WordPress to 6.9 or later.', 'business-equip-crm' ); ?>
+			<?php endif; ?>
+		</li>
+		<li class="<?php echo esc_attr( $be_crm_mcp['adapter'] ? 'is-ok' : 'is-missing' ); ?>">
+			<?php if ( $be_crm_mcp['adapter'] ) : ?>
+				<?php esc_html_e( 'MCP Adapter plugin: active.', 'business-equip-crm' ); ?>
+			<?php else : ?>
+				<?php esc_html_e( 'MCP Adapter plugin: not active.', 'business-equip-crm' ); ?>
+				<a href="<?php echo esc_url( $be_crm_mcp['plugin_url'] ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Download it from GitHub', 'business-equip-crm' ); ?></a>
+			<?php endif; ?>
+		</li>
+		<li class="<?php echo esc_attr( $be_crm_mcp['app_passwords'] ? 'is-ok' : 'is-missing' ); ?>">
+			<?php if ( $be_crm_mcp['app_passwords'] ) : ?>
+				<?php esc_html_e( 'Application Passwords: available.', 'business-equip-crm' ); ?>
+			<?php else : ?>
+				<?php esc_html_e( 'Application Passwords: turned off. They need HTTPS, and some security plugins disable them.', 'business-equip-crm' ); ?>
+			<?php endif; ?>
+		</li>
+	</ul>
+
+	<?php if ( $be_crm_mcp['abilities_api'] && $be_crm_mcp['adapter'] ) : ?>
+		<p>
+			<?php
+			/* translators: %d: number of tools. */
+			echo esc_html( sprintf( _n( 'Connection address (%d tool):', 'Connection address (%d tools):', (int) $be_crm_mcp['tools'], 'business-equip-crm' ), (int) $be_crm_mcp['tools'] ) );
+			?>
+			<br><code class="be-crm__code"><?php echo esc_html( $be_crm_mcp['endpoint'] ); ?></code>
+		</p>
+	<?php endif; ?>
+
+	<ol class="be-crm__steps">
+		<li>
+			<?php esc_html_e( 'Create a user for the assistant with the role "CRM AI assistant". That role can use the CRM and nothing else on the site.', 'business-equip-crm' ); ?>
+			<a href="<?php echo esc_url( $be_crm_mcp['new_user_url'] ); ?>"><?php esc_html_e( 'Add user', 'business-equip-crm' ); ?></a>
+			&middot;
+			<a href="<?php echo esc_url( $be_crm_mcp['users_url'] ); ?>"><?php esc_html_e( 'Existing AI users', 'business-equip-crm' ); ?></a>
+		</li>
+		<li><?php esc_html_e( 'Edit that user, scroll to "Application Passwords", add one named after the device (for example "Claude on my laptop") and copy it. It is shown once.', 'business-equip-crm' ); ?></li>
+		<li><?php esc_html_e( 'Add the connection address, the username and the Application Password to Claude. The plugin README has the exact settings for Claude Desktop and Claude Code.', 'business-equip-crm' ); ?></li>
+		<li><?php esc_html_e( 'To cut the assistant off, revoke its Application Password or delete the user.', 'business-equip-crm' ); ?></li>
+	</ol>
+</section>

@@ -51,6 +51,34 @@ final class Notes {
 	}
 
 	/**
+	 * Save a note against a record, as the current user.
+	 *
+	 * @param string $object_type Entity key.
+	 * @param int    $object_id   Record ID.
+	 * @param string $note        Sanitised note text.
+	 * @return int New note ID, or 0 on failure.
+	 */
+	public static function insert( string $object_type, int $object_id, string $note ): int {
+		global $wpdb;
+
+		$now = current_time( 'mysql', true );
+		$ok  = $wpdb->insert(
+			Schema::table_name( 'notes' ),
+			array(
+				'object_type' => $object_type,
+				'object_id'   => $object_id,
+				'note'        => $note,
+				'created_at'  => $now,
+				'updated_at'  => $now,
+				'created_by'  => get_current_user_id(),
+			),
+			array( '%s', '%d', '%s', '%s', '%s', '%d' )
+		);
+
+		return $ok ? (int) $wpdb->insert_id : 0;
+	}
+
+	/**
 	 * Render the notes panel under a record.
 	 *
 	 * @param Entity               $entity Entity.
@@ -107,8 +135,6 @@ final class Notes {
 	 * @return string Redirect URL.
 	 */
 	public function add(): string {
-		global $wpdb;
-
 		$type = isset( $_POST['be_crm_entity'] ) ? sanitize_key( wp_unslash( $_POST['be_crm_entity'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified by Controller::handle().
 		$id   = isset( $_POST['be_crm_id'] ) ? absint( $_POST['be_crm_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified by Controller::handle().
 		$note = isset( $_POST['be_crm_note'] ) ? sanitize_textarea_field( wp_unslash( $_POST['be_crm_note'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified by Controller::handle().
@@ -122,19 +148,7 @@ final class Notes {
 			return Router::url( $type, $id ) . '#be-crm-notes';
 		}
 
-		$now = current_time( 'mysql', true );
-		$wpdb->insert(
-			Schema::table_name( 'notes' ),
-			array(
-				'object_type' => $type,
-				'object_id'   => $id,
-				'note'        => $note,
-				'created_at'  => $now,
-				'updated_at'  => $now,
-				'created_by'  => get_current_user_id(),
-			),
-			array( '%s', '%d', '%s', '%s', '%s', '%d' )
-		);
+		self::insert( $type, $id, $note );
 
 		Notices::add( 'success', __( 'Note added.', 'business-equip-crm' ) );
 

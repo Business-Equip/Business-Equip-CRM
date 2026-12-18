@@ -61,6 +61,8 @@ final class Plugin {
 		( new Notes() )->register();
 		( new Settings() )->register();
 		( new App() )->register();
+		( new Abilities() )->register();
+		( new Mcp() )->register();
 	}
 
 	/**

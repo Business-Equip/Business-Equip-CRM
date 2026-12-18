@@ -20,6 +20,8 @@ foreach ( wp_roles()->role_objects as $be_crm_role ) {
 	$be_crm_role->remove_cap( 'manage_be_crm' );
 }
 
+remove_role( 'be_crm_ai' );
+
 delete_option( 'be_crm_db_version' );
 
 if ( defined( 'BE_CRM_REMOVE_DATA' ) && BE_CRM_REMOVE_DATA ) {

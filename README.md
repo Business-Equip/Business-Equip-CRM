@@ -6,8 +6,9 @@ No build step is needed: upload the plugin folder and activate it.
 
 ## Requirements
 
-- WordPress 6.2 or later
+- WordPress 6.2 or later (6.9 or later for AI access)
 - PHP 8.0 or later
+- For AI access: the [MCP Adapter](https://github.com/WordPress/mcp-adapter) plugin
 
 ## Installing
 
@@ -26,7 +27,7 @@ Test on a staging copy of the site before installing on the live site.
 
 ## Access
 
-Only users with the `manage_be_crm` capability can use the CRM. It is given to **Administrators** on activation. Visitors who are not logged in see a login form; other logged-in users see a "no permission" message.
+Only users with the `manage_be_crm` capability can use the CRM. It is given to **Administrators** on activation, and to the **CRM AI assistant** role, which has no other permissions. Visitors who are not logged in see a login form; other logged-in users see a "no permission" message.
 
 The CRM page is automatically excluded from page caching and marked `noindex`.
 
@@ -41,9 +42,78 @@ The CRM page is automatically excluded from page caching and marked `noindex`.
 | Products | Name, URL, organisation, project, product type, platform, environment (PRD/STG/DEV), environment name, PHP version, WP version, live since, renewal price, billing cycle, renewal month (annual only), status. Shows its actions |
 | Actions | Title, organisation, optional project and/or product, assigned user, due date, priority, status, details. "Mark done" / "Reopen" |
 | Notes | Add and delete notes on any record |
-| Settings | Add, rename, reorder and deactivate product types and platforms |
+| Settings | Add, rename, reorder and deactivate product types and platforms. AI access status and connection address |
+| AI access | Claude and other AI assistants can search, read, create and edit records over MCP (see below) |
 
 Every list has search, filters and pagination. Dropdowns for contacts, projects and products are narrowed to the chosen organisation.
+
+## AI access (MCP)
+
+An AI assistant such as Claude can work with the CRM through the [Model Context Protocol](https://modelcontextprotocol.io) (MCP). It can **search, read, create and edit** organisations, contacts, projects, products and actions, add notes, and read the dashboard. It **cannot delete** anything.
+
+The plugin registers its actions with the WordPress **Abilities API** (built into WordPress 6.9+), and the official **MCP Adapter** plugin turns them into MCP tools. The CRM adds its own MCP server with one tool per action, so the assistant sees them straight away.
+
+The status of each part, and the connection address for your site, are shown on the CRM's **Settings** screen under **AI access (MCP)**.
+
+### What the assistant can do
+
+| Tool | What it does |
+| --- | --- |
+| `be-crm-describe-crm` | Record types, fields, allowed values, product types, platforms and users (with IDs). The assistant should call this first. |
+| `be-crm-get-dashboard` | Record counts, next open actions (overdue first), annual renewals this month and next |
+| `be-crm-search-…` | Search organisations, contacts, projects, products or actions, with exact-match filters, sorting and paging |
+| `be-crm-get-…` | One record with all its fields, its linked records and its notes |
+| `be-crm-create-…` | Create a record. The same validation as the CRM forms applies. |
+| `be-crm-update-…` | Change only the fields given. Each change is written as a note on the record, e.g. "Updated by AI assistant: Status: Open → Done". |
+| `be-crm-add-note` | Add a note to any record |
+
+Every tool checks that the signed-in user has the `manage_be_crm` capability.
+
+### Setting it up
+
+1. **Install the MCP Adapter plugin.** Download `mcp-adapter.zip` from the [latest release](https://github.com/WordPress/mcp-adapter/releases/latest) and upload it under **Plugins → Add New Plugin → Upload Plugin**, then activate it. (Use the release zip, not GitHub's "Download ZIP" button, which leaves out files the plugin needs.)
+2. **Create a user for the assistant.** Under **Users → Add New User**, create a user such as `crm-ai` with the role **CRM AI assistant**. That role (added by this plugin) can use the CRM and nothing else on the site, so the assistant cannot change posts, plugins or settings. Records it creates show it as their creator.
+3. **Create an Application Password.** Edit that user, scroll to **Application Passwords**, enter a name such as "Claude on my laptop", click **Add New Application Password** and copy the password. WordPress shows it only once. Application Passwords need the site to run on HTTPS.
+4. **Connect Claude.** The connection address is shown on the CRM Settings screen. It is normally `https://your-site/wp-json/be-crm/mcp`.
+
+   **Claude Desktop** (needs [Node.js](https://nodejs.org) on the computer): open **Settings → Developer → Edit Config** and add:
+
+   ```json
+   {
+     "mcpServers": {
+       "business-equip-crm": {
+         "command": "npx",
+         "args": ["-y", "@automattic/mcp-wordpress-remote@latest"],
+         "env": {
+           "WP_API_URL": "https://your-site/wp-json/be-crm/mcp",
+           "WP_API_USERNAME": "crm-ai",
+           "WP_API_PASSWORD": "xxxx xxxx xxxx xxxx xxxx xxxx"
+         }
+       }
+     }
+   }
+   ```
+
+   Save the file and restart Claude Desktop.
+
+   **Claude Code**: turn the username and password into a Basic auth header, then add the server:
+
+   ```bash
+   printf 'crm-ai:xxxx xxxx xxxx xxxx xxxx xxxx' | base64 | tr -d '\n'
+   claude mcp add --transport http business-equip-crm https://your-site/wp-json/be-crm/mcp \
+     --header "Authorization: Basic PASTE_THE_BASE64_HERE"
+   ```
+
+   The claude.ai website and mobile apps cannot connect yet: they only accept connectors that sign in with OAuth, which WordPress does not provide.
+5. **Test it.** In a new chat ask: "Describe my Business Equip CRM". Claude should call `be-crm-describe-crm`.
+
+### Staying in control
+
+- Revoke the Application Password (on the user's profile) to cut a device off at once, or delete the user to stop all AI access.
+- Use one Application Password per device so you can revoke one without the others.
+- The abilities are also listed on the MCP Adapter's default server (`/wp-json/mcp/mcp-adapter-default-server`) for clients that use it.
+- If you get "401 Unauthorized", check the username and password; some Apache hosts strip the `Authorization` header and need the standard WordPress `.htaccess` rules.
+- If the site uses plain permalinks, the address is `https://your-site/?rest_route=/be-crm/mcp`.
 
 ## Deleting
 
@@ -69,6 +139,7 @@ define( 'BE_CRM_REMOVE_DATA', true );
 - **Hooks:**
   - `be_crm_saved` (`$entity_key, $id, $data`) and `be_crm_deleted` (`$entity_key, $id`) actions.
   - `be_crm_single_actions` and `be_crm_after_single` (`$entity, $record`) actions for adding to record pages.
+  - `be_crm_saved` also fires for records created or changed through the AI abilities.
   - `be_crm_render_view` filter to render a custom view, `be_crm_operations` filter to add form handlers, `be_crm_per_page` filter for list size.
 
 ## Data

@@ -58,7 +58,13 @@ final class Settings {
 			);
 		}
 
-		return View::render( 'settings', array( 'lists' => $lists ) );
+		return View::render(
+			'settings',
+			array(
+				'lists' => $lists,
+				'mcp'   => Mcp::status(),
+			)
+		);
 	}
 
 	/**

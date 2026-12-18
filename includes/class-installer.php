@@ -25,6 +25,11 @@ final class Installer {
 	private const DEFAULT_ROLES = array( 'administrator' );
 
 	/**
+	 * Role for the WordPress user an AI assistant signs in as: CRM access only.
+	 */
+	public const AI_ROLE = 'be_crm_ai';
+
+	/**
 	 * Default entries for the editable lookup lists.
 	 */
 	private const DEFAULT_LOOKUPS = array(
@@ -60,6 +65,7 @@ final class Installer {
 	public static function install(): void {
 		self::create_tables();
 		self::add_capabilities();
+		self::add_ai_role();
 		self::seed_lookups();
 
 		update_option( self::DB_VERSION_OPTION, BE_CRM_DB_VERSION );
@@ -94,6 +100,28 @@ final class Installer {
 			if ( $role instanceof \WP_Role ) {
 				$role->add_cap( Plugin::CAPABILITY );
 			}
+		}
+	}
+
+	/**
+	 * Add the "CRM AI assistant" role: can use the CRM, nothing else on the site.
+	 *
+	 * @return void
+	 */
+	private static function add_ai_role(): void {
+		$capabilities = array(
+			'read'             => true,
+			Plugin::CAPABILITY => true,
+		);
+
+		$role = get_role( self::AI_ROLE );
+		if ( ! $role instanceof \WP_Role ) {
+			add_role( self::AI_ROLE, __( 'CRM AI assistant', 'business-equip-crm' ), $capabilities );
+			return;
+		}
+
+		foreach ( $capabilities as $capability => $grant ) {
+			$role->add_cap( $capability, $grant );
 		}
 	}
 
