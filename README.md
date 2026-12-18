@@ -22,25 +22,6 @@ Any page containing `[be_crm]` is shown with the plugin's **own full-page layout
 
 To show the CRM inside the theme's normal page instead, use `[be_crm layout="theme"]`.
 
-## Requirements
-
-- WordPress 6.2 or later
-- PHP 8.0 or later
-
-## Installing
-
-1. Download the repository as a ZIP (or a release) and upload it under **Plugins → Add New → Upload Plugin**, or copy the folder into `wp-content/plugins/`.
-2. Activate **Business Equip CRM**. The database tables are created automatically.
-3. Create a page (for example "CRM"), add the shortcode `[be_crm]` and publish it.
-4. Visit the page while logged in as an Administrator.
-
-### Making the CRM wider
-
-The CRM fills whatever content area the theme gives it. If that is a narrow column, edit the CRM page and under **Page → Template** choose **BE CRM full width**. That template keeps the theme's header and footer but gives the CRM the full width of the site (up to 1600px).
-
-- Classic themes: works on any WordPress 6.2+.
-- Block themes: needs WordPress 6.7+.
-
 Test on a staging copy of the site before installing on the live site.
 
 ## Access
