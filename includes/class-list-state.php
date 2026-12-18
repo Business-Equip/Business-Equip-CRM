@@ -1,6 +1,6 @@
 <?php
 /**
- * Remembers each user's last search and filters on every list screen.
+ * Remembers each user's last search, filters and page size on every list screen.
  *
  * @package BusinessEquip\CRM
  */
@@ -15,9 +15,14 @@ defined( 'ABSPATH' ) || exit;
 final class List_State {
 
 	/**
-	 * User meta key: entity key => array{search: string, filters: array<string, string>}.
+	 * User meta key: entity key => array{search?: string, filters?: array<string, string>, per_page?: int}.
 	 */
 	public const META_KEY = 'be_crm_list_state';
+
+	/**
+	 * Records-per-page choices; 0 means all records.
+	 */
+	public const PER_PAGE_CHOICES = array( 25, 50, 100, 250, 0 );
 
 	/**
 	 * Search and filters for a list screen.
@@ -62,6 +67,33 @@ final class List_State {
 	}
 
 	/**
+	 * Records per page for a list: from the URL (and remembered), else remembered, else the default.
+	 *
+	 * @param Entity $entity  Entity.
+	 * @param int    $fallback Default when nothing is chosen.
+	 * @return int Records per page, 0 for all.
+	 */
+	public static function per_page( Entity $entity, int $fallback ): int {
+		$user_id = get_current_user_id();
+		$states  = self::all( $user_id );
+
+		if ( Router::has_query_arg( Router::PER_PAGE_ARG ) ) {
+			$chosen = absint( Router::query_text( Router::PER_PAGE_ARG ) );
+			if ( in_array( $chosen, self::PER_PAGE_CHOICES, true ) ) {
+				if ( $user_id ) {
+					$states[ $entity->key ]['per_page'] = $chosen;
+					update_user_meta( $user_id, self::META_KEY, $states );
+				}
+				return $chosen;
+			}
+		}
+
+		$saved = $states[ $entity->key ]['per_page'] ?? null;
+
+		return is_int( $saved ) && in_array( $saved, self::PER_PAGE_CHOICES, true ) ? $saved : $fallback;
+	}
+
+	/**
 	 * An empty state.
 	 *
 	 * @return array{search: string, filters: array<string, string>}
@@ -100,15 +132,24 @@ final class List_State {
 
 		$states   = self::all( $user_id );
 		$is_empty = '' === $state['search'] && empty( $state['filters'] );
+		$per_page = $states[ $entity_key ]['per_page'] ?? null;
 
-		if ( $is_empty && ! isset( $states[ $entity_key ] ) ) {
+		if ( $is_empty && ! isset( $states[ $entity_key ]['search'] ) ) {
 			return;
 		}
 
 		if ( $is_empty ) {
-			unset( $states[ $entity_key ] );
+			unset( $states[ $entity_key ]['search'], $states[ $entity_key ]['filters'] );
 		} else {
 			$states[ $entity_key ] = $state;
+		}
+
+		if ( null !== $per_page ) {
+			$states[ $entity_key ]['per_page'] = $per_page;
+		}
+
+		if ( empty( $states[ $entity_key ] ) ) {
+			unset( $states[ $entity_key ] );
 		}
 
 		if ( empty( $states ) ) {

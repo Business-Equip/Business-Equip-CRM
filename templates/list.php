@@ -21,7 +21,7 @@ use BusinessEquip\CRM\Router;
 defined( 'ABSPATH' ) || exit;
 
 $be_crm_entity = $data['entity'];
-$be_crm_pages  = (int) max( 1, ceil( $data['total'] / max( 1, $data['per_page'] ) ) );
+$be_crm_pages  = $data['per_page'] > 0 ? (int) max( 1, ceil( $data['total'] / $data['per_page'] ) ) : 1;
 ?>
 <header class="be-crm__header">
 	<h2 class="be-crm__title"><?php echo esc_html( $be_crm_entity->plural ); ?></h2>
@@ -88,10 +88,26 @@ $be_crm_pages  = (int) max( 1, ceil( $data['total'] / max( 1, $data['per_page'] 
 		</nav>
 	<?php endif; ?>
 
-	<p class="be-crm__count">
-		<?php
-		/* translators: %s: number of records. */
-		echo esc_html( sprintf( _n( '%s record', '%s records', $data['total'], 'business-equip-crm' ), number_format_i18n( $data['total'] ) ) );
-		?>
-	</p>
+	<div class="be-crm__list-footer">
+		<p class="be-crm__count">
+			<?php
+			/* translators: %s: number of records. */
+			echo esc_html( sprintf( _n( '%s record', '%s records', $data['total'], 'business-equip-crm' ), number_format_i18n( $data['total'] ) ) );
+			?>
+		</p>
+
+		<form class="be-crm__per-page" method="get" action="<?php echo esc_url( Router::base_url() ); ?>">
+			<input type="hidden" name="<?php echo esc_attr( Router::VIEW_ARG ); ?>" value="<?php echo esc_attr( $be_crm_entity->key ); ?>">
+			<label for="be-crm-per-page"><?php esc_html_e( 'Show', 'business-equip-crm' ); ?></label>
+			<select id="be-crm-per-page" name="<?php echo esc_attr( Router::PER_PAGE_ARG ); ?>" data-auto-submit>
+				<?php foreach ( \BusinessEquip\CRM\List_State::PER_PAGE_CHOICES as $be_crm_choice ) : ?>
+					<option value="<?php echo esc_attr( (string) $be_crm_choice ); ?>" <?php selected( $be_crm_choice, (int) $data['per_page'] ); ?>>
+						<?php echo esc_html( 0 === $be_crm_choice ? __( 'All', 'business-equip-crm' ) : number_format_i18n( $be_crm_choice ) ); ?>
+					</option>
+				<?php endforeach; ?>
+			</select>
+			<span><?php esc_html_e( 'per page', 'business-equip-crm' ); ?></span>
+			<noscript><button type="submit" class="be-crm__button be-crm__button--small"><?php esc_html_e( 'Go', 'business-equip-crm' ); ?></button></noscript>
+		</form>
+	</div>
 <?php endif; ?>

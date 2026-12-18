@@ -432,6 +432,37 @@ body.be-crm-app {
 	margin-top: 1rem;
 }
 
+.be-crm__list-footer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem 1rem;
+	margin-top: 0.75rem;
+}
+
+.be-crm__list-footer .be-crm__count {
+	margin: 0;
+}
+
+.be-crm__per-page {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	margin: 0;
+	color: var(--be-crm-muted);
+	font-size: 0.9rem;
+}
+
+.be-crm__per-page select {
+	padding: 0.25rem 0.4rem;
+	border: 1px solid var(--be-crm-border);
+	border-radius: var(--be-crm-radius);
+	background: #fff;
+	color: inherit;
+	font: inherit;
+}
+
 .be-crm__pagination .page-numbers {
 	display: inline-block;
 	padding: 0.25rem 0.6rem;

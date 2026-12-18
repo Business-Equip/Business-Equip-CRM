@@ -200,7 +200,7 @@ final class Shortcode {
 	 * @return string
 	 */
 	private function render_list( Entity $entity ): string {
-		$per_page = (int) apply_filters( 'be_crm_per_page', 25, $entity->key );
+		$per_page = List_State::per_page( $entity, (int) apply_filters( 'be_crm_per_page', 25, $entity->key ) );
 		$page     = max( 1, absint( Router::query_text( Router::PAGE_ARG ) ) );
 		$state    = List_State::resolve( $entity );
 		$search   = $state['search'];

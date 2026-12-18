@@ -63,6 +63,11 @@ final class Router {
 	public const CLEAR_ARG = 'be_clear';
 
 	/**
+	 * Query argument choosing how many records a list shows per page.
+	 */
+	public const PER_PAGE_ARG = 'be_pp';
+
+	/**
 	 * Query/POST argument listing the records the user came from, newest first,
 	 * e.g. "projects-5,organisations-12". Used for the back link on record pages.
 	 */

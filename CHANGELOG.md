@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.8.0] - 2026-12-18
+
+### Added
+- "Show [25 / 50 / 100 / 250 / All] per page" under every list. The choice is remembered per list for each user (alongside the saved filters) and is kept when you click Clear.
+
 ## [2.7.0] - 2026-12-18
 
 ### Changed

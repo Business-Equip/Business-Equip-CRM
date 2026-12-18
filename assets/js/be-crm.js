@@ -41,6 +41,19 @@
 	}
 
 	/**
+	 * Submit a form as soon as a select with data-auto-submit changes.
+	 *
+	 * @param {HTMLElement} root CRM root element.
+	 */
+	function initAutoSubmit( root ) {
+		root.addEventListener( 'change', function ( event ) {
+			if ( event.target.matches( 'select[data-auto-submit]' ) && event.target.form ) {
+				event.target.form.submit();
+			}
+		} );
+	}
+
+	/**
 	 * Show fields with data-show-if only when the named field has the given value.
 	 *
 	 * @param {HTMLElement} root CRM root element.
@@ -114,6 +127,7 @@
 		initNavToggle( root );
 		initConfirm( root );
 		initShowIf( root );
+		initAutoSubmit( root );
 		initFilterBy( root );
 	}
 
