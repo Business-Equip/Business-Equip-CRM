@@ -27,6 +27,20 @@ final class Time_Tracking {
 	public function register(): void {
 		add_filter( 'be_crm_new_record_values', array( $this, 'defaults' ), 10, 2 );
 		add_action( 'be_crm_single_actions', array( $this, 'record_button' ), 5, 2 );
+		add_action( 'be_crm_saved', array( $this, 'sync_invoiced' ), 10, 2 );
+	}
+
+	/**
+	 * Fix or free a time entry's invoiced amount after it is saved (form or AI).
+	 *
+	 * @param string $entity_key Entity key.
+	 * @param int    $id         Record ID.
+	 * @return void
+	 */
+	public function sync_invoiced( string $entity_key, int $id ): void {
+		if ( 'time_entries' === $entity_key ) {
+			Time_Reports::sync_invoiced_amounts( array( $id ) );
+		}
 	}
 
 	/**

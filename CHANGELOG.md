@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.14.0] - 2026-12-21
+
+### Changed
+- **Invoiced time keeps its value.** When a time entry is marked as invoiced (one at a time or in bulk), its hourly rate and amount are fixed at that moment, so later rate changes do not alter invoiced work. Time that is not invoiced is still valued at the current rate. Marking an entry as not invoiced frees it again.
+- Database version 8 adds `invoiced_at`, `invoiced_rate` and `invoiced_amount` to time entries. Entries already marked as invoiced are fixed at the current rates when the update runs.
+
 ## [2.13.0] - 2026-12-21
 
 ### Added

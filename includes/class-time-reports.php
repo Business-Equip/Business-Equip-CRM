@@ -146,7 +146,53 @@ final class Time_Reports {
 		$wpdb->query( $wpdb->prepare( "UPDATE %i SET invoiced = %d, updated_at = %s WHERE id IN ( {$placeholders} )", array_merge( array( $table, $invoiced, $now ), $ids ) ) );
 		// phpcs:enable
 
+		self::sync_invoiced_amounts( $ids );
+
 		return $found;
+	}
+
+	/**
+	 * Fix the rate and amount of time entries when they are invoiced, and free them again when not.
+	 *
+	 * An invoiced entry keeps the hourly rate and amount it had when it was first
+	 * marked as invoiced, so later rate changes do not alter invoiced work. An entry
+	 * that is not invoiced is valued at the current rate.
+	 *
+	 * @param int[] $ids Time entry IDs, or an empty array for all entries.
+	 * @return void
+	 */
+	public static function sync_invoiced_amounts( array $ids = array() ): void {
+		global $wpdb;
+
+		$ids    = array_values( array_filter( array_map( 'absint', $ids ) ) );
+		$only   = empty( $ids ) ? '' : ' AND t.id IN ( ' . implode( ', ', array_fill( 0, count( $ids ), '%d' ) ) . ' )';
+		$rate   = 'COALESCE( p.hourly_rate, o.hourly_rate )';
+		$tables = array(
+			Schema::table_name( 'time_entries' ),
+			Schema::table_name( 'organisations' ),
+			Schema::table_name( 'projects' ),
+		);
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Custom tables; $only holds only %d placeholders and $rate is fixed SQL.
+		$wpdb->query(
+			$wpdb->prepare(
+				"UPDATE %i t
+				LEFT JOIN %i o ON o.id = t.organisation_id
+				LEFT JOIN %i p ON p.id = t.project_id
+				SET t.invoiced_at = %s,
+					t.invoiced_rate = {$rate},
+					t.invoiced_amount = IF( t.billable = 1 AND {$rate} IS NOT NULL, ROUND( t.minutes / 60 * {$rate}, 2 ), 0 )
+				WHERE t.invoiced = 1 AND t.invoiced_at IS NULL{$only}",
+				array_merge( $tables, array( current_time( 'mysql', true ) ), $ids )
+			)
+		);
+		$wpdb->query(
+			$wpdb->prepare(
+				"UPDATE %i t SET t.invoiced_at = NULL, t.invoiced_rate = NULL, t.invoiced_amount = NULL WHERE t.invoiced = 0 AND t.invoiced_at IS NOT NULL{$only}",
+				array_merge( array( $tables[0] ), $ids )
+			)
+		);
+		// phpcs:enable
 	}
 
 	/**
@@ -568,8 +614,14 @@ final class Time_Reports {
 			$row['project_name']      = (string) ( $row['project_name'] ?? '' );
 			$row['action_title']      = (string) ( $row['action_title'] ?? '' );
 			$row['user_name']         = (string) ( $row['user_name'] ?? '' );
-			$row['rate']              = self::rate( $row );
-			$row['amount']            = $row['billable'] && null !== $row['rate'] ? round( $row['minutes'] / 60 * $row['rate'], 2 ) : 0.0;
+			if ( $row['invoiced'] && ! empty( $row['invoiced_at'] ) ) {
+				// Invoiced work keeps the rate and amount it was invoiced at.
+				$row['rate']   = null === $row['invoiced_rate'] ? null : (float) $row['invoiced_rate'];
+				$row['amount'] = (float) $row['invoiced_amount'];
+			} else {
+				$row['rate']   = self::rate( $row );
+				$row['amount'] = $row['billable'] && null !== $row['rate'] ? round( $row['minutes'] / 60 * $row['rate'], 2 ) : 0.0;
+			}
 		}
 		unset( $row );
 

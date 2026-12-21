@@ -61,7 +61,7 @@ Use **Record time** on an organisation, project or action (or **Time → Add tim
 
 Each line shows the time as hours and minutes, as decimal hours (for the invoice), how much of it is billable and its amount: billable time × the project's hourly rate, or the client's rate when the project has none. Filter by client, person, billable or invoiced, tick **Show each entry** to list the individual entries with their descriptions, then **Print** or **Download CSV** (one row per entry, opens in Excel).
 
-**Marking time as invoiced:** filter the report to what you are invoicing (for example one client, last month, "Not invoiced yet") and press **Mark all N entries as invoiced**. To pick individual entries, tick **Show each entry**, tick the entries (or **Select all**) and press **Mark selected as invoiced** or **Mark selected as not invoiced**. Each time entry also has its own **Invoiced** tick box.
+**Marking time as invoiced:** filter the report to what you are invoicing (for example one client, last month, "Not invoiced yet") and press **Mark all N entries as invoiced**. To pick individual entries, tick **Show each entry**, tick the entries (or **Select all**) and press **Mark selected as invoiced** or **Mark selected as not invoiced**. Each time entry also has its own **Invoiced** tick box. When time is marked as invoiced, its rate and amount are fixed, so changing an hourly rate later only changes the value of time not yet invoiced.
 
 ## AI access (MCP)
 

@@ -68,6 +68,9 @@ final class Installer {
 		self::add_ai_role();
 		self::seed_lookups();
 
+		// Fix the amounts of time already marked as invoiced.
+		Time_Reports::sync_invoiced_amounts();
+
 		update_option( self::DB_VERSION_OPTION, BE_CRM_DB_VERSION );
 	}
 
