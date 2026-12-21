@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.12.0] - 2026-12-21
+
+### Added
+- **Invoiced** tick box on time entries, shown in the Time list (with an Invoiced filter) and on each entry in the time report.
+- **Bulk update** on the time report: "Mark all N entries as invoiced" / "Mark all as not invoiced" for everything the report shows, and with "Show each entry" ticked, a tick box per entry with "Select all", "Mark selected as invoiced" and "Mark selected as not invoiced".
+- Time report filter for "Not invoiced yet" / "Invoiced only", an Invoiced total, and an Invoiced column in the CSV.
+
+### Fixed
+- Yes/No list filters (Billable, Primary contact) had no choices.
+
+### Changed
+- Database version 7 adds `invoiced` to time entries.
+
 ## [2.11.0] - 2026-12-21
 
 ### Added

@@ -45,7 +45,7 @@ final class Time_Reports {
 	/**
 	 * Filter columns the report accepts in be_f[...].
 	 */
-	private const FILTERS = array( 'organisation_id', 'user_id', 'billable' );
+	private const FILTERS = array( 'organisation_id', 'user_id', 'billable', 'invoiced' );
 
 	/**
 	 * Register hooks.
@@ -55,6 +55,88 @@ final class Time_Reports {
 	public function register(): void {
 		add_filter( 'be_crm_render_view', array( $this, 'render' ), 10, 2 );
 		add_action( 'template_redirect', array( $this, 'maybe_export' ), 5 );
+		add_filter( 'be_crm_operations', array( $this, 'add_operations' ) );
+	}
+
+	/**
+	 * Register the bulk "invoiced" operation with the controller.
+	 *
+	 * @param array<string, callable> $operations Operations.
+	 * @return array<string, callable>
+	 */
+	public function add_operations( array $operations ): array {
+		$operations['time_invoiced'] = array( $this, 'mark_invoiced' );
+
+		return $operations;
+	}
+
+	/**
+	 * Mark the chosen time entries as invoiced or not invoiced (nonce and capability already checked).
+	 *
+	 * The report posts the ticked entries (be_crm_ids[]) and every entry it shows
+	 * (be_crm_all_ids). The button pressed (be_crm_bulk) says which to use and
+	 * how: selected-1, selected-0, all-1 or all-0.
+	 *
+	 * @return string Redirect URL.
+	 */
+	public function mark_invoiced(): string {
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Verified by Controller::handle().
+		$bulk     = isset( $_POST['be_crm_bulk'] ) ? sanitize_key( wp_unslash( $_POST['be_crm_bulk'] ) ) : '';
+		$invoiced = str_ends_with( $bulk, '-1' ) ? 1 : 0;
+		$scope    = str_starts_with( $bulk, 'all-' ) ? 'all' : 'selected';
+		$return   = isset( $_POST['be_crm_return'] ) ? wp_validate_redirect( esc_url_raw( wp_unslash( $_POST['be_crm_return'] ) ), '' ) : '';
+
+		if ( 'all' === $scope ) {
+			$raw = isset( $_POST['be_crm_all_ids'] ) ? explode( ',', sanitize_text_field( wp_unslash( $_POST['be_crm_all_ids'] ) ) ) : array();
+		} else {
+			$raw = isset( $_POST['be_crm_ids'] ) && is_array( $_POST['be_crm_ids'] ) ? wp_unslash( $_POST['be_crm_ids'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each ID is passed through absint() below.
+		}
+		// phpcs:enable WordPress.Security.NonceVerification.Missing
+
+		$ids = array_values( array_unique( array_filter( array_map( 'absint', (array) $raw ) ) ) );
+
+		if ( empty( $ids ) ) {
+			Notices::add( 'error', __( 'Tick the time entries to change first.', 'business-equip-crm' ) );
+			return '' !== $return ? $return : self::url();
+		}
+
+		$count = self::set_invoiced( $ids, $invoiced );
+
+		Notices::add(
+			'success',
+			sprintf(
+				$invoiced
+					/* translators: %s: number of time entries. */
+					? _n( '%s time entry marked as invoiced.', '%s time entries marked as invoiced.', $count, 'business-equip-crm' )
+					/* translators: %s: number of time entries. */
+					: _n( '%s time entry marked as not invoiced.', '%s time entries marked as not invoiced.', $count, 'business-equip-crm' ),
+				number_format_i18n( $count )
+			)
+		);
+
+		return '' !== $return ? $return : self::url();
+	}
+
+	/**
+	 * Set the invoiced flag on time entries.
+	 *
+	 * @param int[] $ids      Time entry IDs.
+	 * @param int   $invoiced 1 or 0.
+	 * @return int Number of entries found.
+	 */
+	public static function set_invoiced( array $ids, int $invoiced ): int {
+		global $wpdb;
+
+		$table        = Schema::table_name( 'time_entries' );
+		$placeholders = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
+		$now          = current_time( 'mysql', true );
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Custom table; $placeholders holds only %d placeholders.
+		$found = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE id IN ( {$placeholders} )", array_merge( array( $table ), $ids ) ) );
+		$wpdb->query( $wpdb->prepare( "UPDATE %i SET invoiced = %d, updated_at = %s WHERE id IN ( {$placeholders} )", array_merge( array( $table, $invoiced, $now ), $ids ) ) );
+		// phpcs:enable
+
+		return $found;
 	}
 
 	/**
@@ -170,6 +252,7 @@ final class Time_Reports {
 				__( 'Billable', 'business-equip-crm' ),
 				__( 'Hourly rate', 'business-equip-crm' ),
 				__( 'Amount', 'business-equip-crm' ),
+				__( 'Invoiced', 'business-equip-crm' ),
 			),
 			',',
 			'"',
@@ -193,6 +276,7 @@ final class Time_Reports {
 						$entry['billable'] ? __( 'Yes', 'business-equip-crm' ) : __( 'No', 'business-equip-crm' ),
 						null === $entry['rate'] ? '' : number_format( $entry['rate'], 2, '.', '' ),
 						number_format( $entry['amount'], 2, '.', '' ),
+						$entry['invoiced'] ? __( 'Yes', 'business-equip-crm' ) : __( 'No', 'business-equip-crm' ),
 					)
 				),
 				',',
@@ -235,8 +319,10 @@ final class Time_Reports {
 		}
 
 		$filters = array_intersect_key( Router::current_filters(), array_flip( self::FILTERS ) );
-		if ( isset( $filters['billable'] ) && ! in_array( $filters['billable'], array( '0', '1' ), true ) ) {
-			unset( $filters['billable'] );
+		foreach ( array( 'billable', 'invoiced' ) as $column ) {
+			if ( isset( $filters[ $column ] ) && ! in_array( $filters[ $column ], array( '0', '1' ), true ) ) {
+				unset( $filters[ $column ] );
+			}
 		}
 		foreach ( array( 'organisation_id', 'user_id' ) as $column ) {
 			if ( isset( $filters[ $column ] ) && ! absint( $filters[ $column ] ) ) {
@@ -356,6 +442,7 @@ final class Time_Reports {
 		foreach ( $rows as &$row ) {
 			$row['minutes']           = (int) $row['minutes'];
 			$row['billable']          = (bool) (int) $row['billable'];
+			$row['invoiced']          = (bool) (int) $row['invoiced'];
 			$row['organisation_name'] = (string) ( $row['organisation_name'] ?? '' );
 			$row['project_name']      = (string) ( $row['project_name'] ?? '' );
 			$row['action_title']      = (string) ( $row['action_title'] ?? '' );
@@ -398,16 +485,22 @@ final class Time_Reports {
 	 * Total, billable and non-billable minutes, and the number of clients and entries.
 	 *
 	 * @param array<int, array<string, mixed>> $entries Entries.
-	 * @return array{minutes: int, billable: int, non_billable: int, amount: float, unpriced: int, clients: int, entries: int}
+	 * @return array{minutes: int, billable: int, non_billable: int, amount: float, unpriced: int, invoiced: int, clients: int, entries: int, ids: int[]}
 	 */
 	public static function totals( array $entries ): array {
 		$minutes  = 0;
 		$billable = 0;
 		$amount   = 0.0;
 		$unpriced = 0;
+		$invoiced = 0;
 		$clients  = array();
+		$ids      = array();
 		foreach ( $entries as $entry ) {
 			$minutes += $entry['minutes'];
+			$ids[]    = (int) $entry['id'];
+			if ( $entry['invoiced'] ) {
+				$invoiced += $entry['minutes'];
+			}
 			if ( $entry['billable'] ) {
 				$billable += $entry['minutes'];
 				$amount   += $entry['amount'];
@@ -424,6 +517,8 @@ final class Time_Reports {
 			'non_billable' => $minutes - $billable,
 			'amount'       => round( $amount, 2 ),
 			'unpriced'     => $unpriced,
+			'invoiced'     => $invoiced,
+			'ids'          => $ids,
 			'clients'      => count( $clients ),
 			'entries'      => count( $entries ),
 		);

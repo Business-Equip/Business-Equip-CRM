@@ -641,11 +641,15 @@ final class Entities {
 					'type'    => 'checkbox',
 					'default' => 1,
 				),
+				'invoiced'        => array(
+					'label' => __( 'Invoiced', 'business-equip-crm' ),
+					'type'  => 'checkbox',
+				),
 			),
 			title_fields: array( 'work_date' ),
-			list_columns: array( 'work_date', 'organisation_id', 'project_id', 'action_id', 'description', 'user_id', 'minutes', 'billable' ),
+			list_columns: array( 'work_date', 'organisation_id', 'project_id', 'action_id', 'description', 'user_id', 'minutes', 'billable', 'invoiced' ),
 			search_columns: array( 'description' ),
-			filters: array( 'organisation_id', 'user_id', 'billable' ),
+			filters: array( 'organisation_id', 'user_id', 'billable', 'invoiced' ),
 			order_by: 'work_date',
 			order: 'DESC',
 			title: static function ( array $row ): string {

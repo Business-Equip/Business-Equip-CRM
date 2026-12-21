@@ -41,7 +41,7 @@ The CRM page is automatically excluded from page caching and marked `noindex`.
 | Projects | Name, organisation, contact, status, start/due dates, value, hourly rate (starts as the client's rate), description. Shows its products, actions and time entries, the total time recorded and a "Record time" button |
 | Products | Name, URL, organisation, project, product type, platform, environment (PRD/STG/DEV), environment name, PHP version, WP version, live since, renewal price, billing cycle, renewal month (annual only), status. Shows its actions |
 | Actions | Title, organisation, optional project and/or product, assigned user, due date, priority, status, details. "Mark done" / "Reopen". Shows its time entries, the total time recorded and a "Record time" button |
-| Time | Time entries: date, time spent, organisation (the client), optional project and/or action, work done, who it is recorded for, billable. Time can be typed as `1:30`, `1.5`, `1h 30m` or `45m` |
+| Time | Time entries: date, time spent, organisation (the client), optional project and/or action, work done, who it is recorded for, billable, invoiced. Time can be typed as `1:30`, `1.5`, `1h 30m` or `45m` |
 | Time reports | Time recorded in a day, week or month, by client and broken down by project and action, with total, billable and non-billable time in hours and minutes and in decimal hours. Filter by client, person and billable; optionally list each entry; print or download as CSV for invoicing |
 | Notes | Add and delete notes on any record |
 | Settings | Add, rename, reorder and deactivate product types and platforms. AI access status and connection address |
@@ -59,7 +59,9 @@ Use **Record time** on an organisation, project or action (or **Time → Add tim
 - **Action: name** for actions that are not part of a project
 - **General work** for time recorded against the client only
 
-Each line shows the time as hours and minutes, as decimal hours (for the invoice), how much of it is billable and its amount: billable time × the project's hourly rate, or the client's rate when the project has none. Filter by client, person or billable, tick **Show each entry** to list the individual entries with their descriptions, then **Print** or **Download CSV** (one row per entry, opens in Excel).
+Each line shows the time as hours and minutes, as decimal hours (for the invoice), how much of it is billable and its amount: billable time × the project's hourly rate, or the client's rate when the project has none. Filter by client, person, billable or invoiced, tick **Show each entry** to list the individual entries with their descriptions, then **Print** or **Download CSV** (one row per entry, opens in Excel).
+
+**Marking time as invoiced:** filter the report to what you are invoicing (for example one client, last month, "Not invoiced yet") and press **Mark all N entries as invoiced**. To pick individual entries, tick **Show each entry**, tick the entries (or **Select all**) and press **Mark selected as invoiced** or **Mark selected as not invoiced**. Each time entry also has its own **Invoiced** tick box.
 
 ## AI access (MCP)
 

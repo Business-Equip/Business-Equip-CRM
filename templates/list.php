@@ -45,7 +45,7 @@ $be_crm_pages  = $data['per_page'] > 0 ? (int) max( 1, ceil( $data['total'] / $d
 			<?php /* translators: %s: field label. */ ?>
 			<option value=""><?php echo esc_html( sprintf( __( 'All: %s', 'business-equip-crm' ), $be_crm_field['label'] ) ); ?></option>
 			<?php foreach ( Fields::choices( $be_crm_field ) as $be_crm_value => $be_crm_choice ) : ?>
-				<option value="<?php echo esc_attr( (string) $be_crm_value ); ?>" <?php selected( (string) $be_crm_value, $data['filters'][ $be_crm_column ] ?? '' ); ?>><?php echo esc_html( $be_crm_choice['label'] ); ?></option>
+				<option value="<?php echo esc_attr( (string) $be_crm_value ); ?>" <?php selected( (string) $be_crm_value, $data['filters'][ $be_crm_column ] ?? '' ); ?>><?php echo esc_html( 'checkbox' === $be_crm_field['type'] ? $be_crm_field['label'] . ': ' . $be_crm_choice['label'] : $be_crm_choice['label'] ); ?></option>
 			<?php endforeach; ?>
 		</select>
 	<?php endforeach; ?>

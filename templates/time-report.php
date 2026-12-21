@@ -70,7 +70,14 @@ $be_crm_entry_rows = static function ( array $entries, int $depth ) use ( $be_cr
 		?>
 		<tr class="be-crm__report-entry">
 			<td class="be-crm__report-indent-<?php echo esc_attr( (string) $depth ); ?>">
+				<label class="be-crm__report-pick be-crm__no-print">
+					<input type="checkbox" name="be_crm_ids[]" value="<?php echo esc_attr( (string) $be_crm_entry['id'] ); ?>" data-bulk-item>
+					<span class="screen-reader-text"><?php esc_html_e( 'Select', 'business-equip-crm' ); ?></span>
+				</label>
 				<a href="<?php echo esc_url( Router::url( 'time_entries', (int) $be_crm_entry['id'] ) ); ?>"><?php echo esc_html( implode( ' · ', $be_crm_what ) ); ?></a>
+				<?php if ( $be_crm_entry['invoiced'] ) : ?>
+					<span class="be-crm__pill be-crm__pill--done"><?php esc_html_e( 'Invoiced', 'business-equip-crm' ); ?></span>
+				<?php endif; ?>
 			</td>
 			<?php $be_crm_cells( (int) $be_crm_entry['minutes'], $be_crm_entry['billable'] ? (int) $be_crm_entry['minutes'] : 0, (float) $be_crm_entry['amount'] ); ?>
 		</tr>
@@ -137,6 +144,13 @@ $be_crm_entry_rows = static function ( array $entries, int $depth ) use ( $be_cr
 		<option value="0" <?php selected( '0', $be_crm_request['filters']['billable'] ?? '' ); ?>><?php esc_html_e( 'Non-billable only', 'business-equip-crm' ); ?></option>
 	</select>
 
+	<label class="screen-reader-text" for="be-crm-report-invoiced"><?php esc_html_e( 'Invoiced', 'business-equip-crm' ); ?></label>
+	<select id="be-crm-report-invoiced" name="<?php echo esc_attr( Router::FILTER_ARG . '[invoiced]' ); ?>">
+		<option value=""><?php esc_html_e( 'Invoiced and not invoiced', 'business-equip-crm' ); ?></option>
+		<option value="0" <?php selected( '0', $be_crm_request['filters']['invoiced'] ?? '' ); ?>><?php esc_html_e( 'Not invoiced yet', 'business-equip-crm' ); ?></option>
+		<option value="1" <?php selected( '1', $be_crm_request['filters']['invoiced'] ?? '' ); ?>><?php esc_html_e( 'Invoiced only', 'business-equip-crm' ); ?></option>
+	</select>
+
 	<label class="be-crm__check">
 		<input type="checkbox" name="<?php echo esc_attr( Time_Reports::DETAIL_ARG ); ?>" value="1" <?php checked( $be_crm_detail ); ?>>
 		<?php esc_html_e( 'Show each entry', 'business-equip-crm' ); ?>
@@ -184,6 +198,10 @@ $be_crm_entry_rows = static function ( array $entries, int $depth ) use ( $be_cr
 		<span class="be-crm__card-label"><?php esc_html_e( 'Billable value', 'business-equip-crm' ); ?></span>
 	</div>
 	<div class="be-crm__card">
+		<span class="be-crm__card-count"><?php echo esc_html( Fields::format_duration( $be_crm_totals['invoiced'] ) ); ?></span>
+		<span class="be-crm__card-label"><?php esc_html_e( 'Invoiced', 'business-equip-crm' ); ?></span>
+	</div>
+	<div class="be-crm__card">
 		<span class="be-crm__card-count"><?php echo esc_html( number_format_i18n( $be_crm_totals['clients'] ) ); ?></span>
 		<span class="be-crm__card-label"><?php echo esc_html( _n( 'Client', 'Clients', $be_crm_totals['clients'], 'business-equip-crm' ) ); ?></span>
 	</div>
@@ -196,6 +214,38 @@ $be_crm_entry_rows = static function ( array $entries, int $depth ) use ( $be_cr
 		echo esc_html( sprintf( __( '%s of billable time has no hourly rate, so it is not included in the billable value. Add an hourly rate to the client or project.', 'business-equip-crm' ), Fields::format_duration( $be_crm_totals['unpriced'] ) ) );
 		?>
 	</p>
+<?php endif; ?>
+
+<?php if ( ! empty( $data['clients'] ) ) : ?>
+	<?php $be_crm_count = count( $be_crm_totals['ids'] ); ?>
+<form method="post" action="<?php echo esc_url( Router::base_url() ); ?>" class="be-crm__bulk-form">
+	<?php \BusinessEquip\CRM\Controller::form_fields( 'time_invoiced' ); ?>
+	<input type="hidden" name="be_crm_return" value="<?php echo esc_url( Time_Reports::url( $be_crm_args ) ); ?>">
+	<input type="hidden" name="be_crm_all_ids" value="<?php echo esc_attr( implode( ',', $be_crm_totals['ids'] ) ); ?>">
+
+	<div class="be-crm__bulk be-crm__no-print">
+		<?php if ( $be_crm_detail ) : ?>
+			<label class="be-crm__check">
+				<input type="checkbox" data-select-all="[data-bulk-item]">
+				<?php esc_html_e( 'Select all', 'business-equip-crm' ); ?>
+			</label>
+			<button type="submit" class="be-crm__button be-crm__button--small" name="be_crm_bulk" value="selected-1"><?php esc_html_e( 'Mark selected as invoiced', 'business-equip-crm' ); ?></button>
+			<button type="submit" class="be-crm__button be-crm__button--small" name="be_crm_bulk" value="selected-0"><?php esc_html_e( 'Mark selected as not invoiced', 'business-equip-crm' ); ?></button>
+			<span class="be-crm__muted">|</span>
+		<?php endif; ?>
+		<?php /* translators: %s: number of time entries. */ ?>
+		<button type="submit" class="be-crm__button be-crm__button--small be-crm__button--primary" name="be_crm_bulk" value="all-1" data-confirm="<?php echo esc_attr( sprintf( _n( 'Mark %s time entry in this report as invoiced?', 'Mark all %s time entries in this report as invoiced?', $be_crm_count, 'business-equip-crm' ), number_format_i18n( $be_crm_count ) ) ); ?>">
+			<?php
+			/* translators: %s: number of time entries. */
+			echo esc_html( sprintf( _n( 'Mark %s entry as invoiced', 'Mark all %s entries as invoiced', $be_crm_count, 'business-equip-crm' ), number_format_i18n( $be_crm_count ) ) );
+			?>
+		</button>
+		<?php /* translators: %s: number of time entries. */ ?>
+		<button type="submit" class="be-crm__button be-crm__button--small" name="be_crm_bulk" value="all-0" data-confirm="<?php echo esc_attr( sprintf( _n( 'Mark %s time entry in this report as not invoiced?', 'Mark all %s time entries in this report as not invoiced?', $be_crm_count, 'business-equip-crm' ), number_format_i18n( $be_crm_count ) ) ); ?>"><?php esc_html_e( 'Mark all as not invoiced', 'business-equip-crm' ); ?></button>
+		<?php if ( ! $be_crm_detail ) : ?>
+			<span class="be-crm__muted"><?php esc_html_e( 'Tick "Show each entry" to choose individual entries.', 'business-equip-crm' ); ?></span>
+		<?php endif; ?>
+	</div>
 <?php endif; ?>
 
 <?php if ( empty( $data['clients'] ) ) : ?>
@@ -288,3 +338,7 @@ $be_crm_entry_rows = static function ( array $entries, int $depth ) use ( $be_cr
 		</div>
 	</section>
 <?php endforeach; ?>
+
+<?php if ( ! empty( $data['clients'] ) ) : ?>
+</form>
+<?php endif; ?>

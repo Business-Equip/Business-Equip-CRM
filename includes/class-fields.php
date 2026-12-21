@@ -319,6 +319,19 @@ final class Fields {
 				}
 				break;
 
+			case 'checkbox':
+				$choices = array(
+					1 => array(
+						'label'  => __( 'Yes', 'business-equip-crm' ),
+						'filter' => '',
+					),
+					0 => array(
+						'label'  => __( 'No', 'business-equip-crm' ),
+						'filter' => '',
+					),
+				);
+				break;
+
 			case 'month':
 				foreach ( self::months() as $number => $label ) {
 					$choices[ $number ] = array(

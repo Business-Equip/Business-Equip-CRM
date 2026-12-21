@@ -162,6 +162,23 @@
 		} );
 	}
 
+	/**
+	 * Tick or untick every checkbox matching a selector from a data-select-all checkbox.
+	 *
+	 * @param {HTMLElement} root CRM root element.
+	 */
+	function initSelectAll( root ) {
+		root.addEventListener( 'change', function ( event ) {
+			var selector = event.target.getAttribute( 'data-select-all' );
+			if ( ! selector ) {
+				return;
+			}
+			Array.prototype.forEach.call( root.querySelectorAll( selector ), function ( box ) {
+				box.checked = event.target.checked;
+			} );
+		} );
+	}
+
 	function init() {
 		var root = document.getElementById( 'be-crm' );
 		if ( ! root ) {
@@ -175,6 +192,7 @@
 		initFilterBy( root );
 		initPrint( root );
 		initDefaultFrom( root );
+		initSelectAll( root );
 	}
 
 	if ( document.readyState === 'loading' ) {
