@@ -36,12 +36,13 @@ The CRM page is automatically excluded from page caching and marked `noindex`.
 | Area | What you can do |
 | --- | --- |
 | Dashboard | Record counts, open actions (overdue highlighted, "Mark done" button), annual renewals due this month and next |
-| Organisations | Name, type, status, address, phone, email, website. Shows its contacts, projects, products, actions, time entries and notes. "Record time" button |
+| Organisations | Name, type, status, address, phone, email, website. Shows its contacts, projects, products, actions, time entries and notes. "Record time" and "Time report" buttons |
 | Contacts | Name, organisation, job title, email, phone, mobile, primary contact |
 | Projects | Name, organisation, contact, status, start/due dates, value, description. Shows its products, actions and time entries, the total time recorded and a "Record time" button |
 | Products | Name, URL, organisation, project, product type, platform, environment (PRD/STG/DEV), environment name, PHP version, WP version, live since, renewal price, billing cycle, renewal month (annual only), status. Shows its actions |
 | Actions | Title, organisation, optional project and/or product, assigned user, due date, priority, status, details. "Mark done" / "Reopen". Shows its time entries, the total time recorded and a "Record time" button |
 | Time | Time entries: date, time spent, organisation (the client), optional project and/or action, work done, who it is recorded for, billable. Time can be typed as `1:30`, `1.5`, `1h 30m` or `45m` |
+| Time reports | Time recorded in a day, week or month, by client and broken down by project and action, with total, billable and non-billable time in hours and minutes and in decimal hours. Filter by client, person and billable; optionally list each entry; print or download as CSV for invoicing |
 | Notes | Add and delete notes on any record |
 | Settings | Add, rename, reorder and deactivate product types and platforms. AI access status and connection address |
 | AI access | Claude and other AI assistants can search, read, create and edit records over MCP (see below) |
@@ -51,6 +52,14 @@ Every list has search, filters and pagination. Each list remembers your last sea
 ## Recording time and invoicing
 
 Use **Record time** on an organisation, project or action (or **Time → Add time entry**). The form starts with today's date and you as the person, with the client, project and action filled in from where you started. Time on an action is counted towards the action's project automatically. Untick **Billable** for time you will not charge for.
+
+**Time reports** shows the time recorded in a **day**, **week** (starting on the site's "Week starts on" day) or **month**. Use **Previous** / **Next** to move between periods, or pick any date. Each client gets its own table:
+
+- **Project: name** with its total, then a line for each of its actions and "Other project work" for time on the project but not on an action
+- **Action: name** for actions that are not part of a project
+- **General work** for time recorded against the client only
+
+Each line shows the time as hours and minutes, as decimal hours (for the invoice) and how much of it is billable. Filter by client, person or billable, tick **Show each entry** to list the individual entries with their descriptions, then **Print** or **Download CSV** (one row per entry, opens in Excel).
 
 ## AI access (MCP)
 

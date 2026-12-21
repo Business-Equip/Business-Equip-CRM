@@ -118,6 +118,19 @@
 		} );
 	}
 
+	/**
+	 * Print the page from buttons with data-print.
+	 *
+	 * @param {HTMLElement} root CRM root element.
+	 */
+	function initPrint( root ) {
+		root.addEventListener( 'click', function ( event ) {
+			if ( event.target.closest( '[data-print]' ) ) {
+				window.print();
+			}
+		} );
+	}
+
 	function init() {
 		var root = document.getElementById( 'be-crm' );
 		if ( ! root ) {
@@ -129,6 +142,7 @@
 		initShowIf( root );
 		initAutoSubmit( root );
 		initFilterBy( root );
+		initPrint( root );
 	}
 
 	if ( document.readyState === 'loading' ) {

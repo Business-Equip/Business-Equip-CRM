@@ -60,6 +60,7 @@ final class Plugin {
 		( new Controller() )->register();
 		( new Action_Status() )->register();
 		( new Time_Tracking() )->register();
+		( new Time_Reports() )->register();
 		( new Notes() )->register();
 		( new Settings() )->register();
 		( new App() )->register();

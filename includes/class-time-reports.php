@@ -1,0 +1,510 @@
+<?php
+/**
+ * Daily, weekly and monthly time reports for invoicing.
+ *
+ * @package BusinessEquip\CRM
+ */
+
+namespace BusinessEquip\CRM;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Builds the "Time reports" view and its CSV download.
+ *
+ * Time is grouped by client (organisation), then by project with its actions,
+ * then actions without a project, then general time for the client.
+ */
+final class Time_Reports {
+
+	/**
+	 * View key.
+	 */
+	public const VIEW = 'reports';
+
+	/**
+	 * Query argument choosing the period: day, week or month.
+	 */
+	public const PERIOD_ARG = 'be_period';
+
+	/**
+	 * Query argument holding a date inside the period (Y-m-d).
+	 */
+	public const DATE_ARG = 'be_date';
+
+	/**
+	 * Query argument that lists each entry under its line.
+	 */
+	public const DETAIL_ARG = 'be_detail';
+
+	/**
+	 * Query argument that downloads the report as CSV.
+	 */
+	public const EXPORT_ARG = 'be_export';
+
+	/**
+	 * Filter columns the report accepts in be_f[...].
+	 */
+	private const FILTERS = array( 'organisation_id', 'user_id', 'billable' );
+
+	/**
+	 * Register hooks.
+	 *
+	 * @return void
+	 */
+	public function register(): void {
+		add_filter( 'be_crm_render_view', array( $this, 'render' ), 10, 2 );
+		add_action( 'template_redirect', array( $this, 'maybe_export' ), 5 );
+	}
+
+	/**
+	 * Period names.
+	 *
+	 * @return array<string, string>
+	 */
+	public static function periods(): array {
+		return array(
+			'day'   => __( 'Day', 'business-equip-crm' ),
+			'week'  => __( 'Week', 'business-equip-crm' ),
+			'month' => __( 'Month', 'business-equip-crm' ),
+		);
+	}
+
+	/**
+	 * URL of a report.
+	 *
+	 * @param array<string, mixed> $args Report arguments: period, date, filters, detail.
+	 * @return string
+	 */
+	public static function url( array $args = array() ): string {
+		$query = array();
+		if ( ! empty( $args['period'] ) ) {
+			$query[ self::PERIOD_ARG ] = $args['period'];
+		}
+		if ( ! empty( $args['date'] ) ) {
+			$query[ self::DATE_ARG ] = $args['date'];
+		}
+		if ( ! empty( $args['filters'] ) ) {
+			$query[ Router::FILTER_ARG ] = $args['filters'];
+		}
+		if ( ! empty( $args['detail'] ) ) {
+			$query[ self::DETAIL_ARG ] = 1;
+		}
+		if ( ! empty( $args['export'] ) ) {
+			$query[ self::EXPORT_ARG ] = 'csv';
+		}
+
+		return Router::url( self::VIEW, 0, $query );
+	}
+
+	/**
+	 * Render the report view.
+	 *
+	 * @param string|null $output Output from earlier filters.
+	 * @param string      $view   View key.
+	 * @return string|null
+	 */
+	public function render( $output, string $view ) {
+		if ( self::VIEW !== $view ) {
+			return $output;
+		}
+
+		$request = self::request();
+		$period  = self::period( $request['period'], $request['date'] );
+		$entries = self::entries( $period['start'], $period['end'], $request['filters'] );
+
+		return View::render(
+			'time-report',
+			array(
+				'request' => $request,
+				'period'  => $period,
+				'clients' => self::group( $entries ),
+				'totals'  => self::totals( $entries ),
+			)
+		);
+	}
+
+	/**
+	 * Send the report as a CSV file when asked to.
+	 *
+	 * @return void
+	 */
+	public function maybe_export(): void {
+		if ( self::VIEW !== Router::current_view() || 'csv' !== Router::query_text( self::EXPORT_ARG ) || ! Shortcode::is_crm_page() ) {
+			return;
+		}
+
+		if ( ! Plugin::current_user_can_manage() ) {
+			wp_die( esc_html__( 'Sorry, you do not have permission to do that.', 'business-equip-crm' ), '', array( 'response' => 403 ) );
+		}
+
+		$request = self::request();
+		$period  = self::period( $request['period'], $request['date'] );
+		$entries = self::entries( $period['start'], $period['end'], $request['filters'] );
+
+		$filename = sprintf( 'time-report-%s-to-%s.csv', $period['start'], $period['end'] );
+
+		nocache_headers();
+		header( 'Content-Type: text/csv; charset=utf-8' );
+		header( 'Content-Disposition: attachment; filename="' . $filename . '"' );
+
+		$out = fopen( 'php://output', 'w' );
+		if ( false === $out ) {
+			exit;
+		}
+
+		// UTF-8 byte order mark so Excel reads £ and accented names correctly.
+		fwrite( $out, "\xEF\xBB\xBF" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- Streaming a download.
+
+		fputcsv(
+			$out,
+			array(
+				__( 'Date', 'business-equip-crm' ),
+				__( 'Client', 'business-equip-crm' ),
+				__( 'Project', 'business-equip-crm' ),
+				__( 'Action', 'business-equip-crm' ),
+				__( 'Work done', 'business-equip-crm' ),
+				__( 'Recorded for', 'business-equip-crm' ),
+				__( 'Time (h:mm)', 'business-equip-crm' ),
+				__( 'Hours', 'business-equip-crm' ),
+				__( 'Billable', 'business-equip-crm' ),
+			),
+			',',
+			'"',
+			''
+		);
+
+		foreach ( $entries as $entry ) {
+			fputcsv(
+				$out,
+				array_map(
+					array( self::class, 'csv_cell' ),
+					array(
+						$entry['work_date'],
+						$entry['organisation_name'],
+						$entry['project_name'],
+						$entry['action_title'],
+						$entry['description'],
+						$entry['user_name'],
+						Fields::format_duration( (int) $entry['minutes'] ),
+						number_format( (int) $entry['minutes'] / 60, 2, '.', '' ),
+						$entry['billable'] ? __( 'Yes', 'business-equip-crm' ) : __( 'No', 'business-equip-crm' ),
+					)
+				),
+				',',
+				'"',
+				''
+			);
+		}
+
+		fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Streaming a download.
+		exit;
+	}
+
+	/**
+	 * Stop spreadsheet programs treating a cell as a formula.
+	 *
+	 * @param mixed $value Cell value.
+	 * @return string
+	 */
+	public static function csv_cell( $value ): string {
+		$value = (string) $value;
+
+		return '' !== $value && in_array( $value[0], array( '=', '+', '-', '@', "\t", "\r" ), true ) ? "'" . $value : $value;
+	}
+
+	/**
+	 * The report options in the current URL.
+	 *
+	 * @return array{period: string, date: string, filters: array<string, string>, detail: bool}
+	 */
+	public static function request(): array {
+		$period = Router::query_text( self::PERIOD_ARG );
+		if ( ! array_key_exists( $period, self::periods() ) ) {
+			$period = 'week';
+		}
+
+		$date   = Router::query_text( self::DATE_ARG );
+		$parsed = \DateTimeImmutable::createFromFormat( '!Y-m-d', $date, wp_timezone() );
+		if ( ! $parsed || $parsed->format( 'Y-m-d' ) !== $date ) {
+			$date = current_time( 'Y-m-d' );
+		}
+
+		$filters = array_intersect_key( Router::current_filters(), array_flip( self::FILTERS ) );
+		if ( isset( $filters['billable'] ) && ! in_array( $filters['billable'], array( '0', '1' ), true ) ) {
+			unset( $filters['billable'] );
+		}
+		foreach ( array( 'organisation_id', 'user_id' ) as $column ) {
+			if ( isset( $filters[ $column ] ) && ! absint( $filters[ $column ] ) ) {
+				unset( $filters[ $column ] );
+			}
+		}
+
+		return array(
+			'period'  => $period,
+			'date'    => $date,
+			'filters' => $filters,
+			'detail'  => '' !== Router::query_text( self::DETAIL_ARG ),
+		);
+	}
+
+	/**
+	 * The day, week or month containing a date.
+	 *
+	 * @param string $period day, week or month.
+	 * @param string $date   A date in the period (Y-m-d).
+	 * @return array{period: string, start: string, end: string, label: string, previous: string, next: string, today: string}
+	 */
+	public static function period( string $period, string $date ): array {
+		$timezone = wp_timezone();
+		$day      = \DateTimeImmutable::createFromFormat( '!Y-m-d', $date, $timezone );
+		if ( ! $day ) {
+			$day = new \DateTimeImmutable( 'today', $timezone );
+		}
+
+		switch ( $period ) {
+			case 'day':
+				$start    = $day;
+				$end      = $day;
+				$previous = $day->modify( '-1 day' );
+				$next     = $day->modify( '+1 day' );
+				$label    = wp_date( 'l j F Y', $start->getTimestamp(), $timezone );
+				break;
+
+			case 'month':
+				$start    = $day->modify( 'first day of this month' );
+				$end      = $day->modify( 'last day of this month' );
+				$previous = $start->modify( '-1 month' );
+				$next     = $start->modify( '+1 month' );
+				$label    = wp_date( 'F Y', $start->getTimestamp(), $timezone );
+				break;
+
+			default:
+				$week_starts = (int) get_option( 'start_of_week', 1 );
+				$offset      = ( (int) $day->format( 'w' ) - $week_starts + 7 ) % 7;
+				$start       = $day->modify( '-' . $offset . ' days' );
+				$end         = $start->modify( '+6 days' );
+				$previous    = $start->modify( '-7 days' );
+				$next        = $start->modify( '+7 days' );
+				$label       = sprintf(
+					/* translators: 1: first day of the week, 2: last day of the week. */
+					__( 'Week of %1$s to %2$s', 'business-equip-crm' ),
+					wp_date( 'j F Y', $start->getTimestamp(), $timezone ),
+					wp_date( 'j F Y', $end->getTimestamp(), $timezone )
+				);
+		}
+
+		return array(
+			'period'   => $period,
+			'start'    => $start->format( 'Y-m-d' ),
+			'end'      => $end->format( 'Y-m-d' ),
+			'label'    => (string) $label,
+			'previous' => $previous->format( 'Y-m-d' ),
+			'next'     => $next->format( 'Y-m-d' ),
+			'today'    => current_time( 'Y-m-d' ),
+		);
+	}
+
+	/**
+	 * Time entries between two dates with their client, project, action and user names.
+	 *
+	 * @param string                $start   First date (Y-m-d).
+	 * @param string                $end     Last date (Y-m-d).
+	 * @param array<string, string> $filters organisation_id, user_id and/or billable.
+	 * @return array<int, array<string, mixed>>
+	 */
+	public static function entries( string $start, string $end, array $filters = array() ): array {
+		global $wpdb;
+
+		$sql    = 'SELECT t.*, o.name AS organisation_name, p.name AS project_name, a.title AS action_title, u.display_name AS user_name
+			FROM %i t
+			LEFT JOIN %i o ON o.id = t.organisation_id
+			LEFT JOIN %i p ON p.id = t.project_id
+			LEFT JOIN %i a ON a.id = t.action_id
+			LEFT JOIN %i u ON u.ID = t.user_id
+			WHERE t.work_date BETWEEN %s AND %s';
+		$values = array(
+			Schema::table_name( 'time_entries' ),
+			Schema::table_name( 'organisations' ),
+			Schema::table_name( 'projects' ),
+			Schema::table_name( 'actions' ),
+			$wpdb->users,
+			$start,
+			$end,
+		);
+
+		foreach ( self::FILTERS as $column ) {
+			if ( isset( $filters[ $column ] ) && '' !== $filters[ $column ] ) {
+				$sql     .= ' AND t.%i = %d';
+				$values[] = $column;
+				$values[] = (int) $filters[ $column ];
+			}
+		}
+
+		$sql .= ' ORDER BY o.name ASC, t.organisation_id ASC, t.work_date ASC, t.id ASC';
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Custom tables; $sql holds only placeholders.
+		$rows = $wpdb->get_results( $wpdb->prepare( $sql, $values ), ARRAY_A );
+		if ( ! is_array( $rows ) ) {
+			return array();
+		}
+
+		foreach ( $rows as &$row ) {
+			$row['minutes']           = (int) $row['minutes'];
+			$row['billable']          = (bool) (int) $row['billable'];
+			$row['organisation_name'] = (string) ( $row['organisation_name'] ?? '' );
+			$row['project_name']      = (string) ( $row['project_name'] ?? '' );
+			$row['action_title']      = (string) ( $row['action_title'] ?? '' );
+			$row['user_name']         = (string) ( $row['user_name'] ?? '' );
+		}
+		unset( $row );
+
+		return $rows;
+	}
+
+	/**
+	 * Total, billable and non-billable minutes, and the number of clients and entries.
+	 *
+	 * @param array<int, array<string, mixed>> $entries Entries.
+	 * @return array{minutes: int, billable: int, non_billable: int, clients: int, entries: int}
+	 */
+	public static function totals( array $entries ): array {
+		$minutes  = 0;
+		$billable = 0;
+		$clients  = array();
+		foreach ( $entries as $entry ) {
+			$minutes += $entry['minutes'];
+			if ( $entry['billable'] ) {
+				$billable += $entry['minutes'];
+			}
+			$clients[ (int) $entry['organisation_id'] ] = true;
+		}
+
+		return array(
+			'minutes'      => $minutes,
+			'billable'     => $billable,
+			'non_billable' => $minutes - $billable,
+			'clients'      => count( $clients ),
+			'entries'      => count( $entries ),
+		);
+	}
+
+	/**
+	 * Group entries by client, then project (with its actions), then actions
+	 * without a project, then general time.
+	 *
+	 * Each client has: id, name, minutes, billable, groups. Each group has:
+	 * type (project, action or general), id, label, minutes, billable, lines
+	 * and entries. A project's lines are its actions plus "Other project work";
+	 * each line has: type, id, label, minutes, billable, entries.
+	 *
+	 * @param array<int, array<string, mixed>> $entries Entries, ordered by client name.
+	 * @return array<int, array<string, mixed>>
+	 */
+	public static function group( array $entries ): array {
+		$clients = array();
+
+		foreach ( $entries as $entry ) {
+			$org_id = (int) $entry['organisation_id'];
+			if ( ! isset( $clients[ $org_id ] ) ) {
+				$clients[ $org_id ] = self::bucket( 'client', $org_id, '' !== $entry['organisation_name'] ? $entry['organisation_name'] : __( '(Deleted organisation)', 'business-equip-crm' ) ) + array( 'groups' => array() );
+			}
+			$client = &$clients[ $org_id ];
+			self::add( $client, $entry );
+
+			$project_id = (int) $entry['project_id'];
+			$action_id  = (int) $entry['action_id'];
+
+			if ( $project_id ) {
+				$key = 'project-' . $project_id;
+				if ( ! isset( $client['groups'][ $key ] ) ) {
+					$client['groups'][ $key ] = self::bucket( 'project', $project_id, $entry['project_name'] ) + array( 'lines' => array() );
+				}
+				$group = &$client['groups'][ $key ];
+				self::add( $group, $entry, false );
+
+				$line_key = $action_id ? 'action-' . $action_id : 'other';
+				if ( ! isset( $group['lines'][ $line_key ] ) ) {
+					$group['lines'][ $line_key ] = $action_id
+						? self::bucket( 'action', $action_id, $entry['action_title'] )
+						: self::bucket( 'other', 0, __( 'Other project work', 'business-equip-crm' ) );
+				}
+				self::add( $group['lines'][ $line_key ], $entry );
+				unset( $group );
+			} elseif ( $action_id ) {
+				$key = 'action-' . $action_id;
+				if ( ! isset( $client['groups'][ $key ] ) ) {
+					$client['groups'][ $key ] = self::bucket( 'action', $action_id, $entry['action_title'] ) + array( 'lines' => array() );
+				}
+				self::add( $client['groups'][ $key ], $entry );
+			} else {
+				if ( ! isset( $client['groups']['general'] ) ) {
+					$client['groups']['general'] = self::bucket( 'general', 0, __( 'General work (no project or action)', 'business-equip-crm' ) ) + array( 'lines' => array() );
+				}
+				self::add( $client['groups']['general'], $entry );
+			}
+
+			unset( $client );
+		}
+
+		$rank = array(
+			'project' => 0,
+			'action'  => 1,
+			'general' => 2,
+			'other'   => 3,
+		);
+		$sort = static function ( array $a, array $b ) use ( $rank ): int {
+			return array( $rank[ $a['type'] ] ?? 1, strtolower( $a['label'] ) ) <=> array( $rank[ $b['type'] ] ?? 1, strtolower( $b['label'] ) );
+		};
+
+		foreach ( $clients as &$client ) {
+			foreach ( $client['groups'] as &$group ) {
+				uasort( $group['lines'], $sort );
+				$group['lines'] = array_values( $group['lines'] );
+			}
+			unset( $group );
+			uasort( $client['groups'], $sort );
+			$client['groups'] = array_values( $client['groups'] );
+		}
+		unset( $client );
+
+		return array_values( $clients );
+	}
+
+	/**
+	 * An empty total.
+	 *
+	 * @param string $type  Bucket type.
+	 * @param int    $id    Record ID, or 0.
+	 * @param string $label Label.
+	 * @return array<string, mixed>
+	 */
+	private static function bucket( string $type, int $id, string $label ): array {
+		return array(
+			'type'     => $type,
+			'id'       => $id,
+			'label'    => '' !== $label ? $label : __( '(Deleted)', 'business-equip-crm' ),
+			'minutes'  => 0,
+			'billable' => 0,
+			'entries'  => array(),
+		);
+	}
+
+	/**
+	 * Add an entry to a total.
+	 *
+	 * @param array<string, mixed> $bucket      Total to add to.
+	 * @param array<string, mixed> $entry       Entry.
+	 * @param bool                 $keep_entry  Whether to list the entry under this total.
+	 * @return void
+	 */
+	private static function add( array &$bucket, array $entry, bool $keep_entry = true ): void {
+		$bucket['minutes'] += $entry['minutes'];
+		if ( $entry['billable'] ) {
+			$bucket['billable'] += $entry['minutes'];
+		}
+		if ( $keep_entry && 'client' !== $bucket['type'] ) {
+			$bucket['entries'][] = $entry;
+		}
+	}
+}

@@ -76,6 +76,21 @@ final class Time_Tracking {
 			esc_url( Router::link_from_here( 'time_entries', 0, array( Router::DO_ARG => 'new' ) + self::prefill( $entity, $record ) ) ),
 			esc_html__( 'Record time', 'business-equip-crm' )
 		);
+
+		if ( 'organisations' === $entity->key ) {
+			printf(
+				'<a class="be-crm__button" href="%1$s">%2$s</a>',
+				esc_url(
+					Time_Reports::url(
+						array(
+							'period'  => 'month',
+							'filters' => array( 'organisation_id' => (int) $record['id'] ),
+						)
+					)
+				),
+				esc_html__( 'Time report', 'business-equip-crm' )
+			);
+		}
 	}
 
 	/**

@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.10.0] - 2026-12-21
+
+### Added
+- **Time reports** (new "Time reports" tab): time recorded in a day, week or month, grouped by client and broken down by project (with a line per action and "Other project work"), actions without a project, and general client time. Shows hours and minutes, decimal hours and billable time for every line and client, with total, billable and non-billable figures for the period.
+- Previous / Next and a date picker to move between periods; filters for client, person and billable; "Show each entry" lists the individual entries with their descriptions.
+- **Print** (prints just the report) and **Download CSV** (one row per entry, for invoicing in a spreadsheet).
+- "Time report" button on an organisation's page opens this month's report for that client.
+
 ## [2.9.0] - 2026-12-21
 
 ### Added
