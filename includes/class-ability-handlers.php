@@ -21,7 +21,7 @@ final class Ability_Handlers {
 	/**
 	 * Field types whose values are shown with a readable label as well.
 	 */
-	private const LABELLED_TYPES = array( 'select', 'relation', 'lookup', 'user', 'month' );
+	private const LABELLED_TYPES = array( 'select', 'relation', 'lookup', 'user', 'month', 'duration' );
 
 	/**
 	 * Address of the CRM page, once looked up.
@@ -63,7 +63,7 @@ final class Ability_Handlers {
 				'search_matches' => $entity->search_columns,
 				'filters'        => Abilities::filter_columns( $entity ),
 				'tools'          => array(
-					'search' => Abilities::tool_name( 'search-' . $entity->key ),
+					'search' => Abilities::tool_name( 'search-' . Abilities::plural_slug( $entity ) ),
 					'get'    => Abilities::tool_name( 'get-' . $slug ),
 					'create' => Abilities::tool_name( 'create-' . $slug ),
 					'update' => Abilities::tool_name( 'update-' . $slug ),
@@ -96,7 +96,7 @@ final class Ability_Handlers {
 			'record_types' => $record_types,
 			'lists'        => $lists,
 			'users'        => $users,
-			'notes'        => __( 'Notes can be added to any record with be-crm-add-note and are returned by the get tools. Records cannot be deleted through these tools. Every change made through an update tool is also written as a note on the record. An organisation is required on contacts, projects, products and actions; a linked contact, project or product must belong to the same organisation. Money is in GBP.', 'business-equip-crm' ),
+			'notes'        => __( 'Notes can be added to any record with be-crm-add-note and are returned by the get tools. Records cannot be deleted through these tools. Every change made through an update tool is also written as a note on the record. An organisation is required on contacts, projects, products and actions; a linked contact, project, product or action must belong to the same organisation. Money is in GBP. Time entries record time spent for an organisation (the client), optionally on one of its projects and/or actions; the date defaults to today only on the CRM form, so always send work_date, and user_id defaults to the signed-in user.', 'business-equip-crm' ),
 			'current_user' => wp_get_current_user()->display_name,
 		);
 	}
@@ -263,8 +263,16 @@ final class Ability_Handlers {
 	 */
 	public static function create( Entity $entity, $input = null ) {
 		$input = is_array( $input ) ? $input : array();
-		$data  = Fields::sanitize_input( $entity, self::raw_values( $input ) );
+		$raw   = self::raw_values( $input );
 
+		// Fields left out start with their default, as on the CRM's own form.
+		foreach ( $entity->fields as $column => $field ) {
+			if ( ! array_key_exists( $column, $raw ) && isset( $field['default'] ) ) {
+				$raw[ $column ] = (string) $field['default'];
+			}
+		}
+
+		$data   = Fields::sanitize_input( $entity, $raw );
 		$errors = self::validate( $entity, $input, $data );
 		if ( ! empty( $errors ) ) {
 			return self::invalid( $errors );
@@ -443,6 +451,7 @@ final class Ability_Handlers {
 			case 'money':
 				return (float) $value;
 			case 'month':
+			case 'duration':
 			case 'relation':
 			case 'lookup':
 			case 'user':
@@ -476,6 +485,8 @@ final class Ability_Handlers {
 				$errors[ $column ] = __( 'Please enter a valid email address.', 'business-equip-crm' );
 			} elseif ( 'date' === $field['type'] && null === $data[ $column ] ) {
 				$errors[ $column ] = __( 'Please enter a real date as YYYY-MM-DD.', 'business-equip-crm' );
+			} elseif ( 'duration' === $field['type'] && null === $data[ $column ] ) {
+				$errors[ $column ] = __( 'Please give the time as hours and minutes ("1:30"), decimal hours ("1.5") or "1h 30m".', 'business-equip-crm' );
 			}
 		}
 

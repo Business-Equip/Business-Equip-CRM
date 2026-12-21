@@ -57,6 +57,8 @@ final class Fields {
 			case 'month':
 				$month = absint( $raw );
 				return $month >= 1 && $month <= 12 ? $month : null;
+			case 'duration':
+				return self::parse_duration( $raw );
 			case 'relation':
 			case 'lookup':
 			case 'user':
@@ -84,8 +86,10 @@ final class Fields {
 			$value = $data[ $column ] ?? null;
 
 			if ( ! empty( $field['required'] ) && ( null === $value || '' === $value ) ) {
-				/* translators: %s: field label. */
-				$errors[ $column ] = sprintf( __( '%s is required.', 'business-equip-crm' ), $field['label'] );
+				$errors[ $column ] = 'duration' === $field['type']
+					? __( 'Please enter the time, e.g. 1:30 (hours and minutes) or 1.5 (hours).', 'business-equip-crm' )
+					/* translators: %s: field label. */
+					: sprintf( __( '%s is required.', 'business-equip-crm' ), $field['label'] );
 				continue;
 			}
 
@@ -168,6 +172,8 @@ final class Fields {
 				return '£' . number_format_i18n( (float) $value, 2 );
 			case 'month':
 				return self::months()[ (int) $value ] ?? '';
+			case 'duration':
+				return self::format_duration( (int) $value );
 			case 'select':
 				return (string) ( $field['options'][ $value ] ?? $value );
 			case 'lookup':
@@ -274,6 +280,12 @@ final class Fields {
 				echo '<input type="number" step="0.01" min="0" inputmode="decimal" ' . $attrs . ' value="' . esc_attr( $value ) . '">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $attrs is escaped above.
 				return;
 
+			case 'duration':
+				$value = is_numeric( $value ) ? self::format_duration( (int) $value ) : $value;
+				echo '<input type="text" ' . $attrs . ' value="' . esc_attr( $value ) . '" placeholder="' . esc_attr__( 'e.g. 1:30 or 1.5', 'business-equip-crm' ) . '" autocomplete="off" size="8">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $attrs is escaped above.
+				echo '<p class="be-crm__hint">' . esc_html__( 'Hours and minutes (1:30), decimal hours (1.5) or 1h 30m / 45m.', 'business-equip-crm' ) . '</p>';
+				return;
+
 			default:
 				$type = in_array( $field['type'], array( 'email', 'url', 'tel' ), true ) ? $field['type'] : 'text';
 				if ( 'url' === $type ) {
@@ -368,6 +380,56 @@ final class Fields {
 		}
 
 		return $months;
+	}
+
+	/**
+	 * Read a typed duration as whole minutes.
+	 *
+	 * Accepts hours and minutes ("1:30"), decimal hours ("1.5" or "1,5"),
+	 * and units ("1h 30m", "2 hours", "45m", "45 mins"). A plain number is hours.
+	 *
+	 * @param string $raw Typed value.
+	 * @return int|null Minutes, or null when empty, zero or not understood.
+	 */
+	public static function parse_duration( string $raw ): ?int {
+		$raw = strtolower( trim( $raw ) );
+		if ( '' === $raw ) {
+			return null;
+		}
+
+		$minutes = null;
+		if ( preg_match( '/^(\d{1,3}):([0-5]?\d)$/', $raw, $match ) ) {
+			$minutes = (int) $match[1] * 60 + (int) $match[2];
+		} elseif ( preg_match( '/^\d{0,3}(?:[.,]\d+)?$/', $raw ) ) {
+			$minutes = (int) round( (float) str_replace( ',', '.', $raw ) * 60 );
+		} elseif ( preg_match( '/^(?:(\d{1,3}(?:[.,]\d+)?)\s*h(?:ours?|rs?)?)?\s*(?:(\d{1,4})\s*m(?:ins?|inutes?)?)?$/', $raw, $match ) ) {
+			$hours   = isset( $match[1] ) && '' !== $match[1] ? (float) str_replace( ',', '.', $match[1] ) : 0.0;
+			$minutes = (int) round( $hours * 60 ) + (int) ( $match[2] ?? 0 );
+		}
+
+		return null !== $minutes && $minutes > 0 ? $minutes : null;
+	}
+
+	/**
+	 * Show minutes as hours and minutes, e.g. 90 => "1:30".
+	 *
+	 * @param int $minutes Minutes.
+	 * @return string
+	 */
+	public static function format_duration( int $minutes ): string {
+		$minutes = max( 0, $minutes );
+
+		return sprintf( '%d:%02d', intdiv( $minutes, 60 ), $minutes % 60 );
+	}
+
+	/**
+	 * Show minutes as decimal hours, e.g. 90 => "1.50".
+	 *
+	 * @param int $minutes Minutes.
+	 * @return string
+	 */
+	public static function decimal_hours( int $minutes ): string {
+		return number_format_i18n( $minutes / 60, 2 );
 	}
 
 	/**

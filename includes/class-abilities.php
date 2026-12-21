@@ -93,7 +93,7 @@ final class Abilities {
 		);
 
 		foreach ( Entities::all() as $entity ) {
-			$names[] = self::name( 'search-' . $entity->key );
+			$names[] = self::name( 'search-' . self::plural_slug( $entity ) );
 			$names[] = self::name( 'get-' . self::singular_slug( $entity ) );
 			$names[] = self::name( 'create-' . self::singular_slug( $entity ) );
 			$names[] = self::name( 'update-' . self::singular_slug( $entity ) );
@@ -131,7 +131,22 @@ final class Abilities {
 	 * @return string
 	 */
 	public static function singular_slug( Entity $entity ): string {
-		return str_ends_with( $entity->key, 's' ) ? substr( $entity->key, 0, -1 ) : $entity->key;
+		$slug = self::plural_slug( $entity );
+		if ( str_ends_with( $slug, 'ies' ) ) {
+			return substr( $slug, 0, -3 ) . 'y';
+		}
+
+		return str_ends_with( $slug, 's' ) ? substr( $slug, 0, -1 ) : $slug;
+	}
+
+	/**
+	 * Plural slug for an entity key, e.g. time_entries => time-entries (ability names use hyphens).
+	 *
+	 * @param Entity $entity Entity.
+	 * @return string
+	 */
+	public static function plural_slug( Entity $entity ): string {
+		return str_replace( '_', '-', $entity->key );
 	}
 
 	/**
@@ -163,7 +178,7 @@ final class Abilities {
 			$plural   = strtolower( $entity->plural );
 			$slug     = self::singular_slug( $entity );
 
-			$definitions[ self::name( 'search-' . $entity->key ) ] = self::definition(
+			$definitions[ self::name( 'search-' . self::plural_slug( $entity ) ) ] = self::definition(
 				/* translators: %s: record type, plural, e.g. organisations. */
 				sprintf( __( 'Search %s', 'business-equip-crm' ), $plural ),
 				sprintf(
@@ -483,6 +498,11 @@ final class Abilities {
 				$description .= ' ' . __( '(1 = January … 12 = December)', 'business-equip-crm' );
 				break;
 
+			case 'duration':
+				$schema       = array( 'type' => $nullable ? array( 'string', 'null' ) : 'string' );
+				$description .= ' ' . __( '(hours and minutes as "1:30", decimal hours as "1.5", or "1h 30m" / "45m"; returned as whole minutes)', 'business-equip-crm' );
+				break;
+
 			case 'date':
 				$schema       = array(
 					'type'    => $nullable ? array( 'string', 'null' ) : 'string',
@@ -501,7 +521,7 @@ final class Abilities {
 					/* translators: 1: record type, 2: ability name. */
 					__( '(ID of a %1$s; find it with %2$s)', 'business-equip-crm' ),
 					strtolower( $related->singular ),
-					self::tool_name( 'search-' . $related->key )
+					self::tool_name( 'search-' . self::plural_slug( $related ) )
 				);
 				break;
 

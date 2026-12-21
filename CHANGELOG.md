@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.9.0] - 2026-12-21
+
+### Added
+- **Record time.** New Time entries (new "Time" tab): date, time spent, organisation (the client), optional project and/or action, work done, who it is recorded for and billable. Time can be typed as `1:30`, `1.5`, `1h 30m` or `45m` and is stored in minutes.
+- "Record time" button on organisation, project and action pages, with the client, project and action filled in, today's date and you as the person. Time on an action is counted towards the action's project. Those pages also show the total time recorded and list their time entries.
+- AI access: search, get, create and update time entries over MCP (`be-crm-search-time-entries`, `be-crm-get-time-entry`, `be-crm-create-time-entry`, `be-crm-update-time-entry`).
+
+### Changed
+- An organisation cannot be deleted while it has time entries. Deleting a project or action keeps its time, still recorded against the client.
+- Database version 5 adds the `time_entries` table; it is created automatically on the next page load after updating.
+
 ## [2.8.0] - 2026-12-18
 
 ### Added

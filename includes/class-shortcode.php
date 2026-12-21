@@ -248,6 +248,9 @@ final class Shortcode {
 			if ( isset( $record['organisation_id'] ) && $child_entity->field( 'organisation_id' ) ) {
 				$prefill['organisation_id'] = (int) $record['organisation_id'];
 			}
+			if ( ! empty( $record['project_id'] ) && 'project_id' !== $child['foreign_key'] && $child_entity->field( 'project_id' ) ) {
+				$prefill['project_id'] = (int) $record['project_id'];
+			}
 
 			$related[] = array(
 				'entity'      => $child_entity,
@@ -292,6 +295,14 @@ final class Shortcode {
 			foreach ( $entity->fields as $column => $field ) {
 				$values[ $column ] = $field['default'] ?? null;
 			}
+
+			/**
+			 * Filters the starting values of a new record's form, before any prefilled values.
+			 *
+			 * @param array<string, mixed> $values Column => value.
+			 * @param Entity               $entity Entity.
+			 */
+			$values = (array) apply_filters( 'be_crm_new_record_values', $values, $entity );
 			foreach ( Router::current_prefill() as $column => $value ) {
 				if ( $entity->field( $column ) ) {
 					$values[ $column ] = $value;

@@ -393,6 +393,22 @@ body.be-crm-app {
 	margin: 0;
 }
 
+.be-crm__time-total {
+	padding: 0.25rem 0.6rem;
+	border-radius: 999px;
+	background: #eef4ff;
+	color: #1d4ed8;
+	font-size: 0.875em;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.be-crm__hint {
+	margin: 0.25rem 0 0;
+	color: var(--be-crm-muted);
+	font-size: 0.8125em;
+}
+
 /* Notices */
 .be-crm__notice {
 	margin-bottom: 1rem;

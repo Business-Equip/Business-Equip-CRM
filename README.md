@@ -1,6 +1,6 @@
 # Business Equip CRM
 
-A lightweight WordPress CRM plugin for Business Equip. It manages **Organisations, Contacts, Projects, Products, Actions and Notes** from a single front-end shortcode, `[be_crm]`.
+A lightweight WordPress CRM plugin for Business Equip. It manages **Organisations, Contacts, Projects, Products, Actions, Notes and recorded time** from a single front-end shortcode, `[be_crm]`.
 
 No build step is needed: upload the plugin folder and activate it.
 
@@ -36,20 +36,25 @@ The CRM page is automatically excluded from page caching and marked `noindex`.
 | Area | What you can do |
 | --- | --- |
 | Dashboard | Record counts, open actions (overdue highlighted, "Mark done" button), annual renewals due this month and next |
-| Organisations | Name, type, status, address, phone, email, website. Shows its contacts, projects, products, actions and notes |
+| Organisations | Name, type, status, address, phone, email, website. Shows its contacts, projects, products, actions, time entries and notes. "Record time" button |
 | Contacts | Name, organisation, job title, email, phone, mobile, primary contact |
-| Projects | Name, organisation, contact, status, start/due dates, value, description. Shows its products and actions |
+| Projects | Name, organisation, contact, status, start/due dates, value, description. Shows its products, actions and time entries, the total time recorded and a "Record time" button |
 | Products | Name, URL, organisation, project, product type, platform, environment (PRD/STG/DEV), environment name, PHP version, WP version, live since, renewal price, billing cycle, renewal month (annual only), status. Shows its actions |
-| Actions | Title, organisation, optional project and/or product, assigned user, due date, priority, status, details. "Mark done" / "Reopen" |
+| Actions | Title, organisation, optional project and/or product, assigned user, due date, priority, status, details. "Mark done" / "Reopen". Shows its time entries, the total time recorded and a "Record time" button |
+| Time | Time entries: date, time spent, organisation (the client), optional project and/or action, work done, who it is recorded for, billable. Time can be typed as `1:30`, `1.5`, `1h 30m` or `45m` |
 | Notes | Add and delete notes on any record |
 | Settings | Add, rename, reorder and deactivate product types and platforms. AI access status and connection address |
 | AI access | Claude and other AI assistants can search, read, create and edit records over MCP (see below) |
 
 Every list has search, filters and pagination. Each list remembers your last search and filters until you click **Clear**, and how many records to show per page (25, 50, 100, 250 or All). Dropdowns for contacts, projects and products are narrowed to the chosen organisation.
 
+## Recording time and invoicing
+
+Use **Record time** on an organisation, project or action (or **Time → Add time entry**). The form starts with today's date and you as the person, with the client, project and action filled in from where you started. Time on an action is counted towards the action's project automatically. Untick **Billable** for time you will not charge for.
+
 ## AI access (MCP)
 
-An AI assistant such as Claude can work with the CRM through the [Model Context Protocol](https://modelcontextprotocol.io) (MCP). It can **search, read, create and edit** organisations, contacts, projects, products and actions, add notes, and read the dashboard. It **cannot delete** anything.
+An AI assistant such as Claude can work with the CRM through the [Model Context Protocol](https://modelcontextprotocol.io) (MCP). It can **search, read, create and edit** organisations, contacts, projects, products, actions and time entries, add notes, and read the dashboard. It **cannot delete** anything.
 
 The plugin registers its actions with the WordPress **Abilities API** (built into WordPress 6.9+), and the official **MCP Adapter** plugin turns them into MCP tools. The CRM adds its own MCP server with one tool per action, so the assistant sees them straight away.
 
@@ -61,7 +66,7 @@ The status of each part, and the connection address for your site, are shown on 
 | --- | --- |
 | `be-crm-describe-crm` | Record types, fields, allowed values, product types, platforms and users (with IDs). The assistant should call this first. |
 | `be-crm-get-dashboard` | Record counts, next open actions (overdue first), annual renewals this month and next |
-| `be-crm-search-…` | Search organisations, contacts, projects, products or actions, with exact-match filters, sorting and paging |
+| `be-crm-search-…` | Search organisations, contacts, projects, products, actions or time entries, with exact-match filters, sorting and paging |
 | `be-crm-get-…` | One record with all its fields, its linked records and its notes |
 | `be-crm-create-…` | Create a record. The same validation as the CRM forms applies. |
 | `be-crm-update-…` | Change only the fields given. Each change is written as a note on the record, e.g. "Updated by AI assistant: Status: Open → Done". |
@@ -119,8 +124,8 @@ Every tool checks that the signed-in user has the `manage_be_crm` capability.
 
 Records are permanently deleted.
 
-- An **organisation** cannot be deleted while it still has contacts, projects, products or actions.
-- Deleting a **contact, project or product** unlinks it from the records that pointed to it (for example, actions under a deleted product stay, without the product).
+- An **organisation** cannot be deleted while it still has contacts, projects, products, actions or time entries.
+- Deleting a **contact, project or product** unlinks it from the records that pointed to it (for example, actions under a deleted product stay, without the product, and time recorded on a deleted project or action stays with the client).
 - A record's **notes** are deleted with it.
 - A product type or platform that is in use cannot be deleted; untick "Active" to hide it instead.
 
@@ -140,11 +145,12 @@ define( 'BE_CRM_REMOVE_DATA', true );
   - `be_crm_saved` (`$entity_key, $id, $data`) and `be_crm_deleted` (`$entity_key, $id`) actions.
   - `be_crm_single_actions` and `be_crm_after_single` (`$entity, $record`) actions for adding to record pages.
   - `be_crm_saved` also fires for records created or changed through the AI abilities.
+  - `be_crm_new_record_values` filter (`$values, $entity`) for the starting values of a new record's form.
   - `be_crm_render_view` filter to render a custom view, `be_crm_operations` filter to add form handlers, `be_crm_per_page` filter for list size.
 
 ## Data
 
-Custom tables (prefix `wp_be_crm_`): `organisations`, `contacts`, `projects`, `products`, `actions`, `notes`, `lookups`.
+Custom tables (prefix `wp_be_crm_`): `organisations`, `contacts`, `projects`, `products`, `actions`, `time_entries` (time stored as whole minutes), `notes`, `lookups`.
 
 ## Development
 

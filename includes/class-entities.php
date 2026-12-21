@@ -74,6 +74,7 @@ final class Entities {
 			'projects'      => array( self::class, 'projects' ),
 			'products'      => array( self::class, 'products' ),
 			'actions'       => array( self::class, 'actions' ),
+			'time_entries'  => array( self::class, 'time_entries' ),
 		);
 	}
 
@@ -169,6 +170,11 @@ final class Entities {
 				),
 				array(
 					'entity'        => 'actions',
+					'foreign_key'   => 'organisation_id',
+					'blocks_delete' => true,
+				),
+				array(
+					'entity'        => 'time_entries',
 					'foreign_key'   => 'organisation_id',
 					'blocks_delete' => true,
 				),
@@ -311,6 +317,11 @@ final class Entities {
 				),
 				array(
 					'entity'        => 'actions',
+					'foreign_key'   => 'project_id',
+					'blocks_delete' => false,
+				),
+				array(
+					'entity'        => 'time_entries',
 					'foreign_key'   => 'project_id',
 					'blocks_delete' => false,
 				),
@@ -543,12 +554,114 @@ final class Entities {
 			list_columns: array( 'title', 'organisation_id', 'project_id', 'product_id', 'assigned_to', 'due_date', 'priority', 'status' ),
 			search_columns: array( 'title', 'description' ),
 			filters: array( 'status', 'priority', 'assigned_to', 'organisation_id' ),
+			children: array(
+				array(
+					'entity'        => 'time_entries',
+					'foreign_key'   => 'action_id',
+					'blocks_delete' => false,
+				),
+			),
 			order_by: 'due_date',
 			validate: static function ( array $data ): array {
 				return array_merge(
 					self::belongs_to_organisation( $data, 'project_id', 'projects' ),
 					self::belongs_to_organisation( $data, 'product_id', 'products' )
 				);
+			},
+		);
+	}
+
+	/**
+	 * Time entries: time spent for a client, optionally on one of its projects and/or actions.
+	 *
+	 * @return Entity
+	 */
+	private static function time_entries(): Entity {
+		return new Entity(
+			key: 'time_entries',
+			singular: __( 'Time entry', 'business-equip-crm' ),
+			plural: __( 'Time entries', 'business-equip-crm' ),
+			fields: array(
+				'work_date'       => array(
+					'label'    => __( 'Date', 'business-equip-crm' ),
+					'type'     => 'date',
+					'required' => true,
+				),
+				'minutes'         => array(
+					'label'    => __( 'Time', 'business-equip-crm' ),
+					'type'     => 'duration',
+					'required' => true,
+				),
+				'organisation_id' => self::organisation_field(),
+				'project_id'      => array(
+					'label'     => __( 'Project', 'business-equip-crm' ),
+					'type'      => 'relation',
+					'entity'    => 'projects',
+					'filter_by' => 'organisation_id',
+				),
+				'action_id'       => array(
+					'label'     => __( 'Action', 'business-equip-crm' ),
+					'type'      => 'relation',
+					'entity'    => 'actions',
+					'filter_by' => 'organisation_id',
+				),
+				'description'     => array(
+					'label' => __( 'Work done', 'business-equip-crm' ),
+					'type'  => 'text',
+				),
+				'user_id'         => array(
+					'label' => __( 'Recorded for', 'business-equip-crm' ),
+					'type'  => 'user',
+				),
+				'billable'        => array(
+					'label'   => __( 'Billable', 'business-equip-crm' ),
+					'type'    => 'checkbox',
+					'default' => 1,
+				),
+			),
+			title_fields: array( 'work_date' ),
+			list_columns: array( 'work_date', 'organisation_id', 'project_id', 'action_id', 'description', 'user_id', 'minutes', 'billable' ),
+			search_columns: array( 'description' ),
+			filters: array( 'organisation_id', 'user_id', 'billable' ),
+			order_by: 'work_date',
+			order: 'DESC',
+			title: static function ( array $row ): string {
+				$date = empty( $row['work_date'] ) ? '' : date_i18n( get_option( 'date_format' ), strtotime( (string) $row['work_date'] ) );
+				$time = empty( $row['minutes'] ) ? '' : Fields::format_duration( (int) $row['minutes'] );
+
+				return trim( $date . ( '' !== $time ? ' · ' . $time : '' ) );
+			},
+			prepare: static function ( array $data ): array {
+				// Time on an action counts towards the action's project.
+				if ( ! empty( $data['action_id'] ) && empty( $data['project_id'] ) ) {
+					$action = self::get( 'actions' )->repository()->find( (int) $data['action_id'] );
+					if ( $action && ! empty( $action['project_id'] ) ) {
+						$data['project_id'] = (int) $action['project_id'];
+					}
+				}
+				if ( empty( $data['user_id'] ) ) {
+					$data['user_id'] = get_current_user_id() ? get_current_user_id() : null;
+				}
+				return $data;
+			},
+			validate: static function ( array $data ): array {
+				$errors = array_merge(
+					self::belongs_to_organisation( $data, 'project_id', 'projects' ),
+					self::belongs_to_organisation( $data, 'action_id', 'actions' )
+				);
+
+				if ( ! empty( $data['action_id'] ) && ! empty( $data['project_id'] ) && ! isset( $errors['action_id'] ) ) {
+					$action = self::get( 'actions' )->repository()->find( (int) $data['action_id'] );
+					if ( $action && ! empty( $action['project_id'] ) && (int) $action['project_id'] !== (int) $data['project_id'] ) {
+						$errors['action_id'] = __( 'That action belongs to a different project.', 'business-equip-crm' );
+					}
+				}
+
+				if ( ! empty( $data['minutes'] ) && (int) $data['minutes'] > 24 * 60 ) {
+					$errors['minutes'] = __( 'A time entry cannot be more than 24 hours.', 'business-equip-crm' );
+				}
+
+				return $errors;
 			},
 		);
 	}

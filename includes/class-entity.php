@@ -14,7 +14,8 @@ defined( 'ABSPATH' ) || exit;
  *
  * Field definitions are arrays with these keys:
  * - label     (string) Field label.
- * - type      (string) text|email|url|tel|textarea|select|date|money|checkbox|relation|lookup|user|month.
+ * - type      (string) text|email|url|tel|textarea|select|date|money|checkbox|relation|lookup|user|month|duration.
+ *                      A duration is stored as whole minutes and typed as 1:30, 1.5, 1h 30m or 45m.
  * - required  (bool)   Whether a value is required.
  * - options   (array)  For select: value => label.
  * - entity    (string) For relation: the related entity key.
@@ -40,6 +41,8 @@ final class Entity {
 	 * @param string                              $order_by       Default list sort column (defaults to the first title field).
 	 * @param callable|null                       $prepare        Adjusts sanitised data before saving: fn( array $data ): array.
 	 * @param callable|null                       $validate       Extra validation: fn( array $data ): array of field => message.
+	 * @param string                              $order          Default list sort direction, ASC or DESC.
+	 * @param callable|null                       $title          Builds a record's display name: fn( array $row ): string. Overrides $title_fields.
 	 */
 	public function __construct(
 		public string $key,
@@ -53,7 +56,9 @@ final class Entity {
 		public array $children = array(),
 		public string $order_by = '',
 		private $prepare = null,
-		private $validate = null
+		private $validate = null,
+		public string $order = 'ASC',
+		private $title = null
 	) {}
 
 	/**
@@ -82,6 +87,13 @@ final class Entity {
 	 * @return string
 	 */
 	public function title( array $row ): string {
+		if ( is_callable( $this->title ) ) {
+			$title = (string) ( $this->title )( $row );
+			if ( '' !== $title ) {
+				return $title;
+			}
+		}
+
 		$parts = array();
 		foreach ( $this->title_fields as $column ) {
 			if ( isset( $row[ $column ] ) && '' !== (string) $row[ $column ] ) {
