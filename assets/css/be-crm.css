@@ -1055,3 +1055,32 @@ body.be-crm-app {
 	background: #ecfdf3;
 	color: #067647;
 }
+
+.be-crm__presets {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+	margin-bottom: 1rem;
+}
+
+.be-crm__preset {
+	padding: 0.2rem 0.75rem;
+	border: 1px solid var(--be-crm-border);
+	border-radius: 999px;
+	color: var(--be-crm-muted);
+	font-size: 0.875em;
+	text-decoration: none;
+}
+
+.be-crm__preset:hover,
+.be-crm__preset:focus {
+	border-color: var(--be-crm-accent);
+	color: var(--be-crm-accent);
+}
+
+.be-crm__preset.is-active {
+	border-color: var(--be-crm-accent);
+	background: #eef4ff;
+	color: var(--be-crm-accent);
+	font-weight: 600;
+}

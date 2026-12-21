@@ -53,7 +53,7 @@ Every list has search, filters and pagination. Each list remembers your last sea
 
 Use **Record time** on an organisation, project or action (or **Time → Add time entry**). The form starts with today's date and you as the person, with the client, project and action filled in from where you started. Time on an action is counted towards the action's project automatically. Untick **Billable** for time you will not charge for.
 
-**Time reports** shows the time recorded in a **day**, **week** (starting on the site's "Week starts on" day) or **month**. Use **Previous** / **Next** to move between periods, or pick any date. Each client gets its own table:
+**Time reports** shows the time recorded in a **day**, **week** (starting on the site's "Week starts on" day), **month** or **between any two dates**. Use **Previous** / **Next** to move between periods, pick any date, or use the quick periods: Today, Yesterday, This week, Last week, This month, Last month, This year and Last year. Each client gets its own table:
 
 - **Project: name** with its total, then a line for each of its actions and "Other project work" for time on the project but not on an action
 - **Action: name** for actions that are not part of a project

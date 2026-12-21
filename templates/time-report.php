@@ -26,6 +26,8 @@ $be_crm_detail  = $be_crm_request['detail'];
 $be_crm_args    = array(
 	'period'  => $be_crm_request['period'],
 	'date'    => $be_crm_request['date'],
+	'start'   => $be_crm_period['start'],
+	'end'     => $be_crm_period['end'],
 	'filters' => $be_crm_request['filters'],
 	'detail'  => $be_crm_detail,
 );
@@ -105,20 +107,41 @@ $be_crm_entry_rows = static function ( array $entries, int $depth ) use ( $be_cr
 </nav>
 
 <div class="be-crm__report-period">
-	<a class="be-crm__button be-crm__button--small be-crm__no-print" href="<?php echo esc_url( Time_Reports::url( array_merge( $be_crm_args, array( 'date' => $be_crm_period['previous'] ) ) ) ); ?>">&larr; <?php esc_html_e( 'Previous', 'business-equip-crm' ); ?></a>
+	<a class="be-crm__button be-crm__button--small be-crm__no-print" href="<?php echo esc_url( Time_Reports::url( array_merge( $be_crm_args, $be_crm_period['previous'] ) ) ); ?>">&larr; <?php esc_html_e( 'Previous', 'business-equip-crm' ); ?></a>
 	<h3><?php echo esc_html( $be_crm_period['label'] ); ?></h3>
-	<a class="be-crm__button be-crm__button--small be-crm__no-print" href="<?php echo esc_url( Time_Reports::url( array_merge( $be_crm_args, array( 'date' => $be_crm_period['next'] ) ) ) ); ?>"><?php esc_html_e( 'Next', 'business-equip-crm' ); ?> &rarr;</a>
-	<?php if ( $be_crm_period['today'] < $be_crm_period['start'] || $be_crm_period['today'] > $be_crm_period['end'] ) : ?>
+	<a class="be-crm__button be-crm__button--small be-crm__no-print" href="<?php echo esc_url( Time_Reports::url( array_merge( $be_crm_args, $be_crm_period['next'] ) ) ); ?>"><?php esc_html_e( 'Next', 'business-equip-crm' ); ?> &rarr;</a>
+	<?php if ( 'range' !== $be_crm_period['period'] && ( $be_crm_period['today'] < $be_crm_period['start'] || $be_crm_period['today'] > $be_crm_period['end'] ) ) : ?>
 		<a class="be-crm__no-print" href="<?php echo esc_url( Time_Reports::url( array_merge( $be_crm_args, array( 'date' => $be_crm_period['today'] ) ) ) ); ?>"><?php esc_html_e( 'Back to today', 'business-equip-crm' ); ?></a>
 	<?php endif; ?>
 </div>
+
+<nav class="be-crm__presets be-crm__no-print" aria-label="<?php esc_attr_e( 'Quick periods', 'business-equip-crm' ); ?>">
+	<?php foreach ( Time_Reports::presets() as $be_crm_preset ) : ?>
+		<?php
+		$be_crm_preset_period = Time_Reports::period( $be_crm_preset['args'] );
+		$be_crm_is_current    = $be_crm_preset_period['start'] === $be_crm_period['start'] && $be_crm_preset_period['end'] === $be_crm_period['end'];
+		?>
+		<a
+			class="be-crm__preset<?php echo $be_crm_is_current ? ' is-active' : ''; ?>"
+			href="<?php echo esc_url( Time_Reports::url( array_merge( $be_crm_args, $be_crm_preset['args'] ) ) ); ?>"
+			<?php echo $be_crm_is_current ? 'aria-current="true"' : ''; ?>
+		><?php echo esc_html( $be_crm_preset['label'] ); ?></a>
+	<?php endforeach; ?>
+</nav>
 
 <form class="be-crm__toolbar be-crm__no-print" method="get" action="<?php echo esc_url( Router::base_url() ); ?>">
 	<input type="hidden" name="<?php echo esc_attr( Router::VIEW_ARG ); ?>" value="<?php echo esc_attr( Time_Reports::VIEW ); ?>">
 	<input type="hidden" name="<?php echo esc_attr( Time_Reports::PERIOD_ARG ); ?>" value="<?php echo esc_attr( $be_crm_period['period'] ); ?>">
 
-	<label for="be-crm-report-date"><?php esc_html_e( 'Date in period', 'business-equip-crm' ); ?></label>
-	<input type="date" id="be-crm-report-date" name="<?php echo esc_attr( Time_Reports::DATE_ARG ); ?>" value="<?php echo esc_attr( $be_crm_request['date'] ); ?>">
+	<?php if ( 'range' === $be_crm_period['period'] ) : ?>
+		<label for="be-crm-report-start"><?php esc_html_e( 'From', 'business-equip-crm' ); ?></label>
+		<input type="date" id="be-crm-report-start" name="<?php echo esc_attr( Time_Reports::START_ARG ); ?>" value="<?php echo esc_attr( $be_crm_period['start'] ); ?>">
+		<label for="be-crm-report-end"><?php esc_html_e( 'To', 'business-equip-crm' ); ?></label>
+		<input type="date" id="be-crm-report-end" name="<?php echo esc_attr( Time_Reports::END_ARG ); ?>" value="<?php echo esc_attr( $be_crm_period['end'] ); ?>">
+	<?php else : ?>
+		<label for="be-crm-report-date"><?php esc_html_e( 'Date in period', 'business-equip-crm' ); ?></label>
+		<input type="date" id="be-crm-report-date" name="<?php echo esc_attr( Time_Reports::DATE_ARG ); ?>" value="<?php echo esc_attr( $be_crm_request['date'] ); ?>">
+	<?php endif; ?>
 
 	<?php
 	$be_crm_filters = array(
@@ -163,6 +186,8 @@ $be_crm_entry_rows = static function ( array $entries, int $depth ) use ( $be_cr
 			array(
 				'period' => $be_crm_period['period'],
 				'date'   => $be_crm_request['date'],
+				'start'  => $be_crm_period['start'],
+				'end'    => $be_crm_period['end'],
 			)
 		);
 		?>

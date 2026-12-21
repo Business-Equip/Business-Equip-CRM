@@ -33,6 +33,16 @@ final class Time_Reports {
 	public const DATE_ARG = 'be_date';
 
 	/**
+	 * Query argument holding the first date of a custom range (Y-m-d).
+	 */
+	public const START_ARG = 'be_start';
+
+	/**
+	 * Query argument holding the last date of a custom range (Y-m-d).
+	 */
+	public const END_ARG = 'be_end';
+
+	/**
 	 * Query argument that lists each entry under its line.
 	 */
 	public const DETAIL_ARG = 'be_detail';
@@ -149,7 +159,63 @@ final class Time_Reports {
 			'day'   => __( 'Day', 'business-equip-crm' ),
 			'week'  => __( 'Week', 'business-equip-crm' ),
 			'month' => __( 'Month', 'business-equip-crm' ),
+			'range' => __( 'Between dates', 'business-equip-crm' ),
 		);
+	}
+
+	/**
+	 * Quick choices of period, each as report arguments.
+	 *
+	 * @return array<string, array{label: string, args: array<string, string>}>
+	 */
+	public static function presets(): array {
+		$timezone = wp_timezone();
+		$today    = new \DateTimeImmutable( 'today', $timezone );
+		$week     = self::period(
+			array(
+				'period' => 'week',
+				'date'   => $today->format( 'Y-m-d' ),
+			)
+		);
+		$year     = (int) $today->format( 'Y' );
+
+		$presets = array(
+			'today'      => array( __( 'Today', 'business-equip-crm' ), 'day', $today->format( 'Y-m-d' ) ),
+			'yesterday'  => array( __( 'Yesterday', 'business-equip-crm' ), 'day', $today->modify( '-1 day' )->format( 'Y-m-d' ) ),
+			'this_week'  => array( __( 'This week', 'business-equip-crm' ), 'week', $today->format( 'Y-m-d' ) ),
+			'last_week'  => array( __( 'Last week', 'business-equip-crm' ), 'week', $week['previous']['date'] ),
+			'this_month' => array( __( 'This month', 'business-equip-crm' ), 'month', $today->format( 'Y-m-d' ) ),
+			'last_month' => array( __( 'Last month', 'business-equip-crm' ), 'month', $today->modify( 'first day of last month' )->format( 'Y-m-d' ) ),
+		);
+
+		$choices = array();
+		foreach ( $presets as $key => $preset ) {
+			$choices[ $key ] = array(
+				'label' => $preset[0],
+				'args'  => array(
+					'period' => $preset[1],
+					'date'   => $preset[2],
+				),
+			);
+		}
+
+		foreach (
+			array(
+				'this_year' => array( __( 'This year', 'business-equip-crm' ), $year ),
+				'last_year' => array( __( 'Last year', 'business-equip-crm' ), $year - 1 ),
+			) as $key => $preset
+		) {
+			$choices[ $key ] = array(
+				'label' => $preset[0],
+				'args'  => array(
+					'period' => 'range',
+					'start'  => $preset[1] . '-01-01',
+					'end'    => $preset[1] . '-12-31',
+				),
+			);
+		}
+
+		return $choices;
 	}
 
 	/**
@@ -163,7 +229,10 @@ final class Time_Reports {
 		if ( ! empty( $args['period'] ) ) {
 			$query[ self::PERIOD_ARG ] = $args['period'];
 		}
-		if ( ! empty( $args['date'] ) ) {
+		if ( 'range' === ( $args['period'] ?? '' ) ) {
+			$query[ self::START_ARG ] = $args['start'] ?? '';
+			$query[ self::END_ARG ]   = $args['end'] ?? '';
+		} elseif ( ! empty( $args['date'] ) ) {
 			$query[ self::DATE_ARG ] = $args['date'];
 		}
 		if ( ! empty( $args['filters'] ) ) {
@@ -192,7 +261,7 @@ final class Time_Reports {
 		}
 
 		$request = self::request();
-		$period  = self::period( $request['period'], $request['date'] );
+		$period  = self::period( $request );
 		$entries = self::entries( $period['start'], $period['end'], $request['filters'] );
 
 		return View::render(
@@ -221,7 +290,7 @@ final class Time_Reports {
 		}
 
 		$request = self::request();
-		$period  = self::period( $request['period'], $request['date'] );
+		$period  = self::period( $request );
 		$entries = self::entries( $period['start'], $period['end'], $request['filters'] );
 
 		$filename = sprintf( 'time-report-%s-to-%s.csv', $period['start'], $period['end'] );
@@ -304,7 +373,7 @@ final class Time_Reports {
 	/**
 	 * The report options in the current URL.
 	 *
-	 * @return array{period: string, date: string, filters: array<string, string>, detail: bool}
+	 * @return array{period: string, date: string, start: string, end: string, filters: array<string, string>, detail: bool}
 	 */
 	public static function request(): array {
 		$period = Router::query_text( self::PERIOD_ARG );
@@ -312,10 +381,16 @@ final class Time_Reports {
 			$period = 'week';
 		}
 
-		$date   = Router::query_text( self::DATE_ARG );
-		$parsed = \DateTimeImmutable::createFromFormat( '!Y-m-d', $date, wp_timezone() );
-		if ( ! $parsed || $parsed->format( 'Y-m-d' ) !== $date ) {
-			$date = current_time( 'Y-m-d' );
+		$today = current_time( 'Y-m-d' );
+		$date  = self::valid_date( Router::query_text( self::DATE_ARG ) ) ?? $today;
+		$start = self::valid_date( Router::query_text( self::START_ARG ) ) ?? substr( $date, 0, 8 ) . '01';
+		$end   = self::valid_date( Router::query_text( self::END_ARG ) ) ?? $today;
+		if ( $start > $end ) {
+			[ $start, $end ] = array( $end, $start );
+		}
+		if ( 'range' === $period ) {
+			// Switching from a range to a day, week or month starts from the range's first day.
+			$date = $start;
 		}
 
 		$filters = array_intersect_key( Router::current_filters(), array_flip( self::FILTERS ) );
@@ -333,23 +408,69 @@ final class Time_Reports {
 		return array(
 			'period'  => $period,
 			'date'    => $date,
+			'start'   => $start,
+			'end'     => $end,
 			'filters' => $filters,
 			'detail'  => '' !== Router::query_text( self::DETAIL_ARG ),
 		);
 	}
 
 	/**
-	 * The day, week or month containing a date.
+	 * A Y-m-d date, or null if the value is not a real date.
 	 *
-	 * @param string $period day, week or month.
-	 * @param string $date   A date in the period (Y-m-d).
-	 * @return array{period: string, start: string, end: string, label: string, previous: string, next: string, today: string}
+	 * @param string $value Value.
+	 * @return string|null
 	 */
-	public static function period( string $period, string $date ): array {
+	private static function valid_date( string $value ): ?string {
+		$parsed = \DateTimeImmutable::createFromFormat( '!Y-m-d', $value, wp_timezone() );
+
+		return $parsed && $parsed->format( 'Y-m-d' ) === $value ? $value : null;
+	}
+
+	/**
+	 * The day, week or month containing a date, or a custom range of dates.
+	 *
+	 * Previous and next are report arguments for the period before and after,
+	 * e.g. array( 'date' => '2026-11-01' ), or start and end for a range.
+	 *
+	 * @param array<string, mixed> $request period, and date, or start and end for a range.
+	 * @return array{period: string, start: string, end: string, label: string, previous: array<string, string>, next: array<string, string>, today: string}
+	 */
+	public static function period( array $request ): array {
+		$period   = (string) ( $request['period'] ?? 'week' );
 		$timezone = wp_timezone();
-		$day      = \DateTimeImmutable::createFromFormat( '!Y-m-d', $date, $timezone );
+		$day      = \DateTimeImmutable::createFromFormat( '!Y-m-d', (string) ( $request['date'] ?? '' ), $timezone );
 		if ( ! $day ) {
 			$day = new \DateTimeImmutable( 'today', $timezone );
+		}
+
+		if ( 'range' === $period ) {
+			$start = \DateTimeImmutable::createFromFormat( '!Y-m-d', (string) ( $request['start'] ?? '' ), $timezone );
+			$end   = \DateTimeImmutable::createFromFormat( '!Y-m-d', (string) ( $request['end'] ?? '' ), $timezone );
+			$start = $start ? $start : $day;
+			$end   = $end ? $end : $start;
+			$days  = (int) $start->diff( $end )->days + 1;
+
+			return array(
+				'period'   => 'range',
+				'start'    => $start->format( 'Y-m-d' ),
+				'end'      => $end->format( 'Y-m-d' ),
+				'label'    => sprintf(
+					/* translators: 1: first date, 2: last date. */
+					__( '%1$s to %2$s', 'business-equip-crm' ),
+					wp_date( 'j F Y', $start->getTimestamp(), $timezone ),
+					wp_date( 'j F Y', $end->getTimestamp(), $timezone )
+				),
+				'previous' => array(
+					'start' => $start->modify( '-' . $days . ' days' )->format( 'Y-m-d' ),
+					'end'   => $start->modify( '-1 day' )->format( 'Y-m-d' ),
+				),
+				'next'     => array(
+					'start' => $end->modify( '+1 day' )->format( 'Y-m-d' ),
+					'end'   => $end->modify( '+' . $days . ' days' )->format( 'Y-m-d' ),
+				),
+				'today'    => current_time( 'Y-m-d' ),
+			);
 		}
 
 		switch ( $period ) {
@@ -389,8 +510,8 @@ final class Time_Reports {
 			'start'    => $start->format( 'Y-m-d' ),
 			'end'      => $end->format( 'Y-m-d' ),
 			'label'    => (string) $label,
-			'previous' => $previous->format( 'Y-m-d' ),
-			'next'     => $next->format( 'Y-m-d' ),
+			'previous' => array( 'date' => $previous->format( 'Y-m-d' ) ),
+			'next'     => array( 'date' => $next->format( 'Y-m-d' ) ),
 			'today'    => current_time( 'Y-m-d' ),
 		);
 	}

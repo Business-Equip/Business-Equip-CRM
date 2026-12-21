@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.13.0] - 2026-12-21
+
+### Added
+- Time reports can show **any range of dates** ("Between dates" tab with From and To dates; Previous / Next move by the same number of days).
+- **Quick periods** above the report: Today, Yesterday, This week, Last week, This month, Last month, This year and Last year. The one you are looking at is highlighted.
+
 ## [2.12.0] - 2026-12-21
 
 ### Added
