@@ -3,7 +3,7 @@
  * Uninstall Business Equip CRM.
  *
  * Always removes the plugin's capability and options. CRM data (the custom
- * tables) is only deleted when this line is added to wp-config.php first:
+ * tables and uploaded files) is only deleted when this line is added to wp-config.php first:
  *
  *     define( 'BE_CRM_REMOVE_DATA', true );
  *
@@ -27,8 +27,19 @@ delete_metadata( 'user', 0, 'be_crm_list_state', '', true );
 delete_option( 'be_crm_db_version' );
 
 if ( defined( 'BE_CRM_REMOVE_DATA' ) && BE_CRM_REMOVE_DATA ) {
-	foreach ( array( 'organisations', 'contacts', 'projects', 'products', 'actions', 'notes', 'lookups' ) as $be_crm_table ) {
+	foreach ( array( 'organisations', 'contacts', 'projects', 'products', 'actions', 'time_entries', 'notes', 'files', 'lookups' ) as $be_crm_table ) {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Removing the plugin's own tables on uninstall.
 		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'be_crm_' . $be_crm_table ) );
+	}
+
+	// Uploaded files.
+	$be_crm_uploads = wp_upload_dir( null, false );
+	$be_crm_files   = trailingslashit( $be_crm_uploads['basedir'] ) . 'be-crm-files';
+	if ( is_dir( $be_crm_files ) ) {
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		if ( WP_Filesystem() ) {
+			global $wp_filesystem;
+			$wp_filesystem->delete( $be_crm_files, true );
+		}
 	}
 }

@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.16.0] - 2026-12-21
+
+### Added
+- **Files on projects.** A Files panel on each project uploads documents and images (several at once). Images show as a preview gallery (large images get a smaller preview copy), documents as a list with type, size, who uploaded them and when. Click to open (images and PDFs open in the browser), Download, or Delete.
+- Files are private: they are stored outside the media library in `wp-content/uploads/be-crm-files/` with random names and a deny-all `.htaccess`, and are only sent to logged-in CRM users. File types follow WordPress's allowed upload types (so PHP and other scripts are refused), and the size limit is the site's upload limit, with a warning before uploading a file that is too large.
+- A project's files are deleted with the project. Uninstalling with `BE_CRM_REMOVE_DATA` also removes the files folder.
+
+### Fixed
+- Uninstalling with `BE_CRM_REMOVE_DATA` now also drops the time entries table.
+
+### Changed
+- Database version 10 adds the `files` table.
+
 ## [2.15.0] - 2026-12-21
 
 ### Added

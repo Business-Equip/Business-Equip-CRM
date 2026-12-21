@@ -178,6 +178,18 @@ note longtext NOT NULL,
 PRIMARY KEY  (id),
 KEY object (object_type,object_id)",
 
+			'files'         => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+object_type varchar(20) NOT NULL,
+object_id bigint(20) unsigned NOT NULL,
+file_name varchar(255) NOT NULL,
+preview_name varchar(255) NOT NULL DEFAULT '',
+original_name varchar(255) NOT NULL,
+mime_type varchar(100) NOT NULL DEFAULT '',
+file_size bigint(20) unsigned NOT NULL DEFAULT 0,
+{$audit}
+PRIMARY KEY  (id),
+KEY object (object_type,object_id)",
+
 			'lookups'       => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 list_key varchar(40) NOT NULL,
 label varchar(100) NOT NULL,

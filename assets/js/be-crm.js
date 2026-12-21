@@ -179,6 +179,28 @@
 		} );
 	}
 
+	/**
+	 * Warn before uploading a file that is larger than the server accepts.
+	 *
+	 * @param {HTMLElement} root CRM root element.
+	 */
+	function initFileSize( root ) {
+		root.querySelectorAll( 'input[type="file"][data-max-size]' ).forEach( function ( input ) {
+			var max = parseInt( input.getAttribute( 'data-max-size' ), 10 );
+
+			input.addEventListener( 'change', function () {
+				var tooBig = Array.prototype.filter.call( input.files, function ( file ) {
+					return max > 0 && file.size > max;
+				} ).map( function ( file ) {
+					return file.name;
+				} );
+
+				input.setCustomValidity( tooBig.length ? 'Too large to upload: ' + tooBig.join( ', ' ) : '' );
+				input.reportValidity();
+			} );
+		} );
+	}
+
 	function init() {
 		var root = document.getElementById( 'be-crm' );
 		if ( ! root ) {
@@ -193,6 +215,7 @@
 		initPrint( root );
 		initDefaultFrom( root );
 		initSelectAll( root );
+		initFileSize( root );
 	}
 
 	if ( document.readyState === 'loading' ) {

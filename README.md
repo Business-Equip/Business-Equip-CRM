@@ -38,7 +38,7 @@ The CRM page is automatically excluded from page caching and marked `noindex`.
 | Dashboard | Record counts, open actions (overdue highlighted, "Mark done" button), annual renewals due this month and next |
 | Organisations | Name, type, status, address, phone, email, website, hourly rate. Shows its contacts, projects, products, actions, time entries and notes. "Record time" and "Time report" buttons |
 | Contacts | Name, organisation, job title, email, phone, mobile, primary contact |
-| Projects | Name, organisation, contact, status, start/due dates, value, hourly rate (starts as the client's rate), GitHub repositories (one per line, shown as links), description. Shows its products, actions and time entries, the total time recorded and a "Record time" button |
+| Projects | Name, organisation, contact, status, start/due dates, value, hourly rate (starts as the client's rate), GitHub repositories (one per line, shown as links), description. Shows its products, actions and time entries, the total time recorded and a "Record time" button. **Files** panel for uploading documents and images |
 | Products | Name, URL, organisation, project, product type, platform, environment (PRD/STG/DEV), environment name, PHP version, WP version, live since, renewal price, billing cycle, renewal month (annual only), status. Shows its actions |
 | Actions | Title, organisation, optional project and/or product, assigned user, due date, priority, status, details. "Mark done" / "Reopen". Shows its time entries, the total time recorded and a "Record time" button |
 | Time | Time entries: date, time spent, organisation (the client), optional project and/or action, work done, who it is recorded for, billable, invoiced. Time can be typed as `1:30`, `1.5`, `1h 30m` or `45m` |
@@ -137,7 +137,7 @@ Records are permanently deleted.
 
 - An **organisation** cannot be deleted while it still has contacts, projects, products, actions or time entries.
 - Deleting a **contact, project or product** unlinks it from the records that pointed to it (for example, actions under a deleted product stay, without the product, and time recorded on a deleted project or action stays with the client).
-- A record's **notes** are deleted with it.
+- A record's **notes** are deleted with it, and a project's **files** too.
 - A product type or platform that is in use cannot be deleted; untick "Active" to hide it instead.
 
 ## Uninstalling
@@ -161,7 +161,7 @@ define( 'BE_CRM_REMOVE_DATA', true );
 
 ## Data
 
-Custom tables (prefix `wp_be_crm_`): `organisations`, `contacts`, `projects`, `products`, `actions`, `time_entries` (time stored as whole minutes), `notes`, `lookups`.
+Custom tables (prefix `wp_be_crm_`): `organisations`, `contacts`, `projects`, `products`, `actions`, `time_entries` (time stored as whole minutes), `notes`, `files`, `lookups`. Uploaded files are kept in `wp-content/uploads/be-crm-files/` (random names, deny-all `.htaccess`) and served only to CRM users. On Nginx hosts such as WP Engine, ask the host to deny direct access to that folder as well.
 
 ## Development
 
