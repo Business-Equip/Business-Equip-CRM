@@ -168,6 +168,8 @@ final class Time_Reports {
 				__( 'Time (h:mm)', 'business-equip-crm' ),
 				__( 'Hours', 'business-equip-crm' ),
 				__( 'Billable', 'business-equip-crm' ),
+				__( 'Hourly rate', 'business-equip-crm' ),
+				__( 'Amount', 'business-equip-crm' ),
 			),
 			',',
 			'"',
@@ -189,6 +191,8 @@ final class Time_Reports {
 						Fields::format_duration( (int) $entry['minutes'] ),
 						number_format( (int) $entry['minutes'] / 60, 2, '.', '' ),
 						$entry['billable'] ? __( 'Yes', 'business-equip-crm' ) : __( 'No', 'business-equip-crm' ),
+						null === $entry['rate'] ? '' : number_format( $entry['rate'], 2, '.', '' ),
+						number_format( $entry['amount'], 2, '.', '' ),
 					)
 				),
 				',',
@@ -316,7 +320,7 @@ final class Time_Reports {
 	public static function entries( string $start, string $end, array $filters = array() ): array {
 		global $wpdb;
 
-		$sql    = 'SELECT t.*, o.name AS organisation_name, p.name AS project_name, a.title AS action_title, u.display_name AS user_name
+		$sql    = 'SELECT t.*, o.name AS organisation_name, o.hourly_rate AS client_rate, p.name AS project_name, p.hourly_rate AS project_rate, a.title AS action_title, u.display_name AS user_name
 			FROM %i t
 			LEFT JOIN %i o ON o.id = t.organisation_id
 			LEFT JOIN %i p ON p.id = t.project_id
@@ -356,6 +360,8 @@ final class Time_Reports {
 			$row['project_name']      = (string) ( $row['project_name'] ?? '' );
 			$row['action_title']      = (string) ( $row['action_title'] ?? '' );
 			$row['user_name']         = (string) ( $row['user_name'] ?? '' );
+			$row['rate']              = self::rate( $row );
+			$row['amount']            = $row['billable'] && null !== $row['rate'] ? round( $row['minutes'] / 60 * $row['rate'], 2 ) : 0.0;
 		}
 		unset( $row );
 
@@ -363,19 +369,51 @@ final class Time_Reports {
 	}
 
 	/**
+	 * Hourly rate for an entry: the project's rate, else the client's rate.
+	 *
+	 * @param array<string, mixed> $row Entry with project_rate and client_rate.
+	 * @return float|null Null when neither has a rate.
+	 */
+	public static function rate( array $row ): ?float {
+		foreach ( array( 'project_rate', 'client_rate' ) as $column ) {
+			if ( isset( $row[ $column ] ) && '' !== (string) $row[ $column ] ) {
+				return (float) $row[ $column ];
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * Format an amount of money.
+	 *
+	 * @param float $amount Amount in GBP.
+	 * @return string
+	 */
+	public static function money( float $amount ): string {
+		return '£' . number_format_i18n( $amount, 2 );
+	}
+
+	/**
 	 * Total, billable and non-billable minutes, and the number of clients and entries.
 	 *
 	 * @param array<int, array<string, mixed>> $entries Entries.
-	 * @return array{minutes: int, billable: int, non_billable: int, clients: int, entries: int}
+	 * @return array{minutes: int, billable: int, non_billable: int, amount: float, unpriced: int, clients: int, entries: int}
 	 */
 	public static function totals( array $entries ): array {
 		$minutes  = 0;
 		$billable = 0;
+		$amount   = 0.0;
+		$unpriced = 0;
 		$clients  = array();
 		foreach ( $entries as $entry ) {
 			$minutes += $entry['minutes'];
 			if ( $entry['billable'] ) {
 				$billable += $entry['minutes'];
+				$amount   += $entry['amount'];
+				if ( null === $entry['rate'] ) {
+					$unpriced += $entry['minutes'];
+				}
 			}
 			$clients[ (int) $entry['organisation_id'] ] = true;
 		}
@@ -384,6 +422,8 @@ final class Time_Reports {
 			'minutes'      => $minutes,
 			'billable'     => $billable,
 			'non_billable' => $minutes - $billable,
+			'amount'       => round( $amount, 2 ),
+			'unpriced'     => $unpriced,
 			'clients'      => count( $clients ),
 			'entries'      => count( $entries ),
 		);
@@ -486,6 +526,7 @@ final class Time_Reports {
 			'label'    => '' !== $label ? $label : __( '(Deleted)', 'business-equip-crm' ),
 			'minutes'  => 0,
 			'billable' => 0,
+			'amount'   => 0.0,
 			'entries'  => array(),
 		);
 	}
@@ -502,6 +543,7 @@ final class Time_Reports {
 		$bucket['minutes'] += $entry['minutes'];
 		if ( $entry['billable'] ) {
 			$bucket['billable'] += $entry['minutes'];
+			$bucket['amount']   += $entry['amount'];
 		}
 		if ( $keep_entry && 'client' !== $bucket['type'] ) {
 			$bucket['entries'][] = $entry;

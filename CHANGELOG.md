@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.11.0] - 2026-12-21
+
+### Added
+- **Hourly rates.** Organisations and projects have an hourly rate. A new project starts with its client's rate (filled in as soon as you choose the organisation) and can be changed; a project saved without a rate takes the client's rate.
+- Time reports show the **amount** for every line and client (billable time × the project's rate, or the client's rate when the project has none), a **Billable value** total, and a warning when billable time has no rate. The CSV adds Hourly rate and Amount columns.
+
+### Changed
+- Database version 6 adds `hourly_rate` to organisations and projects.
+
 ## [2.10.0] - 2026-12-21
 
 ### Added

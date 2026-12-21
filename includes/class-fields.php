@@ -225,6 +225,10 @@ final class Fields {
 			self::control( $id, $name, $field, $value, $required );
 		}
 
+		if ( ! empty( $field['hint'] ) ) {
+			echo '<p class="be-crm__hint">' . esc_html( $field['hint'] ) . '</p>';
+		}
+
 		if ( '' !== $error ) {
 			echo '<p class="be-crm__error">' . esc_html( $error ) . '</p>';
 		}
@@ -277,7 +281,7 @@ final class Fields {
 				return;
 
 			case 'money':
-				echo '<input type="number" step="0.01" min="0" inputmode="decimal" ' . $attrs . ' value="' . esc_attr( $value ) . '">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $attrs is escaped above.
+				echo '<input type="number" step="0.01" min="0" inputmode="decimal" ' . $attrs . self::default_from_attrs( $field ) . ' value="' . esc_attr( $value ) . '">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $attrs and the default-from attributes are escaped.
 				return;
 
 			case 'duration':
@@ -380,6 +384,31 @@ final class Fields {
 		}
 
 		return $months;
+	}
+
+	/**
+	 * Attributes that let the browser fill a field from the record chosen in another field,
+	 * e.g. a project's hourly rate from its organisation's rate.
+	 *
+	 * @param array<string, mixed> $field Field definition, with default_from: field, entity, column.
+	 * @return string Escaped attributes, or ''.
+	 */
+	private static function default_from_attrs( array $field ): string {
+		if ( empty( $field['default_from'] ) ) {
+			return '';
+		}
+
+		$source  = $field['default_from'];
+		$values  = array();
+		$records = Entities::get( (string) $source['entity'] )->repository()->query( array( 'per_page' => 0 ) )['rows'];
+		foreach ( $records as $record ) {
+			$value = $record[ $source['column'] ] ?? null;
+			if ( null !== $value && '' !== $value ) {
+				$values[ (int) $record['id'] ] = (string) $value;
+			}
+		}
+
+		return ' data-default-from="' . esc_attr( 'be-crm-' . $source['field'] ) . '" data-defaults="' . esc_attr( (string) wp_json_encode( (object) $values ) ) . '"';
 	}
 
 	/**

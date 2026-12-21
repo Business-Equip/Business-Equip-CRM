@@ -422,6 +422,11 @@ body.be-crm-app {
 	background: #ecfdf3;
 }
 
+.be-crm__notice--warning {
+	border-color: #b54708;
+	background: #fffaeb;
+}
+
 .be-crm__notice--error {
 	border-color: var(--be-crm-danger);
 	background: #fef3f2;

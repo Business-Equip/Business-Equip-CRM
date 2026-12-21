@@ -89,12 +89,12 @@ final class Entities {
 			singular: __( 'Organisation', 'business-equip-crm' ),
 			plural: __( 'Organisations', 'business-equip-crm' ),
 			fields: array(
-				'name'      => array(
+				'name'        => array(
 					'label'    => __( 'Name', 'business-equip-crm' ),
 					'type'     => 'text',
 					'required' => true,
 				),
-				'type'      => array(
+				'type'        => array(
 					'label'    => __( 'Type', 'business-equip-crm' ),
 					'type'     => 'select',
 					'required' => true,
@@ -105,7 +105,7 @@ final class Entities {
 						'supplier' => __( 'Supplier', 'business-equip-crm' ),
 					),
 				),
-				'status'    => array(
+				'status'      => array(
 					'label'    => __( 'Status', 'business-equip-crm' ),
 					'type'     => 'select',
 					'required' => true,
@@ -115,37 +115,42 @@ final class Entities {
 						'inactive' => __( 'Inactive', 'business-equip-crm' ),
 					),
 				),
-				'address_1' => array(
+				'address_1'   => array(
 					'label' => __( 'Address line 1', 'business-equip-crm' ),
 					'type'  => 'text',
 				),
-				'address_2' => array(
+				'address_2'   => array(
 					'label' => __( 'Address line 2', 'business-equip-crm' ),
 					'type'  => 'text',
 				),
-				'town'      => array(
+				'town'        => array(
 					'label' => __( 'Town', 'business-equip-crm' ),
 					'type'  => 'text',
 				),
-				'county'    => array(
+				'county'      => array(
 					'label' => __( 'County', 'business-equip-crm' ),
 					'type'  => 'text',
 				),
-				'postcode'  => array(
+				'postcode'    => array(
 					'label' => __( 'Postcode', 'business-equip-crm' ),
 					'type'  => 'text',
 				),
-				'phone'     => array(
+				'phone'       => array(
 					'label' => __( 'Phone', 'business-equip-crm' ),
 					'type'  => 'tel',
 				),
-				'email'     => array(
+				'email'       => array(
 					'label' => __( 'Email', 'business-equip-crm' ),
 					'type'  => 'email',
 				),
-				'website'   => array(
+				'website'     => array(
 					'label' => __( 'Website', 'business-equip-crm' ),
 					'type'  => 'url',
+				),
+				'hourly_rate' => array(
+					'label' => __( 'Hourly rate', 'business-equip-crm' ),
+					'type'  => 'money',
+					'hint'  => __( 'Used to value time recorded for this client. Projects can have their own rate.', 'business-equip-crm' ),
 				),
 			),
 			title_fields: array( 'name' ),
@@ -300,6 +305,16 @@ final class Entities {
 					'label' => __( 'Value', 'business-equip-crm' ),
 					'type'  => 'money',
 				),
+				'hourly_rate'     => array(
+					'label'        => __( 'Hourly rate', 'business-equip-crm' ),
+					'type'         => 'money',
+					'hint'         => __( 'Starts as the client\'s hourly rate. Change it to charge this project differently.', 'business-equip-crm' ),
+					'default_from' => array(
+						'field'  => 'organisation_id',
+						'entity' => 'organisations',
+						'column' => 'hourly_rate',
+					),
+				),
 				'description'     => array(
 					'label' => __( 'Description', 'business-equip-crm' ),
 					'type'  => 'textarea',
@@ -326,6 +341,14 @@ final class Entities {
 					'blocks_delete' => false,
 				),
 			),
+			prepare: static function ( array $data ): array {
+				// A project without its own rate takes the client's rate.
+				if ( null === $data['hourly_rate'] && ! empty( $data['organisation_id'] ) ) {
+					$organisation        = self::get( 'organisations' )->repository()->find( (int) $data['organisation_id'] );
+					$data['hourly_rate'] = $organisation && null !== $organisation['hourly_rate'] ? (float) $organisation['hourly_rate'] : null;
+				}
+				return $data;
+			},
 			validate: static function ( array $data ): array {
 				return self::contact_matches_organisation( $data );
 			},

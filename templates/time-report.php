@@ -34,15 +34,17 @@ $be_crm_time    = Entities::get( 'time_entries' );
 /**
  * Echo the time, hours and billable cells for a total.
  *
- * @param int $minutes  Minutes.
- * @param int $billable Billable minutes.
+ * @param int   $minutes  Minutes.
+ * @param int   $billable Billable minutes.
+ * @param float $amount   Value of the billable time.
  * @return void
  */
-$be_crm_cells = static function ( int $minutes, int $billable ): void {
+$be_crm_cells = static function ( int $minutes, int $billable, float $amount ): void {
 	?>
 	<td class="be-crm__num" data-label="<?php esc_attr_e( 'Time', 'business-equip-crm' ); ?>"><?php echo esc_html( Fields::format_duration( $minutes ) ); ?></td>
 	<td class="be-crm__num" data-label="<?php esc_attr_e( 'Hours', 'business-equip-crm' ); ?>"><?php echo esc_html( Fields::decimal_hours( $minutes ) ); ?></td>
 	<td class="be-crm__num" data-label="<?php esc_attr_e( 'Billable', 'business-equip-crm' ); ?>"><?php echo $billable > 0 ? esc_html( Fields::format_duration( $billable ) ) : '<span class="be-crm__muted">&ndash;</span>'; ?></td>
+	<td class="be-crm__num" data-label="<?php esc_attr_e( 'Amount', 'business-equip-crm' ); ?>"><?php echo $amount > 0 ? esc_html( Time_Reports::money( $amount ) ) : '<span class="be-crm__muted">&ndash;</span>'; ?></td>
 	<?php
 };
 
@@ -70,7 +72,7 @@ $be_crm_entry_rows = static function ( array $entries, int $depth ) use ( $be_cr
 			<td class="be-crm__report-indent-<?php echo esc_attr( (string) $depth ); ?>">
 				<a href="<?php echo esc_url( Router::url( 'time_entries', (int) $be_crm_entry['id'] ) ); ?>"><?php echo esc_html( implode( ' · ', $be_crm_what ) ); ?></a>
 			</td>
-			<?php $be_crm_cells( (int) $be_crm_entry['minutes'], $be_crm_entry['billable'] ? (int) $be_crm_entry['minutes'] : 0 ); ?>
+			<?php $be_crm_cells( (int) $be_crm_entry['minutes'], $be_crm_entry['billable'] ? (int) $be_crm_entry['minutes'] : 0, (float) $be_crm_entry['amount'] ); ?>
 		</tr>
 		<?php
 	}
@@ -178,10 +180,23 @@ $be_crm_entry_rows = static function ( array $entries, int $depth ) use ( $be_cr
 		<span class="be-crm__card-label"><?php esc_html_e( 'Non-billable', 'business-equip-crm' ); ?></span>
 	</div>
 	<div class="be-crm__card">
+		<span class="be-crm__card-count"><?php echo esc_html( Time_Reports::money( $be_crm_totals['amount'] ) ); ?></span>
+		<span class="be-crm__card-label"><?php esc_html_e( 'Billable value', 'business-equip-crm' ); ?></span>
+	</div>
+	<div class="be-crm__card">
 		<span class="be-crm__card-count"><?php echo esc_html( number_format_i18n( $be_crm_totals['clients'] ) ); ?></span>
 		<span class="be-crm__card-label"><?php echo esc_html( _n( 'Client', 'Clients', $be_crm_totals['clients'], 'business-equip-crm' ) ); ?></span>
 	</div>
 </div>
+
+<?php if ( $be_crm_totals['unpriced'] > 0 ) : ?>
+	<p class="be-crm__notice be-crm__notice--warning be-crm__no-print">
+		<?php
+		/* translators: %s: hours and minutes. */
+		echo esc_html( sprintf( __( '%s of billable time has no hourly rate, so it is not included in the billable value. Add an hourly rate to the client or project.', 'business-equip-crm' ), Fields::format_duration( $be_crm_totals['unpriced'] ) ) );
+		?>
+	</p>
+<?php endif; ?>
 
 <?php if ( empty( $data['clients'] ) ) : ?>
 	<p class="be-crm__empty"><?php esc_html_e( 'No time recorded in this period.', 'business-equip-crm' ); ?></p>
@@ -200,7 +215,11 @@ $be_crm_entry_rows = static function ( array $entries, int $depth ) use ( $be_cr
 			<span class="be-crm__time-total">
 				<?php
 				/* translators: 1: hours and minutes, 2: decimal hours. */
-				echo esc_html( sprintf( __( '%1$s (%2$s hours)', 'business-equip-crm' ), Fields::format_duration( $be_crm_client['minutes'] ), Fields::decimal_hours( $be_crm_client['minutes'] ) ) );
+				$be_crm_summary = sprintf( __( '%1$s (%2$s hours)', 'business-equip-crm' ), Fields::format_duration( $be_crm_client['minutes'] ), Fields::decimal_hours( $be_crm_client['minutes'] ) );
+				if ( $be_crm_client['amount'] > 0 ) {
+					$be_crm_summary .= ' · ' . Time_Reports::money( (float) $be_crm_client['amount'] );
+				}
+				echo esc_html( $be_crm_summary );
 				?>
 			</span>
 		</header>
@@ -213,6 +232,7 @@ $be_crm_entry_rows = static function ( array $entries, int $depth ) use ( $be_cr
 						<th scope="col" class="be-crm__num"><?php esc_html_e( 'Time', 'business-equip-crm' ); ?></th>
 						<th scope="col" class="be-crm__num"><?php esc_html_e( 'Hours', 'business-equip-crm' ); ?></th>
 						<th scope="col" class="be-crm__num"><?php esc_html_e( 'Billable', 'business-equip-crm' ); ?></th>
+						<th scope="col" class="be-crm__num"><?php esc_html_e( 'Amount', 'business-equip-crm' ); ?></th>
 					</tr>
 				</thead>
 				<tbody>
@@ -234,7 +254,7 @@ $be_crm_entry_rows = static function ( array $entries, int $depth ) use ( $be_cr
 									<?php echo esc_html( $be_crm_group['label'] ); ?>
 								<?php endif; ?>
 							</th>
-							<?php $be_crm_cells( (int) $be_crm_group['minutes'], (int) $be_crm_group['billable'] ); ?>
+							<?php $be_crm_cells( (int) $be_crm_group['minutes'], (int) $be_crm_group['billable'], (float) $be_crm_group['amount'] ); ?>
 						</tr>
 						<?php $be_crm_entry_rows( $be_crm_group['entries'], 1 ); ?>
 
@@ -247,7 +267,7 @@ $be_crm_entry_rows = static function ( array $entries, int $depth ) use ( $be_cr
 										<?php echo esc_html( $be_crm_line['label'] ); ?>
 									<?php endif; ?>
 								</td>
-								<?php $be_crm_cells( (int) $be_crm_line['minutes'], (int) $be_crm_line['billable'] ); ?>
+								<?php $be_crm_cells( (int) $be_crm_line['minutes'], (int) $be_crm_line['billable'], (float) $be_crm_line['amount'] ); ?>
 							</tr>
 							<?php $be_crm_entry_rows( $be_crm_line['entries'], 2 ); ?>
 						<?php endforeach; ?>
@@ -261,7 +281,7 @@ $be_crm_entry_rows = static function ( array $entries, int $depth ) use ( $be_cr
 							echo esc_html( sprintf( __( 'Total for %s', 'business-equip-crm' ), $be_crm_client['label'] ) );
 							?>
 						</th>
-						<?php $be_crm_cells( (int) $be_crm_client['minutes'], (int) $be_crm_client['billable'] ); ?>
+						<?php $be_crm_cells( (int) $be_crm_client['minutes'], (int) $be_crm_client['billable'], (float) $be_crm_client['amount'] ); ?>
 					</tr>
 				</tfoot>
 			</table>

@@ -131,6 +131,37 @@
 		} );
 	}
 
+	/**
+	 * Fill an input from the record chosen in another field (data-default-from),
+	 * e.g. a project's hourly rate from the client's rate. A value the user typed is kept.
+	 *
+	 * @param {HTMLElement} root CRM root element.
+	 */
+	function initDefaultFrom( root ) {
+		var inputs = root.querySelectorAll( '[data-default-from]' );
+
+		Array.prototype.forEach.call( inputs, function ( input ) {
+			var source = document.getElementById( input.getAttribute( 'data-default-from' ) );
+			var defaults = JSON.parse( input.getAttribute( 'data-defaults' ) || '{}' );
+			var filled = '';
+
+			if ( ! source ) {
+				return;
+			}
+
+			function update() {
+				if ( input.value !== '' && input.value !== filled ) {
+					return;
+				}
+				filled = defaults[ source.value ] || '';
+				input.value = filled;
+			}
+
+			source.addEventListener( 'change', update );
+			update();
+		} );
+	}
+
 	function init() {
 		var root = document.getElementById( 'be-crm' );
 		if ( ! root ) {
@@ -143,6 +174,7 @@
 		initAutoSubmit( root );
 		initFilterBy( root );
 		initPrint( root );
+		initDefaultFrom( root );
 	}
 
 	if ( document.readyState === 'loading' ) {
