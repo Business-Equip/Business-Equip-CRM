@@ -97,6 +97,7 @@ start_date date DEFAULT NULL,
 due_date date DEFAULT NULL,
 value decimal(10,2) DEFAULT NULL,
 hourly_rate decimal(10,2) DEFAULT NULL,
+github_repos text NULL,
 {$audit}
 PRIMARY KEY  (id),
 KEY organisation_id (organisation_id),

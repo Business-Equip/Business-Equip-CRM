@@ -47,6 +47,8 @@ final class Fields {
 				return '' === $raw ? '' : esc_url_raw( self::with_scheme( $raw ) );
 			case 'textarea':
 				return sanitize_textarea_field( $raw );
+			case 'repos':
+				return self::sanitize_repos( $raw );
 			case 'checkbox':
 				return '' !== $raw && '0' !== $raw ? 1 : 0;
 			case 'date':
@@ -101,6 +103,20 @@ final class Fields {
 				$errors[ $column ] = __( 'Please enter a valid email address.', 'business-equip-crm' );
 			}
 
+			if ( 'repos' === $field['type'] ) {
+				$invalid = array_filter(
+					self::lines( (string) $value ),
+					static fn( string $line ): bool => '' === self::github_repo( $line )
+				);
+				if ( $invalid ) {
+					$errors[ $column ] = sprintf(
+						/* translators: %s: values that are not GitHub repositories. */
+						__( 'These are not GitHub repositories: %s. Use owner/repo or a github.com link, one per line.', 'business-equip-crm' ),
+						implode( ', ', $invalid )
+					);
+				}
+			}
+
 			if ( 'relation' === $field['type'] && '' === Entities::get( $field['entity'] )->repository()->label( (int) $value ) ) {
 				/* translators: %s: field label. */
 				$errors[ $column ] = sprintf( __( 'Please choose a valid %s.', 'business-equip-crm' ), strtolower( $field['label'] ) );
@@ -140,6 +156,12 @@ final class Fields {
 				return '<a href="' . esc_url( 'tel:' . preg_replace( '/[^0-9+]/', '', (string) $value ) ) . '">' . esc_html( $value ) . '</a>';
 			case 'textarea':
 				return wpautop( esc_html( $value ) );
+			case 'repos':
+				$items = '';
+				foreach ( self::lines( (string) $value ) as $repo ) {
+					$items .= '<li><a href="' . esc_url( 'https://github.com/' . $repo ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $repo ) . '</a></li>';
+				}
+				return '<ul class="be-crm__repo-list">' . $items . '</ul>';
 			case 'relation':
 				$entity = Entities::get( $field['entity'] );
 				$label  = $entity->repository()->label( (int) $value );
@@ -174,6 +196,8 @@ final class Fields {
 				return self::months()[ (int) $value ] ?? '';
 			case 'duration':
 				return self::format_duration( (int) $value );
+			case 'repos':
+				return implode( ', ', self::lines( (string) $value ) );
 			case 'select':
 				return (string) ( $field['options'][ $value ] ?? $value );
 			case 'lookup':
@@ -252,6 +276,10 @@ final class Fields {
 		switch ( $field['type'] ) {
 			case 'textarea':
 				echo '<textarea ' . $attrs . ' rows="5">' . esc_textarea( $value ) . '</textarea>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $attrs is escaped above.
+				return;
+
+			case 'repos':
+				echo '<textarea ' . $attrs . ' rows="3" placeholder="' . esc_attr( "businessequip/business-equip-crm\nhttps://github.com/owner/repo" ) . '">' . esc_textarea( $value ) . '</textarea>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $attrs is escaped above.
 				return;
 
 			case 'select':
@@ -381,6 +409,58 @@ final class Fields {
 		}
 
 		return $choices;
+	}
+
+	/**
+	 * Non-empty, trimmed lines of a multi-line value.
+	 *
+	 * @param string $value Value.
+	 * @return array<int, string>
+	 */
+	public static function lines( string $value ): array {
+		$lines = preg_split( '/[\r\n,]+/', $value );
+
+		return array_values( array_filter( array_map( 'trim', is_array( $lines ) ? $lines : array() ), 'strlen' ) );
+	}
+
+	/**
+	 * Normalise a GitHub repository reference to "owner/repo".
+	 *
+	 * Accepts owner/repo, github.com links (with or without https://, a .git
+	 * ending or a path such as /tree/main) and git@github.com:owner/repo.git.
+	 *
+	 * @param string $value Repository reference.
+	 * @return string owner/repo, or '' if the value is not a GitHub repository.
+	 */
+	public static function github_repo( string $value ): string {
+		$pattern = '#^(?:(?:https?://)?(?:www\.)?github\.com/|git@github\.com:)?([a-z0-9](?:[a-z0-9-]{0,38}))/([a-z0-9._-]+?)(?:\.git)?(?:[/?\#].*)?$#i';
+
+		if ( ! preg_match( $pattern, trim( $value ), $matches ) || '.' === $matches[2] || '..' === $matches[2] ) {
+			return '';
+		}
+
+		return $matches[1] . '/' . $matches[2];
+	}
+
+	/**
+	 * Sanitise a list of GitHub repositories: one owner/repo per line, no duplicates.
+	 *
+	 * Entries that are not repositories are kept (as plain text) so validation can report them.
+	 *
+	 * @param string $raw Raw value.
+	 * @return string
+	 */
+	private static function sanitize_repos( string $raw ): string {
+		$repos = array();
+		foreach ( self::lines( $raw ) as $line ) {
+			$repo  = self::github_repo( $line );
+			$entry = '' !== $repo ? $repo : sanitize_text_field( $line );
+			if ( '' !== $entry ) {
+				$repos[ strtolower( $entry ) ] ??= $entry;
+			}
+		}
+
+		return implode( "\n", $repos );
 	}
 
 	/**

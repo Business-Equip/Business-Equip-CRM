@@ -38,7 +38,7 @@ The CRM page is automatically excluded from page caching and marked `noindex`.
 | Dashboard | Record counts, open actions (overdue highlighted, "Mark done" button), annual renewals due this month and next |
 | Organisations | Name, type, status, address, phone, email, website, hourly rate. Shows its contacts, projects, products, actions, time entries and notes. "Record time" and "Time report" buttons |
 | Contacts | Name, organisation, job title, email, phone, mobile, primary contact |
-| Projects | Name, organisation, contact, status, start/due dates, value, hourly rate (starts as the client's rate), description. Shows its products, actions and time entries, the total time recorded and a "Record time" button |
+| Projects | Name, organisation, contact, status, start/due dates, value, hourly rate (starts as the client's rate), GitHub repositories (one per line, shown as links), description. Shows its products, actions and time entries, the total time recorded and a "Record time" button |
 | Products | Name, URL, organisation, project, product type, platform, environment (PRD/STG/DEV), environment name, PHP version, WP version, live since, renewal price, billing cycle, renewal month (annual only), status. Shows its actions |
 | Actions | Title, organisation, optional project and/or product, assigned user, due date, priority, status, details. "Mark done" / "Reopen". Shows its time entries, the total time recorded and a "Record time" button |
 | Time | Time entries: date, time spent, organisation (the client), optional project and/or action, work done, who it is recorded for, billable, invoiced. Time can be typed as `1:30`, `1.5`, `1h 30m` or `45m` |

@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.15.0] - 2026-12-21
+
+### Added
+- **GitHub repositories on projects.** A new "GitHub repositories" box on the project form takes one repository per line, as `owner/repo` or any github.com link (https, `.git` or `git@github.com:` forms). They are saved as `owner/repo` and shown as links on the project. Project search also matches repository names, and the AI tools can read and set the list.
+
+### Changed
+- Database version 9 adds `github_repos` to projects.
+
 ## [2.14.0] - 2026-12-21
 
 ### Changed

@@ -503,6 +503,11 @@ final class Abilities {
 				$description .= ' ' . __( '(hours and minutes as "1:30", decimal hours as "1.5", or "1h 30m" / "45m"; returned as whole minutes)', 'business-equip-crm' );
 				break;
 
+			case 'repos':
+				$schema       = array( 'type' => $nullable ? array( 'string', 'null' ) : 'string' );
+				$description .= ' ' . __( '(GitHub repositories, one per line, as owner/repo or a github.com link; returned as owner/repo lines; sending a value replaces the whole list)', 'business-equip-crm' );
+				break;
+
 			case 'date':
 				$schema       = array(
 					'type'    => $nullable ? array( 'string', 'null' ) : 'string',

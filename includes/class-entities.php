@@ -315,6 +315,11 @@ final class Entities {
 						'column' => 'hourly_rate',
 					),
 				),
+				'github_repos'    => array(
+					'label' => __( 'GitHub repositories', 'business-equip-crm' ),
+					'type'  => 'repos',
+					'hint'  => __( 'One per line, as owner/repo or a github.com link.', 'business-equip-crm' ),
+				),
 				'description'     => array(
 					'label' => __( 'Description', 'business-equip-crm' ),
 					'type'  => 'textarea',
@@ -322,7 +327,7 @@ final class Entities {
 			),
 			title_fields: array( 'name' ),
 			list_columns: array( 'name', 'organisation_id', 'contact_id', 'status', 'due_date', 'value' ),
-			search_columns: array( 'name', 'description' ),
+			search_columns: array( 'name', 'description', 'github_repos' ),
 			filters: array( 'status', 'organisation_id' ),
 			children: array(
 				array(
