@@ -91,6 +91,7 @@ KEY last_name (last_name)",
 contact_id bigint(20) unsigned NOT NULL,
 organisation_id bigint(20) unsigned NOT NULL,
 role varchar(100) NOT NULL DEFAULT '',
+email varchar(191) NOT NULL DEFAULT '',
 start_date date DEFAULT NULL,
 end_date date DEFAULT NULL,
 {$audit}

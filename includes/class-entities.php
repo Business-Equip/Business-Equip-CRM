@@ -172,7 +172,7 @@ final class Entities {
 					'blocks_delete'   => false,
 					'delete_with'     => true,
 					'panel'           => false,
-					'summary_columns' => array( 'contact_id', 'role', 'start_date', 'end_date' ),
+					'summary_columns' => array( 'contact_id', 'role', 'email', 'start_date', 'end_date' ),
 				),
 				array(
 					'entity'        => 'projects',
@@ -248,8 +248,13 @@ final class Entities {
 					'hint'  => __( 'The role at the main organisation.', 'business-equip-crm' ),
 				),
 				'email'           => array(
-					'label' => __( 'Email', 'business-equip-crm' ),
-					'type'  => 'email',
+					'label'          => __( 'Email', 'business-equip-crm' ),
+					'type'           => 'email',
+					'hint'           => __( 'The main address. An extra address for another organisation goes on the link to that organisation.', 'business-equip-crm' ),
+					'also_linked_by' => array(
+						'entity' => 'contact_roles',
+						'key'    => 'contact_id',
+					),
 				),
 				'phone'           => array(
 					'label' => __( 'Phone', 'business-equip-crm' ),
@@ -275,7 +280,7 @@ final class Entities {
 					'blocks_delete'   => false,
 					'delete_with'     => true,
 					'panel'           => false,
-					'summary_columns' => array( 'organisation_id', 'role', 'start_date', 'end_date' ),
+					'summary_columns' => array( 'organisation_id', 'role', 'email', 'start_date', 'end_date' ),
 				),
 				array(
 					'entity'        => 'projects',
@@ -308,6 +313,11 @@ final class Entities {
 					'label' => __( 'Role', 'business-equip-crm' ),
 					'type'  => 'text',
 				),
+				'email'           => array(
+					'label' => __( 'Email', 'business-equip-crm' ),
+					'type'  => 'email',
+					'hint'  => __( 'Only if they use a different address at this organisation. Leave empty to use the contact\'s main email.', 'business-equip-crm' ),
+				),
 				'start_date'      => array(
 					'label' => __( 'Start date', 'business-equip-crm' ),
 					'type'  => 'date',
@@ -319,8 +329,8 @@ final class Entities {
 				),
 			),
 			title_fields: array( 'role' ),
-			list_columns: array( 'role', 'contact_id', 'organisation_id', 'start_date', 'end_date' ),
-			search_columns: array( 'role' ),
+			list_columns: array( 'role', 'contact_id', 'organisation_id', 'email', 'start_date', 'end_date' ),
+			search_columns: array( 'role', 'email' ),
 			filters: array( 'contact_id', 'organisation_id' ),
 			title: static function ( array $row ): string {
 				$contact      = self::get( 'contacts' )->repository()->label( (int) ( $row['contact_id'] ?? 0 ) );

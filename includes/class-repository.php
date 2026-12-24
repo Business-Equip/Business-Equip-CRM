@@ -86,9 +86,10 @@ final class Repository {
 			$like = '%' . $wpdb->esc_like( $search ) . '%';
 			$or   = array();
 			foreach ( $this->entity->search_columns as $column ) {
-				$or[]     = '%i LIKE %s';
-				$values[] = $column;
-				$values[] = $like;
+				[ $clause, $clause_values ] = $this->where_clause( $column, $like, 'LIKE' );
+
+				$or[]   = $clause;
+				$values = array_merge( $values, $clause_values );
 			}
 			$clauses[] = '( ' . implode( ' OR ', $or ) . ' )';
 		}
@@ -122,18 +123,20 @@ final class Repository {
 	/**
 	 * SQL that matches a column's value, including links held in a link table (also_linked_by).
 	 *
-	 * @param string $column Column name.
-	 * @param string $value  Value.
+	 * @param string $column   Column name.
+	 * @param string $value    Value.
+	 * @param string $operator '=' or 'LIKE'.
 	 * @return array{0: string, 1: array<int, string>} Clause with placeholders, and their values.
 	 */
-	private function where_clause( string $column, string $value ): array {
-		$link = $this->entity->field( $column )['also_linked_by'] ?? null;
+	private function where_clause( string $column, string $value, string $operator = '=' ): array {
+		$operator = 'LIKE' === $operator ? 'LIKE' : '=';
+		$link     = $this->entity->field( $column )['also_linked_by'] ?? null;
 		if ( null === $link ) {
-			return array( '%i = %s', array( $column, $value ) );
+			return array( "%i {$operator} %s", array( $column, $value ) );
 		}
 
 		return array(
-			'( %i = %s OR id IN ( SELECT %i FROM %i WHERE %i = %s ) )',
+			"( %i {$operator} %s OR id IN ( SELECT %i FROM %i WHERE %i {$operator} %s ) )",
 			array( $column, $value, $link['key'], Entities::get( $link['entity'] )->table(), $column, $value ),
 		);
 	}

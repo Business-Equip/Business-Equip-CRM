@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.20.0] - 2026-12-24
+
+### Added
+- **An email for each organisation link.** A contact keeps its main email, and the link to an organisation can hold a different address used there. Contact and organisation pages show that address, or the main one when the link has none.
+- Contact search (on the list and through the AI tools) also finds the addresses held on links.
+
+### Changed
+- Database version 13 adds `email` to `contact_roles`.
+
 ## [2.19.0] - 2026-12-24
 
 ### Added

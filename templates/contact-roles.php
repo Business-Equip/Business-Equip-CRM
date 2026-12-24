@@ -76,8 +76,8 @@ $be_crm_new_role   = static fn( array $prefill ): string => Router::link_from_he
 					<tr>
 						<th scope="col"><?php echo esc_html( $be_crm_other_name->singular ); ?></th>
 						<th scope="col"><?php esc_html_e( 'Role', 'business-equip-crm' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Email', 'business-equip-crm' ); ?></th>
 						<?php if ( ! $be_crm_is_contact ) : ?>
-							<th scope="col"><?php esc_html_e( 'Email', 'business-equip-crm' ); ?></th>
 							<th scope="col"><?php esc_html_e( 'Phone', 'business-equip-crm' ); ?></th>
 						<?php endif; ?>
 						<th scope="col"><?php esc_html_e( 'Start date', 'business-equip-crm' ); ?></th>
@@ -111,11 +111,15 @@ $be_crm_new_role   = static fn( array $prefill ): string => Router::link_from_he
 								<?php endif; ?>
 							</td>
 							<?php
-							$be_crm_cells = array( 'role' => array( $be_crm_entity->field( 'role' ), $be_crm_role['role'] ) );
+							// The address used at this organisation, else the contact's main one.
+							$be_crm_email = empty( $be_crm_role['email'] ) ? ( $be_crm_contact['email'] ?? null ) : $be_crm_role['email'];
+							$be_crm_cells = array(
+								'role'  => array( $be_crm_entity->field( 'role' ), $be_crm_role['role'] ),
+								'email' => array( $be_crm_entity->field( 'email' ), $be_crm_email ),
+							);
 							if ( ! $be_crm_is_contact ) {
 								$be_crm_contacts       = Entities::get( 'contacts' );
 								$be_crm_phone          = empty( $be_crm_contact['phone'] ) ? 'mobile' : 'phone';
-								$be_crm_cells['email'] = array( $be_crm_contacts->field( 'email' ), $be_crm_contact['email'] ?? null );
 								$be_crm_cells['phone'] = array( $be_crm_contacts->field( $be_crm_phone ), $be_crm_contact[ $be_crm_phone ] ?? null );
 							}
 							$be_crm_cells['start_date'] = array( $be_crm_entity->field( 'start_date' ), $be_crm_role['start_date'] );
