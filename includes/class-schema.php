@@ -54,6 +54,7 @@ created_by bigint(20) unsigned NOT NULL DEFAULT 0,';
 		$audit = self::audit_columns();
 
 		return array(
+			// website is no longer used: since database version 15 it is held in links.
 			'organisations' => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 name varchar(191) NOT NULL,
 type varchar(20) NOT NULL DEFAULT 'client',
@@ -118,6 +119,7 @@ KEY organisation_id (organisation_id),
 KEY contact_id (contact_id),
 KEY status (status)",
 
+			// url is no longer used: since database version 15 it is held in links.
 			'products'      => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 organisation_id bigint(20) unsigned NOT NULL,
 project_id bigint(20) unsigned DEFAULT NULL,
@@ -149,7 +151,6 @@ project_id bigint(20) unsigned DEFAULT NULL,
 product_id bigint(20) unsigned DEFAULT NULL,
 title varchar(191) NOT NULL,
 description text NULL,
-links longtext NULL,
 assigned_to bigint(20) unsigned DEFAULT NULL,
 due_date date DEFAULT NULL,
 priority varchar(10) NOT NULL DEFAULT 'normal',
@@ -193,6 +194,17 @@ note longtext NOT NULL,
 PRIMARY KEY  (id),
 KEY object (object_type,object_id)",
 
+			'links'         => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+object_type varchar(20) NOT NULL,
+object_id bigint(20) unsigned NOT NULL,
+type_id bigint(20) unsigned NOT NULL DEFAULT 0,
+name varchar(191) NOT NULL DEFAULT '',
+url text NOT NULL,
+{$audit}
+PRIMARY KEY  (id),
+KEY object (object_type,object_id),
+KEY type_id (type_id)",
+
 			'files'         => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 object_type varchar(20) NOT NULL,
 object_id bigint(20) unsigned NOT NULL,
@@ -210,6 +222,7 @@ list_key varchar(40) NOT NULL,
 label varchar(100) NOT NULL,
 sort_order int(11) NOT NULL DEFAULT 0,
 is_active tinyint(1) unsigned NOT NULL DEFAULT 1,
+entities varchar(191) NOT NULL DEFAULT '',
 {$audit}
 PRIMARY KEY  (id),
 KEY list_key (list_key,sort_order)",

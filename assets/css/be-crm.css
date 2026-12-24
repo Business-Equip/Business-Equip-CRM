@@ -596,11 +596,24 @@ body.be-crm-app {
 }
 
 .be-crm__link-row {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
-	align-items: end;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
 	gap: 0.75rem;
 	margin-bottom: 0.75rem;
+}
+
+.be-crm__link-row > div {
+	flex: 1 1 0;
+	min-width: 0;
+}
+
+.be-crm__link-row > .be-crm__link-url {
+	flex-grow: 2;
+}
+
+.be-crm__link-row > [hidden] {
+	display: none;
 }
 
 .be-crm__link-row label {
@@ -615,13 +628,14 @@ body.be-crm-app {
 
 @media (max-width: 700px) {
 	.be-crm__link-row {
-		grid-template-columns: minmax(0, 1fr);
+		flex-direction: column;
+		align-items: stretch;
 		padding-bottom: 0.75rem;
 		border-bottom: 1px solid var(--be-crm-border);
 	}
 
 	.be-crm__link-row .be-crm__button {
-		justify-self: start;
+		align-self: flex-start;
 	}
 }
 

@@ -106,7 +106,7 @@ final class Settings {
 			$max = max( $max, (int) $row['sort_order'] );
 		}
 
-		Lookups::add( $list_key, $label, $max + 1 );
+		Lookups::add( $list_key, $label, $max + 1, self::posted_entities( $list_key ) );
 		/* translators: %s: entry name. */
 		Notices::add( 'success', sprintf( __( '"%s" added.', 'business-equip-crm' ), $label ) );
 
@@ -136,7 +136,7 @@ final class Settings {
 			return Router::url( 'settings' );
 		}
 
-		Lookups::update( $id, $label, $order, $active );
+		Lookups::update( $id, $label, $order, $active, self::posted_entities( (string) $row['list_key'] ) );
 		/* translators: %s: entry name. */
 		Notices::add( 'success', sprintf( __( '"%s" saved.', 'business-equip-crm' ), $label ) );
 
@@ -144,7 +144,7 @@ final class Settings {
 	}
 
 	/**
-	 * Delete a lookup entry if no product uses it (nonce and capability already checked).
+	 * Delete a lookup entry if nothing uses it (nonce and capability already checked).
 	 *
 	 * @return string Redirect URL.
 	 */
@@ -157,6 +157,24 @@ final class Settings {
 		}
 
 		$used = self::usage( (string) $row['list_key'], $id );
+		if ( $used > 0 && Links::LIST_KEY === $row['list_key'] ) {
+			Notices::add(
+				'error',
+				sprintf(
+					/* translators: 1: link type, 2: number of links. */
+					_n(
+						'"%1$s" is used by %2$d link, so it cannot be deleted. Untick "Active" to hide it instead.',
+						'"%1$s" is used by %2$d links, so it cannot be deleted. Untick "Active" to hide it instead.',
+						$used,
+						'business-equip-crm'
+					),
+					$row['label'],
+					$used
+				)
+			);
+			return Router::url( 'settings' );
+		}
+
 		if ( $used > 0 ) {
 			Notices::add(
 				'error',
@@ -183,18 +201,39 @@ final class Settings {
 	}
 
 	/**
-	 * Number of products using a lookup entry.
+	 * Number of products (or links, for a link type) using a lookup entry.
 	 *
 	 * @param string $list_key List key.
 	 * @param int    $id       Lookup ID.
 	 * @return int
 	 */
 	private static function usage( string $list_key, int $id ): int {
+		if ( Links::LIST_KEY === $list_key ) {
+			return Links::count_type( $id );
+		}
+
 		if ( ! isset( self::USAGE[ $list_key ] ) ) {
 			return 0;
 		}
 
 		return Entities::get( 'products' )->repository()->count_by( self::USAGE[ $list_key ], $id );
+	}
+
+	/**
+	 * Record types ticked for a link type.
+	 *
+	 * @param string $list_key List key.
+	 * @return string Comma-separated entity keys; always empty for the other lists.
+	 */
+	private static function posted_entities( string $list_key ): string {
+		if ( Links::LIST_KEY !== $list_key ) {
+			return '';
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified by Controller::handle().
+		$posted = isset( $_POST['be_crm_entities'] ) ? array_map( 'sanitize_key', (array) wp_unslash( $_POST['be_crm_entities'] ) ) : array();
+
+		return implode( ',', array_intersect( array_keys( Links::entities() ), $posted ) );
 	}
 
 	/**
@@ -206,6 +245,11 @@ final class Settings {
 	 * @return bool
 	 */
 	private function label_exists( string $list_key, string $label, int $except = 0 ): bool {
+		// "Other" is built in for links.
+		if ( Links::LIST_KEY === $list_key && 0 === strcasecmp( 'Other', $label ) ) {
+			return true;
+		}
+
 		foreach ( Lookups::all( $list_key ) as $row ) {
 			if ( (int) $row['id'] !== $except && 0 === strcasecmp( (string) $row['label'], $label ) ) {
 				return true;

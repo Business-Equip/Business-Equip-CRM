@@ -8,6 +8,7 @@
  */
 
 use BusinessEquip\CRM\Controller;
+use BusinessEquip\CRM\Links;
 use BusinessEquip\CRM\Router;
 
 defined( 'ABSPATH' ) || exit;
@@ -16,20 +17,30 @@ defined( 'ABSPATH' ) || exit;
 	<h2 class="be-crm__title"><?php esc_html_e( 'Settings', 'business-equip-crm' ); ?></h2>
 </header>
 
-<p class="be-crm__muted"><?php esc_html_e( 'Manage the choices offered on product forms. Untick "Active" to hide an entry from new products without changing existing ones.', 'business-equip-crm' ); ?></p>
+<p class="be-crm__muted"><?php esc_html_e( 'Manage the choices offered on forms. Untick "Active" to hide an entry from new records without changing existing ones.', 'business-equip-crm' ); ?></p>
 
 <?php foreach ( $data['lists'] as $be_crm_list_key => $be_crm_list ) : ?>
 	<section class="be-crm__section">
+		<?php
+		$be_crm_is_links = Links::LIST_KEY === $be_crm_list_key;
+		$be_crm_entities = $be_crm_is_links ? Links::entities() : array();
+		?>
 		<h3><?php echo esc_html( $be_crm_list['label'] ); ?></h3>
+		<?php if ( $be_crm_is_links ) : ?>
+			<p class="be-crm__muted"><?php esc_html_e( 'Tick the records each link type can be used on. "Other", with a free-text name, is always offered.', 'business-equip-crm' ); ?></p>
+		<?php endif; ?>
 
 		<div class="be-crm__table-wrap">
 			<table class="be-crm__table be-crm__lookup-table">
 				<thead>
 					<tr>
 						<th scope="col"><?php esc_html_e( 'Name', 'business-equip-crm' ); ?></th>
+						<?php foreach ( $be_crm_entities as $be_crm_entity_label ) : ?>
+							<th scope="col"><?php echo esc_html( $be_crm_entity_label ); ?></th>
+						<?php endforeach; ?>
 						<th scope="col"><?php esc_html_e( 'Order', 'business-equip-crm' ); ?></th>
 						<th scope="col"><?php esc_html_e( 'Active', 'business-equip-crm' ); ?></th>
-						<th scope="col"><?php esc_html_e( 'Products', 'business-equip-crm' ); ?></th>
+						<th scope="col"><?php echo $be_crm_is_links ? esc_html__( 'Links', 'business-equip-crm' ) : esc_html__( 'Products', 'business-equip-crm' ); ?></th>
 						<th scope="col"><span class="screen-reader-text"><?php esc_html_e( 'Actions', 'business-equip-crm' ); ?></span></th>
 					</tr>
 				</thead>
@@ -41,6 +52,11 @@ defined( 'ABSPATH' ) || exit;
 								<label class="screen-reader-text" for="<?php echo esc_attr( $be_crm_form_id ); ?>-label"><?php esc_html_e( 'Name', 'business-equip-crm' ); ?></label>
 								<input type="text" id="<?php echo esc_attr( $be_crm_form_id ); ?>-label" name="be_crm_label" form="<?php echo esc_attr( $be_crm_form_id ); ?>" value="<?php echo esc_attr( $be_crm_row['label'] ); ?>" required>
 							</td>
+							<?php foreach ( $be_crm_entities as $be_crm_entity_key => $be_crm_entity_label ) : ?>
+								<td>
+									<input type="checkbox" name="be_crm_entities[]" value="<?php echo esc_attr( $be_crm_entity_key ); ?>" form="<?php echo esc_attr( $be_crm_form_id ); ?>" aria-label="<?php echo esc_attr( $be_crm_row['label'] . ': ' . $be_crm_entity_label ); ?>" <?php checked( in_array( $be_crm_entity_key, Links::type_entities( $be_crm_row ), true ) ); ?>>
+								</td>
+							<?php endforeach; ?>
 							<td>
 								<label class="screen-reader-text" for="<?php echo esc_attr( $be_crm_form_id ); ?>-order"><?php esc_html_e( 'Order', 'business-equip-crm' ); ?></label>
 								<input type="number" id="<?php echo esc_attr( $be_crm_form_id ); ?>-order" name="be_crm_sort_order" form="<?php echo esc_attr( $be_crm_form_id ); ?>" value="<?php echo esc_attr( (string) $be_crm_row['sort_order'] ); ?>" class="be-crm__small-input">
@@ -50,7 +66,9 @@ defined( 'ABSPATH' ) || exit;
 								<input type="checkbox" id="<?php echo esc_attr( $be_crm_form_id ); ?>-active" name="be_crm_is_active" value="1" form="<?php echo esc_attr( $be_crm_form_id ); ?>" <?php checked( 1, (int) $be_crm_row['is_active'] ); ?>>
 							</td>
 							<td>
-								<?php if ( $be_crm_row['usage'] > 0 ) : ?>
+								<?php if ( $be_crm_is_links ) : ?>
+									<?php echo esc_html( number_format_i18n( $be_crm_row['usage'] ) ); ?>
+								<?php elseif ( $be_crm_row['usage'] > 0 ) : ?>
 									<a href="<?php echo esc_url( Router::url( 'products', 0, array( Router::FILTER_ARG => array( 'product_type' === $be_crm_list_key ? 'product_type_id' : 'platform_id' => (int) $be_crm_row['id'] ) ) ) ); ?>"><?php echo esc_html( number_format_i18n( $be_crm_row['usage'] ) ); ?></a>
 								<?php else : ?>
 									0
@@ -82,6 +100,9 @@ defined( 'ABSPATH' ) || exit;
 			<input type="hidden" name="be_crm_list" value="<?php echo esc_attr( $be_crm_list_key ); ?>">
 			<label class="screen-reader-text" for="be-crm-add-<?php echo esc_attr( $be_crm_list_key ); ?>"><?php esc_html_e( 'New entry', 'business-equip-crm' ); ?></label>
 			<input type="text" id="be-crm-add-<?php echo esc_attr( $be_crm_list_key ); ?>" name="be_crm_label" required placeholder="<?php esc_attr_e( 'New entry…', 'business-equip-crm' ); ?>">
+			<?php foreach ( $be_crm_entities as $be_crm_entity_key => $be_crm_entity_label ) : ?>
+				<label><input type="checkbox" name="be_crm_entities[]" value="<?php echo esc_attr( $be_crm_entity_key ); ?>" checked> <?php echo esc_html( $be_crm_entity_label ); ?></label>
+			<?php endforeach; ?>
 			<button type="submit" class="be-crm__button"><?php esc_html_e( 'Add', 'business-equip-crm' ); ?></button>
 		</form>
 	</section>

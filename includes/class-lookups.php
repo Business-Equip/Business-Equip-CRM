@@ -1,6 +1,6 @@
 <?php
 /**
- * Editable lookup lists (product types, platforms).
+ * Editable lookup lists (product types, platforms, link types).
  *
  * @package BusinessEquip\CRM
  */
@@ -32,6 +32,7 @@ final class Lookups {
 		return array(
 			'product_type' => __( 'Product types', 'business-equip-crm' ),
 			'platform'     => __( 'Platforms', 'business-equip-crm' ),
+			'link_type'    => __( 'Link types', 'business-equip-crm' ),
 		);
 	}
 
@@ -87,9 +88,10 @@ final class Lookups {
 	 * @param string $list_key   List key.
 	 * @param string $label      Label.
 	 * @param int    $sort_order Sort order.
+	 * @param string $entities   Comma-separated entity keys (link types only).
 	 * @return bool
 	 */
-	public static function add( string $list_key, string $label, int $sort_order ): bool {
+	public static function add( string $list_key, string $label, int $sort_order, string $entities = '' ): bool {
 		global $wpdb;
 
 		$now        = current_time( 'mysql', true );
@@ -102,11 +104,12 @@ final class Lookups {
 				'label'      => $label,
 				'sort_order' => $sort_order,
 				'is_active'  => 1,
+				'entities'   => $entities,
 				'created_at' => $now,
 				'updated_at' => $now,
 				'created_by' => get_current_user_id(),
 			),
-			array( '%s', '%s', '%d', '%d', '%s', '%s', '%d' )
+			array( '%s', '%s', '%d', '%d', '%s', '%s', '%s', '%d' )
 		);
 	}
 
@@ -117,9 +120,10 @@ final class Lookups {
 	 * @param string $label      Label.
 	 * @param int    $sort_order Sort order.
 	 * @param bool   $is_active  Active flag.
+	 * @param string $entities   Comma-separated entity keys (link types only).
 	 * @return bool
 	 */
-	public static function update( int $id, string $label, int $sort_order, bool $is_active ): bool {
+	public static function update( int $id, string $label, int $sort_order, bool $is_active, string $entities = '' ): bool {
 		global $wpdb;
 
 		self::$rows = null;
@@ -130,10 +134,11 @@ final class Lookups {
 				'label'      => $label,
 				'sort_order' => $sort_order,
 				'is_active'  => $is_active ? 1 : 0,
+				'entities'   => $entities,
 				'updated_at' => current_time( 'mysql', true ),
 			),
 			array( 'id' => $id ),
-			array( '%s', '%d', '%d', '%s' ),
+			array( '%s', '%d', '%d', '%s', '%s' ),
 			array( '%d' )
 		);
 	}

@@ -345,7 +345,7 @@ final class Abilities {
 			$filters[ $column ] = self::field_schema( $entity, $column, false );
 		}
 
-		$sortable = array_merge( array( 'id' ), array_keys( $entity->fields ), array( 'created_at', 'updated_at' ) );
+		$sortable = array_merge( array( 'id' ), array_values( array_diff( array_keys( $entity->fields ), array( Links::column( $entity ) ) ) ), array( 'created_at', 'updated_at' ) );
 
 		return array(
 			'type'                 => 'object',
@@ -514,11 +514,24 @@ final class Abilities {
 					'items' => array(
 						'type'                 => 'object',
 						'properties'           => array(
-							'name' => array(
-								'type'        => 'string',
-								'description' => __( 'Optional name to show for the link.', 'business-equip-crm' ),
+							'type_id' => array(
+								'type'        => 'integer',
+								'description' => sprintf(
+									/* translators: %s: ability name. */
+									__( 'Link type ID from the link_type list of %s, or 0 for Other. Only types whose record_types include this one can be used.', 'business-equip-crm' ),
+									self::tool_name( 'describe-crm' )
+								),
+								'minimum'     => 0,
 							),
-							'url'  => array(
+							'type'    => array(
+								'type'        => 'string',
+								'description' => __( 'Link type label, e.g. "Website". Used only when type_id is left out.', 'business-equip-crm' ),
+							),
+							'name'    => array(
+								'type'        => 'string',
+								'description' => __( 'What the link is. Only kept for type Other.', 'business-equip-crm' ),
+							),
+							'url'     => array(
 								'type'        => 'string',
 								'description' => __( 'Web address (http or https).', 'business-equip-crm' ),
 								'minLength'   => 1,

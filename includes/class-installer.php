@@ -35,6 +35,24 @@ final class Installer {
 	private const DEFAULT_LOOKUPS = array(
 		'product_type' => array( 'Website', 'CRM', 'Database', 'Domain', 'Other' ),
 		'platform'     => array( 'WP Engine', '20i', 'Other' ),
+		'link_type'    => array( 'Website', 'LinkedIn', 'Facebook', 'Instagram', 'X (Twitter)', 'YouTube', 'Xero Account', 'Google Drive', 'Documentation', 'Staging site', 'Admin login' ),
+	);
+
+	/**
+	 * Record types each default link type is offered for.
+	 */
+	private const DEFAULT_LINK_ENTITIES = array(
+		'Website'       => 'organisations,contacts,projects,products,actions',
+		'LinkedIn'      => 'organisations,contacts',
+		'Facebook'      => 'organisations,contacts',
+		'Instagram'     => 'organisations,contacts',
+		'X (Twitter)'   => 'organisations,contacts',
+		'YouTube'       => 'organisations,contacts',
+		'Xero Account'  => 'organisations',
+		'Google Drive'  => 'organisations,projects,products,actions',
+		'Documentation' => 'projects,products,actions',
+		'Staging site'  => 'projects,products',
+		'Admin login'   => 'products',
 	);
 
 	/**
@@ -75,6 +93,11 @@ final class Installer {
 		$previous = (int) get_option( self::DB_VERSION_OPTION );
 		if ( $previous > 0 && $previous < 14 ) {
 			Contact_Roles::migrate_primary();
+		}
+
+		// Organisation websites, product URLs and action links moved to the links table in version 15.
+		if ( $previous > 0 && $previous < 15 ) {
+			Links::migrate();
 		}
 
 		// Fix the amounts of time already marked as invoiced.
@@ -168,11 +191,12 @@ final class Installer {
 						'label'      => $label,
 						'sort_order' => $order,
 						'is_active'  => 1,
+						'entities'   => 'link_type' === $list_key ? self::DEFAULT_LINK_ENTITIES[ $label ] : '',
 						'created_at' => $now,
 						'updated_at' => $now,
 						'created_by' => get_current_user_id(),
 					),
-					array( '%s', '%s', '%d', '%d', '%s', '%s', '%d' )
+					array( '%s', '%s', '%d', '%d', '%s', '%s', '%s', '%d' )
 				);
 			}
 		}

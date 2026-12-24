@@ -144,19 +144,16 @@ final class Entities {
 					'label' => __( 'Email', 'business-equip-crm' ),
 					'type'  => 'email',
 				),
-				'website'     => array(
-					'label' => __( 'Website', 'business-equip-crm' ),
-					'type'  => 'url',
-				),
 				'hourly_rate' => array(
 					'label' => __( 'Hourly rate', 'business-equip-crm' ),
 					'type'  => 'money',
 					'hint'  => __( 'Used to value time recorded for this client. Projects can have their own rate.', 'business-equip-crm' ),
 				),
+				'links'       => self::links_field(),
 			),
 			title_fields: array( 'name' ),
 			list_columns: array( 'name', 'type', 'town', 'phone', 'status' ),
-			search_columns: array( 'name', 'town', 'postcode', 'email', 'phone', 'website' ),
+			search_columns: array( 'name', 'town', 'postcode', 'email', 'phone', 'links' ),
 			filters: array( 'type', 'status' ),
 			children: array(
 				// Both are shown together by the Contact_Roles panel.
@@ -264,10 +261,11 @@ final class Entities {
 					'label' => __( 'Mobile', 'business-equip-crm' ),
 					'type'  => 'tel',
 				),
+				'links'           => self::links_field(),
 			),
 			title_fields: array( 'first_name', 'last_name' ),
 			list_columns: array( 'first_name', 'organisation_id', 'job_title', 'email', 'phone' ),
-			search_columns: array( 'first_name', 'last_name', 'job_title', 'email', 'phone', 'mobile' ),
+			search_columns: array( 'first_name', 'last_name', 'job_title', 'email', 'phone', 'mobile', 'links' ),
 			filters: array( 'organisation_id' ),
 			children: array(
 				array(
@@ -427,10 +425,11 @@ final class Entities {
 					'label' => __( 'Description', 'business-equip-crm' ),
 					'type'  => 'textarea',
 				),
+				'links'           => self::links_field(),
 			),
 			title_fields: array( 'name' ),
 			list_columns: array( 'name', 'organisation_id', 'contact_id', 'status', 'due_date', 'value' ),
-			search_columns: array( 'name', 'description', 'github_repos' ),
+			search_columns: array( 'name', 'description', 'github_repos', 'links' ),
 			filters: array( 'status', 'organisation_id' ),
 			children: array(
 				array(
@@ -478,10 +477,6 @@ final class Entities {
 					'label'    => __( 'Name', 'business-equip-crm' ),
 					'type'     => 'text',
 					'required' => true,
-				),
-				'url'              => array(
-					'label' => __( 'URL', 'business-equip-crm' ),
-					'type'  => 'url',
 				),
 				'organisation_id'  => self::organisation_field(),
 				'project_id'       => array(
@@ -556,10 +551,11 @@ final class Entities {
 						'cancelled' => __( 'Cancelled', 'business-equip-crm' ),
 					),
 				),
+				'links'            => self::links_field(),
 			),
 			title_fields: array( 'name' ),
-			list_columns: array( 'name', 'url', 'organisation_id', 'product_type_id', 'platform_id', 'environment_type', 'php_version', 'wp_version', 'renewal_price', 'billing_cycle', 'status' ),
-			search_columns: array( 'name', 'url', 'environment_name' ),
+			list_columns: array( 'name', 'links', 'organisation_id', 'product_type_id', 'platform_id', 'environment_type', 'php_version', 'wp_version', 'renewal_price', 'billing_cycle', 'status' ),
+			search_columns: array( 'name', 'links', 'environment_name' ),
 			filters: array( 'product_type_id', 'platform_id', 'environment_type', 'billing_cycle', 'status', 'organisation_id' ),
 			children: array(
 				array(
@@ -581,6 +577,19 @@ final class Entities {
 				}
 				return $errors;
 			},
+		);
+	}
+
+	/**
+	 * The links field shared by several entities.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function links_field(): array {
+		return array(
+			'label' => __( 'Links', 'business-equip-crm' ),
+			'type'  => 'links',
+			'hint'  => __( 'Add as many as you need. The link types are managed under Settings.', 'business-equip-crm' ),
 		);
 	}
 
@@ -680,11 +689,7 @@ final class Entities {
 					'label' => __( 'Details', 'business-equip-crm' ),
 					'type'  => 'textarea',
 				),
-				'links'           => array(
-					'label' => __( 'Links', 'business-equip-crm' ),
-					'type'  => 'links',
-					'hint'  => __( 'Add as many as you need. The name is optional; without one the address is shown.', 'business-equip-crm' ),
-				),
+				'links'           => self::links_field(),
 			),
 			title_fields: array( 'title' ),
 			list_columns: array( 'title', 'organisation_id', 'project_id', 'product_id', 'assigned_to', 'due_date', 'priority', 'status' ),
