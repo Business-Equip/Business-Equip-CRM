@@ -106,8 +106,9 @@ $be_crm_new_role   = static fn( array $prefill ): string => Router::link_from_he
 								<?php echo Fields::display( $be_crm_entity->field( $be_crm_other ), $be_crm_role[ $be_crm_other ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fields::display() returns escaped HTML. ?>
 								<?php if ( $be_crm_is_contact && $be_crm_is_main ) : ?>
 									<span class="be-crm__badge"><?php esc_html_e( 'Main', 'business-equip-crm' ); ?></span>
-								<?php elseif ( ! $be_crm_is_contact && $be_crm_is_main && ! empty( $be_crm_contact['is_primary'] ) && ! $be_crm_ended ) : ?>
-									<span class="be-crm__badge"><?php esc_html_e( 'Primary', 'business-equip-crm' ); ?></span>
+								<?php endif; ?>
+								<?php if ( Contact_Roles::is_primary( $be_crm_role ) ) : ?>
+									<span class="be-crm__badge"><?php echo $be_crm_is_contact ? esc_html__( 'Primary contact', 'business-equip-crm' ) : esc_html__( 'Primary', 'business-equip-crm' ); ?></span>
 								<?php endif; ?>
 							</td>
 							<?php
@@ -134,12 +135,17 @@ $be_crm_new_role   = static fn( array $prefill ): string => Router::link_from_he
 									&nbsp;
 								<?php endif; ?>
 								<a href="<?php echo esc_url( $be_crm_edit ); ?>"><?php esc_html_e( 'Edit', 'business-equip-crm' ); ?></a>
-								<?php if ( $be_crm_is_contact && ! $be_crm_is_main && ! $be_crm_ended ) : ?>
+								<?php
+								// A contact's page offers another main organisation; an organisation's page another primary contact.
+								$be_crm_can_switch = $be_crm_role['id'] && ! $be_crm_ended
+									&& ( $be_crm_is_contact ? ! $be_crm_is_main : ! Contact_Roles::is_primary( $be_crm_role ) );
+								?>
+								<?php if ( $be_crm_can_switch ) : ?>
 									&nbsp;
 									<form method="post" action="<?php echo esc_url( Router::base_url() ); ?>" class="be-crm__inline-form">
-										<?php Controller::form_fields( 'role_make_main' ); ?>
+										<?php Controller::form_fields( $be_crm_is_contact ? 'role_make_main' : 'role_make_primary' ); ?>
 										<input type="hidden" name="be_crm_id" value="<?php echo esc_attr( (string) $be_crm_role['id'] ); ?>">
-										<button type="submit" class="be-crm__button be-crm__button--small"><?php esc_html_e( 'Make main', 'business-equip-crm' ); ?></button>
+										<button type="submit" class="be-crm__button be-crm__button--small"><?php echo $be_crm_is_contact ? esc_html__( 'Make main', 'business-equip-crm' ) : esc_html__( 'Make primary', 'business-equip-crm' ); ?></button>
 									</form>
 								<?php endif; ?>
 							</td>

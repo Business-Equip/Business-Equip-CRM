@@ -71,6 +71,12 @@ final class Installer {
 		// Every contact has a role at its main organisation.
 		Contact_Roles::backfill();
 
+		// The primary contact moved from the contact to its role in version 14.
+		$previous = (int) get_option( self::DB_VERSION_OPTION );
+		if ( $previous > 0 && $previous < 14 ) {
+			Contact_Roles::migrate_primary();
+		}
+
 		// Fix the amounts of time already marked as invoiced.
 		Time_Reports::sync_invoiced_amounts();
 

@@ -56,6 +56,16 @@ final class Contact_Roles {
 	}
 
 	/**
+	 * Whether a role is that of the organisation's primary contact.
+	 *
+	 * @param array<string, mixed> $role Role record.
+	 * @return bool
+	 */
+	public static function is_primary( array $role ): bool {
+		return ! empty( $role['is_primary'] ) && self::is_current( $role );
+	}
+
+	/**
 	 * Role records matching a contact and/or organisation: current first, then the most recent.
 	 *
 	 * @param array<string, int> $where Column => ID.
@@ -138,10 +148,16 @@ final class Contact_Roles {
 					'organisation_id' => $contact['organisation_id'],
 					'role'            => $contact['job_title'],
 					'email'           => '',
+					'is_primary'      => 0,
 					'start_date'      => null,
 					'end_date'        => null,
 				);
 			}
+		}
+
+		// An organisation's primary contact comes first.
+		if ( ! $is_contact ) {
+			usort( $roles, static fn( array $a, array $b ): int => self::is_primary( $b ) <=> self::is_primary( $a ) );
 		}
 
 		View::output(
@@ -157,13 +173,14 @@ final class Contact_Roles {
 	}
 
 	/**
-	 * Register the "Make main" operation with the controller.
+	 * Register the "Make main" and "Make primary" operations with the controller.
 	 *
 	 * @param array<string, callable> $operations Operations.
 	 * @return array<string, callable>
 	 */
 	public function add_operations( array $operations ): array {
-		$operations['role_make_main'] = array( $this, 'make_main' );
+		$operations['role_make_main']    = array( $this, 'make_main' );
+		$operations['role_make_primary'] = array( $this, 'make_primary' );
 
 		return $operations;
 	}
@@ -215,6 +232,70 @@ final class Contact_Roles {
 		);
 
 		return $url;
+	}
+
+	/**
+	 * Make a role's contact the primary one for its organisation, in place of any other
+	 * (nonce and capability already checked).
+	 *
+	 * @return string Redirect URL.
+	 */
+	public function make_primary(): string {
+		$role_id = isset( $_POST['be_crm_id'] ) ? absint( $_POST['be_crm_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified by Controller::handle().
+		$roles   = Entities::get( self::ENTITY );
+		$role    = $roles->repository()->find( $role_id );
+		if ( ! $role ) {
+			Notices::add( 'error', __( 'That record no longer exists.', 'business-equip-crm' ) );
+			return Router::url( 'organisations' );
+		}
+
+		$url = Router::with_from( Router::url( 'organisations', (int) $role['organisation_id'] ) );
+		if ( ! self::is_current( $role ) ) {
+			Notices::add( 'error', __( 'That role has ended, so it cannot be the primary contact.', 'business-equip-crm' ) );
+			return $url;
+		}
+
+		$data               = array_intersect_key( $role, $roles->fields );
+		$data['is_primary'] = 1;
+
+		if ( ! $roles->repository()->update( $role_id, $data ) ) {
+			Notices::add( 'error', __( 'Sorry, the record could not be saved.', 'business-equip-crm' ) );
+			return $url;
+		}
+
+		do_action( 'be_crm_saved', self::ENTITY, $role_id, $data );
+
+		Notices::add(
+			'success',
+			sprintf(
+				/* translators: 1: contact name, 2: organisation name. */
+				__( '%1$s is now the primary contact for %2$s.', 'business-equip-crm' ),
+				Entities::get( 'contacts' )->repository()->label( (int) $role['contact_id'] ),
+				Entities::get( 'organisations' )->repository()->label( (int) $role['organisation_id'] )
+			)
+		);
+
+		return $url;
+	}
+
+	/**
+	 * Leave one role as the primary one at an organisation.
+	 *
+	 * @param int $keep_id         Role to keep.
+	 * @param int $organisation_id Organisation ID.
+	 * @return void
+	 */
+	private static function clear_other_primaries( int $keep_id, int $organisation_id ): void {
+		global $wpdb;
+
+		$wpdb->query(
+			$wpdb->prepare(
+				'UPDATE %i SET is_primary = 0 WHERE organisation_id = %d AND id <> %d AND is_primary = 1',
+				Schema::table_name( self::ENTITY ),
+				$organisation_id,
+				$keep_id
+			)
+		);
 	}
 
 	/**
@@ -277,6 +358,9 @@ final class Contact_Roles {
 			$this->sync_from_contact( $id, $data );
 		} elseif ( self::ENTITY === $entity_key ) {
 			$this->sync_from_role( $data );
+			if ( ! empty( $data['is_primary'] ) ) {
+				self::clear_other_primaries( $id, (int) $data['organisation_id'] );
+			}
 		}
 	}
 
@@ -389,5 +473,59 @@ final class Contact_Roles {
 				Schema::table_name( self::ENTITY )
 			)
 		);
+	}
+
+	/**
+	 * Carry over the "Primary contact" ticks that used to be on contacts, once, on upgrade.
+	 *
+	 * Nothing stopped an organisation having several. The most recently updated contact is
+	 * kept, and a note on the organisation names the others.
+	 *
+	 * @return void
+	 */
+	public static function migrate_primary(): void {
+		global $wpdb;
+
+		$contacts = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT id, organisation_id, first_name, last_name FROM %i WHERE is_primary = 1 ORDER BY updated_at DESC, id DESC',
+				Schema::table_name( 'contacts' )
+			),
+			ARRAY_A
+		);
+
+		$names = array();
+		foreach ( is_array( $contacts ) ? $contacts : array() as $contact ) {
+			$organisation_id = (int) $contact['organisation_id'];
+			$roles           = self::find(
+				array(
+					'contact_id'      => (int) $contact['id'],
+					'organisation_id' => $organisation_id,
+				)
+			);
+			if ( empty( $roles ) || ! self::is_current( $roles[0] ) ) {
+				continue;
+			}
+
+			if ( empty( $names[ $organisation_id ] ) ) {
+				$wpdb->update( Schema::table_name( self::ENTITY ), array( 'is_primary' => 1 ), array( 'id' => (int) $roles[0]['id'] ) );
+			}
+			$names[ $organisation_id ][] = trim( $contact['first_name'] . ' ' . $contact['last_name'] );
+		}
+
+		foreach ( $names as $organisation_id => $people ) {
+			if ( count( $people ) > 1 ) {
+				Notes::insert(
+					'organisations',
+					$organisation_id,
+					sprintf(
+						/* translators: 1: contact name, 2: list of contact names. */
+						__( 'An organisation now has one primary contact. %1$s was kept. Also ticked before the update: %2$s.', 'business-equip-crm' ),
+						$people[0],
+						implode( ', ', array_slice( $people, 1 ) )
+					)
+				);
+			}
+		}
 	}
 }
