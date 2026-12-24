@@ -120,7 +120,8 @@ final class Controller {
 		$id   = $this->posted_id();
 		$repo = $entity->repository();
 
-		if ( $id && ! $repo->find( $id ) ) {
+		$existing = $id ? $repo->find( $id ) : null;
+		if ( $id && ! $existing ) {
 			Notices::add( 'error', __( 'That record no longer exists.', 'business-equip-crm' ) );
 			return Router::url( $entity->key );
 		}
@@ -137,6 +138,15 @@ final class Controller {
 		}
 
 		if ( $id ) {
+			/**
+			 * Filters the validated values of an existing record just before they are saved.
+			 *
+			 * @param array<string, mixed> $data     New values.
+			 * @param Entity               $entity   Entity.
+			 * @param array<string, mixed> $existing Stored record.
+			 */
+			$data = (array) apply_filters( 'be_crm_update_data', $data, $entity, $existing );
+
 			$ok = $repo->update( $id, $data );
 		} else {
 			$id = $repo->insert( $data );

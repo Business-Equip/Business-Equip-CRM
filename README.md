@@ -55,7 +55,7 @@ A contact has one **main organisation** and job title, and can be linked to as m
 
 - **History:** when someone leaves, edit the role and set its end date. It stays listed, greyed out. If someone changes role, end the old one and add a new one.
 - **Projects** can use any contact linked to the project's organisation, including through an ended role.
-- **Main organisation:** the contact's job title and their role there are kept in step, so changing one changes the other. If you change a contact's main organisation, the earlier one stays linked until you end or delete that role.
+- **Main organisation:** the contact's job title and their role there are kept in step, so changing one changes the other. To switch, press **Make main** beside another organisation on the contact's page: the job title changes to their role there, and the earlier organisation stays linked until you end or delete that role. Changing the organisation on the edit form does the same. The **Primary contact** tick always refers to the main organisation, so check it after switching.
 
 ## Recording time and invoicing
 
@@ -165,6 +165,7 @@ define( 'BE_CRM_REMOVE_DATA', true );
   - `be_crm_saved` (`$entity_key, $id, $data`) and `be_crm_deleted` (`$entity_key, $id`) actions.
   - `be_crm_single_actions` and `be_crm_after_single` (`$entity, $record`) actions for adding to record pages.
   - `be_crm_before_related` (`$entity, $record`) action for adding panels above a record's related records.
+  - `be_crm_update_data` filter (`$data, $entity, $existing`) for adjusting an existing record's values before saving.
   - `be_crm_saved_url` filter (`$url, $entity, $id`) for where to go after saving a record.
   - `be_crm_saved` also fires for records created or changed through the AI abilities.
   - `be_crm_new_record_values` filter (`$values, $entity`) for the starting values of a new record's form.

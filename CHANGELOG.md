@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.19.0] - 2026-12-24
+
+### Added
+- **Make main** button beside each of a contact's other current organisations. It makes that organisation the main one and sets the job title to the contact's role there. The earlier main organisation stays linked with its own role.
+- `be_crm_update_data` filter for adjusting a record's values before an update is saved.
+
+### Fixed
+- Changing a contact's organisation on the edit form (or through the AI tools) without changing the job title no longer replaces the role they already have at the new organisation with the old job title. The job title now follows that role.
+
 ## [2.18.0] - 2026-12-24
 
 ### Added
