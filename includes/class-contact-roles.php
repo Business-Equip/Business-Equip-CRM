@@ -137,6 +137,7 @@ final class Contact_Roles {
 					'contact_id'      => $contact['id'],
 					'organisation_id' => $contact['organisation_id'],
 					'role'            => $contact['job_title'],
+					'email'           => '',
 					'start_date'      => null,
 					'end_date'        => null,
 				);

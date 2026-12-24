@@ -23,8 +23,9 @@ defined( 'ABSPATH' ) || exit;
  * - default   (mixed)  Default value for new records.
  * - filter_by (string) For relation: field on this form that narrows the options (e.g. organisation_id).
  * - show_if   (array)  field => value; only show this field when that field has that value.
- * - also_linked_by (array) For relation: a link table that adds more related records. entity: the link
- *                      entity, which has the same column as this field; key: its column holding this record's ID.
+ * - also_linked_by (array) A link table that holds more values for this field, used by filters and search.
+ *                      entity: the link entity, which has the same column as this field; key: its column
+ *                      holding this record's ID.
  */
 final class Entity {
 
