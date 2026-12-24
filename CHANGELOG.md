@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.17.0] - 2026-12-24
+
+### Added
+- **Links on actions.** An action can have any number of links, each with a URL and an optional name. Use "Add another link" and "Remove" on the action form. The action page shows the name (or the address when there is no name) and opens links in a new tab. `https://` is added when left out, and anything that is not a web address is reported. Action search also matches link names and addresses, and the AI tools can read and set the links.
+
+### Changed
+- Database version 11 adds `links` to actions.
+
 ## [2.16.0] - 2026-12-21
 
 ### Added

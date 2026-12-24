@@ -577,10 +577,15 @@ final class Entities {
 					'label' => __( 'Details', 'business-equip-crm' ),
 					'type'  => 'textarea',
 				),
+				'links'           => array(
+					'label' => __( 'Links', 'business-equip-crm' ),
+					'type'  => 'links',
+					'hint'  => __( 'Add as many as you need. The name is optional; without one the address is shown.', 'business-equip-crm' ),
+				),
 			),
 			title_fields: array( 'title' ),
 			list_columns: array( 'title', 'organisation_id', 'project_id', 'product_id', 'assigned_to', 'due_date', 'priority', 'status' ),
-			search_columns: array( 'title', 'description' ),
+			search_columns: array( 'title', 'description', 'links' ),
 			filters: array( 'status', 'priority', 'assigned_to', 'organisation_id' ),
 			children: array(
 				array(
