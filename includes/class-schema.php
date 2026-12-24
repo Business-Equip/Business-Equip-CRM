@@ -73,6 +73,7 @@ KEY name (name),
 KEY type (type),
 KEY status (status)",
 
+			// is_primary here is no longer used: since database version 14 it is held on contact_roles.
 			'contacts'      => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 organisation_id bigint(20) unsigned NOT NULL,
 first_name varchar(100) NOT NULL DEFAULT '',
@@ -92,6 +93,7 @@ contact_id bigint(20) unsigned NOT NULL,
 organisation_id bigint(20) unsigned NOT NULL,
 role varchar(100) NOT NULL DEFAULT '',
 email varchar(191) NOT NULL DEFAULT '',
+is_primary tinyint(1) unsigned NOT NULL DEFAULT 0,
 start_date date DEFAULT NULL,
 end_date date DEFAULT NULL,
 {$audit}

@@ -37,7 +37,7 @@ The CRM page is automatically excluded from page caching and marked `noindex`.
 | --- | --- |
 | Dashboard | Record counts, open actions (overdue highlighted, "Mark done" button), annual renewals due this month and next |
 | Organisations | Name, type, status, address, phone, email, website, hourly rate. Shows its contacts, projects, products, actions, time entries and notes. "Record time" and "Time report" buttons |
-| Contacts | Name, main organisation, job title, email, phone, mobile, primary contact. Can be linked to any number of organisations, each with a role and optional start and end dates |
+| Contacts | Name, main organisation, job title, email, phone, mobile. Can be linked to any number of organisations, each with a role, an optional email and start and end dates, and whether they are its primary contact |
 | Projects | Name, organisation, contact, status, start/due dates, value, hourly rate (starts as the client's rate), GitHub repositories (one per line, shown as links), description. Shows its products, actions and time entries, the total time recorded and a "Record time" button. **Files** panel for uploading documents and images |
 | Products | Name, URL, organisation, project, product type, platform, environment (PRD/STG/DEV), environment name, PHP version, WP version, live since, renewal price, billing cycle, renewal month (annual only), status. Shows its actions |
 | Actions | Title, organisation, optional project and/or product, assigned user, due date, priority, status, details, any number of links (each a URL with an optional name). "Mark done" / "Reopen". Shows its time entries, the total time recorded and a "Record time" button |
@@ -56,7 +56,8 @@ A contact has one **main organisation** and job title, and can be linked to as m
 - **History:** when someone leaves, edit the role and set its end date. It stays listed, greyed out. If someone changes role, end the old one and add a new one.
 - **Email:** the contact holds the main address. If they use a different one at another organisation, enter it on that link. It is shown on both pages, and contact search finds it.
 - **Projects** can use any contact linked to the project's organisation, including through an ended role.
-- **Main organisation:** the contact's job title and their role there are kept in step, so changing one changes the other. To switch, press **Make main** beside another organisation on the contact's page: the job title changes to their role there, and the earlier organisation stays linked until you end or delete that role. Changing the organisation on the edit form does the same. The **Primary contact** tick always refers to the main organisation, so check it after switching.
+- **Main organisation:** the contact's job title and their role there are kept in step, so changing one changes the other. To switch, press **Make main** beside another organisation on the contact's page: the job title changes to their role there, and the earlier organisation stays linked until you end or delete that role. Changing the organisation on the edit form does the same.
+- **Primary contact:** each organisation has one. Press **Make primary** beside a person on the organisation's page to choose or replace it. The same person can be primary at several organisations.
 
 ## Recording time and invoicing
 

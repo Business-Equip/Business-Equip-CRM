@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.21.0] - 2026-12-24
+
+### Added
+- **Make primary** button beside each current contact on an organisation's page. The primary contact is listed first.
+
+### Changed
+- **The primary contact is now held on the link to the organisation.** Each organisation has one primary contact, and choosing another replaces it. The same person can be primary at several organisations. A role that has ended is never primary.
+- "Primary contact" is no longer a field on the contact, in the contacts list or in the AI contact tools. It is on contact roles instead.
+- Database version 14 adds `is_primary` to `contact_roles` and carries over the existing ticks. Where an organisation had several, the most recently updated contact is kept and a note on the organisation names the others.
+
 ## [2.20.0] - 2026-12-24
 
 ### Added

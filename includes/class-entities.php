@@ -172,7 +172,7 @@ final class Entities {
 					'blocks_delete'   => false,
 					'delete_with'     => true,
 					'panel'           => false,
-					'summary_columns' => array( 'contact_id', 'role', 'email', 'start_date', 'end_date' ),
+					'summary_columns' => array( 'contact_id', 'role', 'email', 'is_primary', 'start_date', 'end_date' ),
 				),
 				array(
 					'entity'        => 'projects',
@@ -264,13 +264,9 @@ final class Entities {
 					'label' => __( 'Mobile', 'business-equip-crm' ),
 					'type'  => 'tel',
 				),
-				'is_primary'      => array(
-					'label' => __( 'Primary contact', 'business-equip-crm' ),
-					'type'  => 'checkbox',
-				),
 			),
 			title_fields: array( 'first_name', 'last_name' ),
-			list_columns: array( 'first_name', 'organisation_id', 'job_title', 'email', 'phone', 'is_primary' ),
+			list_columns: array( 'first_name', 'organisation_id', 'job_title', 'email', 'phone' ),
 			search_columns: array( 'first_name', 'last_name', 'job_title', 'email', 'phone', 'mobile' ),
 			filters: array( 'organisation_id' ),
 			children: array(
@@ -280,7 +276,7 @@ final class Entities {
 					'blocks_delete'   => false,
 					'delete_with'     => true,
 					'panel'           => false,
-					'summary_columns' => array( 'organisation_id', 'role', 'email', 'start_date', 'end_date' ),
+					'summary_columns' => array( 'organisation_id', 'role', 'email', 'is_primary', 'start_date', 'end_date' ),
 				),
 				array(
 					'entity'        => 'projects',
@@ -318,6 +314,11 @@ final class Entities {
 					'type'  => 'email',
 					'hint'  => __( 'Only if they use a different address at this organisation. Leave empty to use the contact\'s main email.', 'business-equip-crm' ),
 				),
+				'is_primary'      => array(
+					'label' => __( 'Primary contact', 'business-equip-crm' ),
+					'type'  => 'checkbox',
+					'hint'  => __( 'Each organisation has one: ticking this replaces the current one.', 'business-equip-crm' ),
+				),
 				'start_date'      => array(
 					'label' => __( 'Start date', 'business-equip-crm' ),
 					'type'  => 'date',
@@ -329,9 +330,9 @@ final class Entities {
 				),
 			),
 			title_fields: array( 'role' ),
-			list_columns: array( 'role', 'contact_id', 'organisation_id', 'email', 'start_date', 'end_date' ),
+			list_columns: array( 'role', 'contact_id', 'organisation_id', 'email', 'is_primary', 'start_date', 'end_date' ),
 			search_columns: array( 'role', 'email' ),
-			filters: array( 'contact_id', 'organisation_id' ),
+			filters: array( 'contact_id', 'organisation_id', 'is_primary' ),
 			title: static function ( array $row ): string {
 				$contact      = self::get( 'contacts' )->repository()->label( (int) ( $row['contact_id'] ?? 0 ) );
 				$organisation = self::get( 'organisations' )->repository()->label( (int) ( $row['organisation_id'] ?? 0 ) );
@@ -342,6 +343,13 @@ final class Entities {
 
 				/* translators: 1: contact name, 2: role, 3: organisation name. */
 				return sprintf( __( '%1$s, %2$s at %3$s', 'business-equip-crm' ), $contact, $row['role'], $organisation );
+			},
+			prepare: static function ( array $data ): array {
+				// Someone who has left is no longer the primary contact.
+				if ( ! Contact_Roles::is_current( $data ) ) {
+					$data['is_primary'] = 0;
+				}
+				return $data;
 			},
 			validate: static function ( array $data ): array {
 				if ( ! empty( $data['start_date'] ) && ! empty( $data['end_date'] ) && $data['end_date'] < $data['start_date'] ) {
