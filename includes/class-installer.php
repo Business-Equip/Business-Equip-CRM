@@ -68,6 +68,9 @@ final class Installer {
 		self::add_ai_role();
 		self::seed_lookups();
 
+		// Every contact has a role at its main organisation.
+		Contact_Roles::backfill();
+
 		// Fix the amounts of time already marked as invoiced.
 		Time_Reports::sync_invoiced_amounts();
 

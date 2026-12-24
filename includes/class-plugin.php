@@ -61,6 +61,7 @@ final class Plugin {
 		( new Action_Status() )->register();
 		( new Time_Tracking() )->register();
 		( new Time_Reports() )->register();
+		( new Contact_Roles() )->register();
 		( new Files() )->register();
 		( new Notes() )->register();
 		( new Settings() )->register();

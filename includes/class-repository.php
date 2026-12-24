@@ -75,9 +75,10 @@ final class Repository {
 			if ( ! $this->is_column( (string) $column ) ) {
 				continue;
 			}
-			$clauses[] = '%i = %s';
-			$values[]  = $column;
-			$values[]  = (string) $value;
+			[ $clause, $clause_values ] = $this->where_clause( (string) $column, (string) $value );
+
+			$clauses[] = $clause;
+			$values    = array_merge( $values, $clause_values );
 		}
 
 		$search = trim( (string) $args['search'] );
@@ -116,6 +117,45 @@ final class Repository {
 			'rows'  => is_array( $rows ) ? $rows : array(),
 			'total' => $total,
 		);
+	}
+
+	/**
+	 * SQL that matches a column's value, including links held in a link table (also_linked_by).
+	 *
+	 * @param string $column Column name.
+	 * @param string $value  Value.
+	 * @return array{0: string, 1: array<int, string>} Clause with placeholders, and their values.
+	 */
+	private function where_clause( string $column, string $value ): array {
+		$link = $this->entity->field( $column )['also_linked_by'] ?? null;
+		if ( null === $link ) {
+			return array( '%i = %s', array( $column, $value ) );
+		}
+
+		return array(
+			'( %i = %s OR id IN ( SELECT %i FROM %i WHERE %i = %s ) )',
+			array( $column, $value, $link['key'], Entities::get( $link['entity'] )->table(), $column, $value ),
+		);
+	}
+
+	/**
+	 * Whether a record is linked to another through a column (or its link table).
+	 *
+	 * @param int    $id     Record ID.
+	 * @param string $column Relation column, e.g. organisation_id.
+	 * @param int    $value  Related record ID.
+	 * @return bool
+	 */
+	public function is_linked( int $id, string $column, int $value ): bool {
+		return $this->query(
+			array(
+				'where'    => array(
+					'id'    => $id,
+					$column => $value,
+				),
+				'per_page' => 1,
+			)
+		)['total'] > 0;
 	}
 
 	/**
@@ -180,9 +220,10 @@ final class Repository {
 	public function count_by( string $column, int $id ): int {
 		global $wpdb;
 
-		return (int) $wpdb->get_var(
-			$wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE %i = %d', $this->entity->table(), $column, $id )
-		);
+		[ $clause, $values ] = $this->where_clause( $column, (string) $id );
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $clause holds only placeholders.
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE {$clause}", array_merge( array( $this->entity->table() ), $values ) ) );
 	}
 
 	/**
@@ -203,7 +244,8 @@ final class Repository {
 	/**
 	 * Options for a relation dropdown.
 	 *
-	 * @param string $filter_column Optional column whose value is returned for client-side filtering.
+	 * @param string $filter_column Optional column whose value is returned for client-side filtering
+	 *                              (several values, separated by spaces, when there is a link table).
 	 * @return array<int, array{label: string, filter: string}>
 	 */
 	public function options( string $filter_column = '' ): array {
@@ -214,10 +256,20 @@ final class Repository {
 			)
 		);
 		$options = array();
+		$link    = $this->entity->field( $filter_column )['also_linked_by'] ?? null;
+		$linked  = array();
+		if ( null !== $link ) {
+			foreach ( Entities::get( $link['entity'] )->repository()->query( array( 'per_page' => 0 ) )['rows'] as $row ) {
+				$linked[ (int) $row[ $link['key'] ] ][] = (string) $row[ $filter_column ];
+			}
+		}
 		foreach ( $result['rows'] as $row ) {
+			$filter = '' !== $filter_column ? array( (string) ( $row[ $filter_column ] ?? '' ) ) : array();
+			$filter = array_merge( $filter, $linked[ (int) $row['id'] ] ?? array() );
+
 			$options[ (int) $row['id'] ] = array(
 				'label'  => $this->entity->title( $row ),
-				'filter' => '' !== $filter_column ? (string) ( $row[ $filter_column ] ?? '' ) : '',
+				'filter' => implode( ' ', array_unique( $filter ) ),
 			);
 		}
 

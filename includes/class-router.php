@@ -106,7 +106,8 @@ final class Router {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only navigation parameter.
 		$view = isset( $_GET[ self::VIEW_ARG ] ) ? sanitize_key( wp_unslash( $_GET[ self::VIEW_ARG ] ) ) : self::DEFAULT_VIEW;
 
-		return array_key_exists( $view, self::views() ) ? $view : self::DEFAULT_VIEW;
+		// Record types without a menu entry (contact roles) still have their own pages.
+		return array_key_exists( $view, self::views() ) || Entities::has( $view ) ? $view : self::DEFAULT_VIEW;
 	}
 
 	/**

@@ -139,7 +139,7 @@ final class Shortcode {
 		return View::render(
 			'layout',
 			array(
-				'current_view' => $view,
+				'current_view' => Contact_Roles::ENTITY === $view ? 'contacts' : $view,
 				'notices'      => Notices::messages(),
 				'content'      => $content,
 			)
@@ -243,6 +243,9 @@ final class Shortcode {
 
 		$related = array();
 		foreach ( $entity->children as $child ) {
+			if ( isset( $child['panel'] ) && ! $child['panel'] ) {
+				continue;
+			}
 			$child_entity = Entities::get( $child['entity'] );
 			$prefill      = array( $child['foreign_key'] => $id );
 			if ( isset( $record['organisation_id'] ) && $child_entity->field( 'organisation_id' ) ) {

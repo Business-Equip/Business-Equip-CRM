@@ -37,7 +37,7 @@ The CRM page is automatically excluded from page caching and marked `noindex`.
 | --- | --- |
 | Dashboard | Record counts, open actions (overdue highlighted, "Mark done" button), annual renewals due this month and next |
 | Organisations | Name, type, status, address, phone, email, website, hourly rate. Shows its contacts, projects, products, actions, time entries and notes. "Record time" and "Time report" buttons |
-| Contacts | Name, organisation, job title, email, phone, mobile, primary contact |
+| Contacts | Name, main organisation, job title, email, phone, mobile, primary contact. Can be linked to any number of organisations, each with a role and optional start and end dates |
 | Projects | Name, organisation, contact, status, start/due dates, value, hourly rate (starts as the client's rate), GitHub repositories (one per line, shown as links), description. Shows its products, actions and time entries, the total time recorded and a "Record time" button. **Files** panel for uploading documents and images |
 | Products | Name, URL, organisation, project, product type, platform, environment (PRD/STG/DEV), environment name, PHP version, WP version, live since, renewal price, billing cycle, renewal month (annual only), status. Shows its actions |
 | Actions | Title, organisation, optional project and/or product, assigned user, due date, priority, status, details, any number of links (each a URL with an optional name). "Mark done" / "Reopen". Shows its time entries, the total time recorded and a "Record time" button |
@@ -48,6 +48,14 @@ The CRM page is automatically excluded from page caching and marked `noindex`.
 | AI access | Claude and other AI assistants can search, read, create and edit records over MCP (see below) |
 
 Every list has search, filters and pagination. Each list remembers your last search and filters until you click **Clear**, and how many records to show per page (25, 50, 100, 250 or All). Dropdowns for contacts, projects and products are narrowed to the chosen organisation.
+
+## Contacts at several organisations
+
+A contact has one **main organisation** and job title, and can be linked to as many others as needed. On the contact's page press **Link to an organisation**, or on the organisation's page press **Link existing contact**, then choose the role and, if you know them, the start and end dates.
+
+- **History:** when someone leaves, edit the role and set its end date. It stays listed, greyed out. If someone changes role, end the old one and add a new one.
+- **Projects** can use any contact linked to the project's organisation, including through an ended role.
+- **Main organisation:** the contact's job title and their role there are kept in step, so changing one changes the other. If you change a contact's main organisation, the earlier one stays linked until you end or delete that role.
 
 ## Recording time and invoicing
 
@@ -65,7 +73,7 @@ Each line shows the time as hours and minutes, as decimal hours (for the invoice
 
 ## AI access (MCP)
 
-An AI assistant such as Claude can work with the CRM through the [Model Context Protocol](https://modelcontextprotocol.io) (MCP). It can **search, read, create and edit** organisations, contacts, projects, products, actions and time entries, add notes, and read the dashboard. It **cannot delete** anything.
+An AI assistant such as Claude can work with the CRM through the [Model Context Protocol](https://modelcontextprotocol.io) (MCP). It can **search, read, create and edit** organisations, contacts, contact roles, projects, products, actions and time entries, add notes, and read the dashboard. It **cannot delete** anything.
 
 The plugin registers its actions with the WordPress **Abilities API** (built into WordPress 6.9+), and the official **MCP Adapter** plugin turns them into MCP tools. The CRM adds its own MCP server with one tool per action, so the assistant sees them straight away.
 
@@ -77,7 +85,7 @@ The status of each part, and the connection address for your site, are shown on 
 | --- | --- |
 | `be-crm-describe-crm` | Record types, fields, allowed values, product types, platforms and users (with IDs). The assistant should call this first. |
 | `be-crm-get-dashboard` | Record counts, next open actions (overdue first), annual renewals this month and next |
-| `be-crm-search-…` | Search organisations, contacts, projects, products, actions or time entries, with exact-match filters, sorting and paging |
+| `be-crm-search-…` | Search organisations, contacts, contact roles, projects, products, actions or time entries, with exact-match filters, sorting and paging |
 | `be-crm-get-…` | One record with all its fields, its linked records and its notes |
 | `be-crm-create-…` | Create a record. The same validation as the CRM forms applies. |
 | `be-crm-update-…` | Change only the fields given. Each change is written as a note on the record, e.g. "Updated by AI assistant: Status: Open → Done". |
@@ -135,8 +143,9 @@ Every tool checks that the signed-in user has the `manage_be_crm` capability.
 
 Records are permanently deleted.
 
-- An **organisation** cannot be deleted while it still has contacts, projects, products, actions or time entries.
+- An **organisation** cannot be deleted while it still has linked contacts, projects, products, actions or time entries.
 - Deleting a **contact, project or product** unlinks it from the records that pointed to it (for example, actions under a deleted product stay, without the product, and time recorded on a deleted project or action stays with the client).
+- Deleting a **contact** also deletes its roles.
 - A record's **notes** are deleted with it, and a project's **files** too.
 - A product type or platform that is in use cannot be deleted; untick "Active" to hide it instead.
 
@@ -155,13 +164,15 @@ define( 'BE_CRM_REMOVE_DATA', true );
 - **Hooks:**
   - `be_crm_saved` (`$entity_key, $id, $data`) and `be_crm_deleted` (`$entity_key, $id`) actions.
   - `be_crm_single_actions` and `be_crm_after_single` (`$entity, $record`) actions for adding to record pages.
+  - `be_crm_before_related` (`$entity, $record`) action for adding panels above a record's related records.
+  - `be_crm_saved_url` filter (`$url, $entity, $id`) for where to go after saving a record.
   - `be_crm_saved` also fires for records created or changed through the AI abilities.
   - `be_crm_new_record_values` filter (`$values, $entity`) for the starting values of a new record's form.
   - `be_crm_render_view` filter to render a custom view, `be_crm_operations` filter to add form handlers, `be_crm_per_page` filter for list size.
 
 ## Data
 
-Custom tables (prefix `wp_be_crm_`): `organisations`, `contacts`, `projects`, `products`, `actions`, `time_entries` (time stored as whole minutes), `notes`, `files`, `lookups`. Uploaded files are kept in `wp-content/uploads/be-crm-files/` (random names, deny-all `.htaccess`) and served only to CRM users. On Nginx hosts such as WP Engine, ask the host to deny direct access to that folder as well.
+Custom tables (prefix `wp_be_crm_`): `organisations`, `contacts`, `contact_roles` (links contacts to organisations), `projects`, `products`, `actions`, `time_entries` (time stored as whole minutes), `notes`, `files`, `lookups`. Uploaded files are kept in `wp-content/uploads/be-crm-files/` (random names, deny-all `.htaccess`) and served only to CRM users. On Nginx hosts such as WP Engine, ask the host to deny direct access to that folder as well.
 
 ## Development
 

@@ -154,7 +154,14 @@ final class Controller {
 
 		do_action( 'be_crm_saved', $entity->key, $id, $data );
 
-		return Router::with_from( Router::url( $entity->key, $id ) );
+		/**
+		 * Filters where the user goes after saving a record.
+		 *
+		 * @param string $url    URL, by default the record's page.
+		 * @param Entity $entity Entity.
+		 * @param int    $id     Record ID.
+		 */
+		return (string) apply_filters( 'be_crm_saved_url', Router::with_from( Router::url( $entity->key, $id ) ), $entity, $id );
 	}
 
 	/**
@@ -201,8 +208,20 @@ final class Controller {
 		}
 
 		foreach ( $entity->children as $child ) {
-			if ( empty( $child['blocks_delete'] ) ) {
-				Entities::get( $child['entity'] )->repository()->unlink( $child['foreign_key'], $id );
+			$child_repo = Entities::get( $child['entity'] )->repository();
+			if ( ! empty( $child['delete_with'] ) ) {
+				$child_rows = $child_repo->query(
+					array(
+						'where'    => array( $child['foreign_key'] => $id ),
+						'per_page' => 0,
+					)
+				)['rows'];
+				foreach ( $child_rows as $child_row ) {
+					$child_repo->delete( (int) $child_row['id'] );
+					do_action( 'be_crm_deleted', $child['entity'], (int) $child_row['id'] );
+				}
+			} elseif ( empty( $child['blocks_delete'] ) ) {
+				$child_repo->unlink( $child['foreign_key'], $id );
 			}
 		}
 

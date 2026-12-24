@@ -87,7 +87,8 @@
 
 	/**
 	 * Narrow a dropdown's options to those matching another field,
-	 * e.g. only show contacts that belong to the chosen organisation.
+	 * e.g. only show contacts linked to the chosen organisation. data-filter can
+	 * hold several values separated by spaces.
 	 *
 	 * @param {HTMLElement} root CRM root element.
 	 */
@@ -104,7 +105,7 @@
 				var value = source.value;
 				Array.prototype.forEach.call( select.options, function ( option ) {
 					var filter = option.getAttribute( 'data-filter' );
-					var match = filter === null || value === '' || filter === value;
+					var match = filter === null || value === '' || filter.split( ' ' ).indexOf( value ) !== -1;
 					option.hidden = ! match;
 					option.disabled = ! match;
 					if ( ! match && option.selected ) {

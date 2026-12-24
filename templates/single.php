@@ -63,6 +63,8 @@ $be_crm_name   = $be_crm_entity->title( $be_crm_record );
 	<?php endforeach; ?>
 </dl>
 
+<?php do_action( 'be_crm_before_related', $be_crm_entity, $be_crm_record ); ?>
+
 <?php foreach ( $data['related'] as $be_crm_related ) : ?>
 	<?php $be_crm_child = $be_crm_related['entity']; ?>
 	<section class="be-crm__section">
