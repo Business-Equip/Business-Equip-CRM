@@ -439,6 +439,10 @@ final class Ability_Handlers {
 	 * @return mixed
 	 */
 	private static function typed( array $field, $value ) {
+		if ( 'links' === $field['type'] ) {
+			return Fields::links( $value );
+		}
+
 		if ( 'checkbox' === $field['type'] ) {
 			return (bool) (int) $value;
 		}

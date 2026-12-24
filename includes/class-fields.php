@@ -38,6 +38,10 @@ final class Fields {
 	 * @return mixed
 	 */
 	public static function sanitize( array $field, $raw ) {
+		if ( 'links' === $field['type'] ) {
+			return self::sanitize_links( $raw );
+		}
+
 		$raw = is_scalar( $raw ) ? trim( (string) $raw ) : '';
 
 		switch ( $field['type'] ) {
@@ -117,6 +121,13 @@ final class Fields {
 				}
 			}
 
+			if ( 'links' === $field['type'] ) {
+				$link_error = self::links_error( self::links( $value ) );
+				if ( '' !== $link_error ) {
+					$errors[ $column ] = $link_error;
+				}
+			}
+
 			if ( 'relation' === $field['type'] && '' === Entities::get( $field['entity'] )->repository()->label( (int) $value ) ) {
 				/* translators: %s: field label. */
 				$errors[ $column ] = sprintf( __( 'Please choose a valid %s.', 'business-equip-crm' ), strtolower( $field['label'] ) );
@@ -162,6 +173,13 @@ final class Fields {
 					$items .= '<li><a href="' . esc_url( 'https://github.com/' . $repo ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $repo ) . '</a></li>';
 				}
 				return '<ul class="be-crm__repo-list">' . $items . '</ul>';
+			case 'links':
+				$items = '';
+				foreach ( self::links( $value ) as $link ) {
+					$label  = '' !== $link['name'] ? $link['name'] : preg_replace( '#^https?://#', '', $link['url'] );
+					$items .= '<li><a href="' . esc_url( $link['url'] ) . '" title="' . esc_attr( $link['url'] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $label ) . '</a></li>';
+				}
+				return '<ul class="be-crm__link-list">' . $items . '</ul>';
 			case 'relation':
 				$entity = Entities::get( $field['entity'] );
 				$label  = $entity->repository()->label( (int) $value );
@@ -198,6 +216,14 @@ final class Fields {
 				return self::format_duration( (int) $value );
 			case 'repos':
 				return implode( ', ', self::lines( (string) $value ) );
+			case 'links':
+				return implode(
+					', ',
+					array_map(
+						static fn( array $link ): string => '' !== $link['name'] ? $link['name'] . ' (' . $link['url'] . ')' : $link['url'],
+						self::links( $value )
+					)
+				);
 			case 'select':
 				return (string) ( $field['options'][ $value ] ?? $value );
 			case 'lookup':
@@ -240,6 +266,8 @@ final class Fields {
 			echo '<label for="' . esc_attr( $id ) . '" class="be-crm__check">';
 			echo '<input type="checkbox" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value="1"' . checked( '1', $value, false ) . '> ';
 			echo esc_html( $field['label'] ) . '</label>';
+		} elseif ( 'links' === $field['type'] ) {
+			self::links_control( $id, $name, $field, $value );
 		} else {
 			echo '<label for="' . esc_attr( $id ) . '">' . esc_html( $field['label'] );
 			if ( $required ) {
@@ -461,6 +489,178 @@ final class Fields {
 		}
 
 		return implode( "\n", $repos );
+	}
+
+	/**
+	 * Read a stored or submitted list of links.
+	 *
+	 * Links are stored one per line as the URL, a tab and the (optional) name.
+	 *
+	 * @param mixed $value Stored text, or an array of arrays with url and name.
+	 * @return array<int, array{name: string, url: string}>
+	 */
+	public static function links( $value ): array {
+		$rows = $value;
+		if ( ! is_array( $rows ) ) {
+			$rows = array();
+			foreach ( explode( "\n", is_scalar( $value ) ? (string) $value : '' ) as $line ) {
+				$parts  = explode( "\t", $line, 2 );
+				$rows[] = array(
+					'url'  => $parts[0],
+					'name' => $parts[1] ?? '',
+				);
+			}
+		}
+
+		$links = array();
+		foreach ( $rows as $row ) {
+			$row  = is_array( $row ) ? $row : array( 'url' => $row );
+			$url  = isset( $row['url'] ) && is_scalar( $row['url'] ) ? trim( (string) $row['url'] ) : '';
+			$name = isset( $row['name'] ) && is_scalar( $row['name'] ) ? trim( (string) $row['name'] ) : '';
+			if ( '' !== $url || '' !== $name ) {
+				$links[] = array(
+					'name' => $name,
+					'url'  => $url,
+				);
+			}
+		}
+
+		return $links;
+	}
+
+	/**
+	 * Sanitise a list of links into its stored form, dropping empty rows.
+	 *
+	 * Addresses that are not web links are kept (as plain text) so validation can report them.
+	 *
+	 * @param mixed $raw Raw value.
+	 * @return string
+	 */
+	private static function sanitize_links( $raw ): string {
+		$lines = array();
+		foreach ( self::links( $raw ) as $link ) {
+			$url  = self::web_url( $link['url'] );
+			$url  = '' !== $url ? $url : sanitize_text_field( $link['url'] );
+			$name = sanitize_text_field( $link['name'] );
+			if ( '' !== $url || '' !== $name ) {
+				$lines[] = $url . "\t" . $name;
+			}
+		}
+
+		return implode( "\n", $lines );
+	}
+
+	/**
+	 * Clean a web address, adding https:// when it was left out.
+	 *
+	 * @param string $url Typed address.
+	 * @return string http(s) URL, or '' if the value is not a web address.
+	 */
+	private static function web_url( string $url ): string {
+		if ( '' === $url || preg_match( '/\s/', $url ) ) {
+			return '';
+		}
+
+		$full = self::with_scheme( $url );
+		$host = (string) wp_parse_url( $full, PHP_URL_HOST );
+
+		// Without a typed scheme, a single word such as "homepage" or an email address is not a web address.
+		$is_bare = $full !== $url;
+		$is_host = 'localhost' === $host || str_contains( $host, '.' );
+		if ( '' === $host || ( $is_bare && ( ! $is_host || null !== wp_parse_url( $full, PHP_URL_USER ) ) ) ) {
+			return '';
+		}
+
+		return esc_url_raw( $full, array( 'http', 'https' ) );
+	}
+
+	/**
+	 * Check a list of links.
+	 *
+	 * @param array<int, array{name: string, url: string}> $links Links.
+	 * @return string Error message, or '' when every link is fine.
+	 */
+	private static function links_error( array $links ): string {
+		$messages = array();
+		$invalid  = array();
+
+		foreach ( $links as $link ) {
+			if ( '' === $link['url'] ) {
+				/* translators: %s: link name. */
+				$messages[] = sprintf( __( 'Please enter the URL for "%s".', 'business-equip-crm' ), $link['name'] );
+			} elseif ( '' === self::web_url( $link['url'] ) ) {
+				$invalid[] = $link['url'];
+			}
+		}
+
+		if ( $invalid ) {
+			/* translators: %s: values that are not web addresses. */
+			$messages[] = sprintf( __( 'These are not web addresses: %s.', 'business-equip-crm' ), implode( ', ', $invalid ) );
+		}
+
+		return implode( ' ', $messages );
+	}
+
+	/**
+	 * Echo the rows of name and URL inputs for a list of links.
+	 *
+	 * There is always one empty row, so a link can be added without JavaScript.
+	 *
+	 * @param string               $id    Element ID.
+	 * @param string               $name  Input name.
+	 * @param array<string, mixed> $field Field definition.
+	 * @param string               $value Current value.
+	 * @return void
+	 */
+	private static function links_control( string $id, string $name, array $field, string $value ): void {
+		$links   = self::links( $value );
+		$links[] = array(
+			'name' => '',
+			'url'  => '',
+		);
+
+		echo '<fieldset class="be-crm__links" id="' . esc_attr( $id ) . '" data-links data-next="' . esc_attr( (string) count( $links ) ) . '">';
+		echo '<legend>' . esc_html( $field['label'] ) . '</legend>';
+		echo '<div data-links-rows>';
+		foreach ( $links as $index => $link ) {
+			self::link_row( $id, $name, (string) $index, $link );
+		}
+		echo '</div>';
+		echo '<template>';
+		self::link_row(
+			$id,
+			$name,
+			'__index__',
+			array(
+				'name' => '',
+				'url'  => '',
+			)
+		);
+		echo '</template>';
+		echo '<button type="button" class="be-crm__button be-crm__button--small" data-links-add hidden>' . esc_html__( 'Add another link', 'business-equip-crm' ) . '</button>';
+		echo '</fieldset>';
+	}
+
+	/**
+	 * Echo one row of link inputs.
+	 *
+	 * @param string                           $id    Element ID of the list.
+	 * @param string                           $name  Input name of the list.
+	 * @param string                           $index Row index.
+	 * @param array{name: string, url: string} $link  Link.
+	 * @return void
+	 */
+	private static function link_row( string $id, string $name, string $index, array $link ): void {
+		$row_id   = $id . '-' . $index;
+		$row_name = $name . '[' . $index . ']';
+
+		echo '<div class="be-crm__link-row" data-links-row>';
+		echo '<div><label for="' . esc_attr( $row_id . '-name' ) . '">' . esc_html__( 'Name (optional)', 'business-equip-crm' ) . '</label>';
+		echo '<input type="text" id="' . esc_attr( $row_id . '-name' ) . '" name="' . esc_attr( $row_name . '[name]' ) . '" value="' . esc_attr( $link['name'] ) . '"></div>';
+		echo '<div><label for="' . esc_attr( $row_id . '-url' ) . '">' . esc_html__( 'URL', 'business-equip-crm' ) . '</label>';
+		echo '<input type="text" inputmode="url" id="' . esc_attr( $row_id . '-url' ) . '" name="' . esc_attr( $row_name . '[url]' ) . '" value="' . esc_attr( $link['url'] ) . '" placeholder="https://"></div>';
+		echo '<button type="button" class="be-crm__button be-crm__button--small" data-links-remove hidden aria-label="' . esc_attr__( 'Remove this link', 'business-equip-crm' ) . '">' . esc_html__( 'Remove', 'business-equip-crm' ) . '</button>';
+		echo '</div>';
 	}
 
 	/**

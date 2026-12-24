@@ -201,6 +201,51 @@
 		} );
 	}
 
+	/**
+	 * Add and remove rows in a list of links (data-links).
+	 *
+	 * @param {HTMLElement} root CRM root element.
+	 */
+	function initLinks( root ) {
+		root.querySelectorAll( '[data-links]' ).forEach( function ( list ) {
+			var rows = list.querySelector( '[data-links-rows]' );
+			var template = list.querySelector( 'template' );
+			var add = list.querySelector( '[data-links-add]' );
+			var next = parseInt( list.getAttribute( 'data-next' ), 10 );
+
+			function addRow() {
+				var holder = document.createElement( 'div' );
+				holder.innerHTML = template.innerHTML.replace( /__index__/g, String( next ) );
+				next += 1;
+
+				var row = holder.firstElementChild;
+				row.querySelector( '[data-links-remove]' ).hidden = false;
+				rows.appendChild( row );
+				row.querySelector( 'input' ).focus();
+			}
+
+			add.hidden = false;
+			rows.querySelectorAll( '[data-links-remove]' ).forEach( function ( button ) {
+				button.hidden = false;
+			} );
+
+			add.addEventListener( 'click', addRow );
+
+			rows.addEventListener( 'click', function ( event ) {
+				var button = event.target.closest( '[data-links-remove]' );
+				if ( ! button ) {
+					return;
+				}
+				button.closest( '[data-links-row]' ).remove();
+				if ( rows.children.length ) {
+					add.focus();
+				} else {
+					addRow();
+				}
+			} );
+		} );
+	}
+
 	function init() {
 		var root = document.getElementById( 'be-crm' );
 		if ( ! root ) {
@@ -216,6 +261,7 @@
 		initDefaultFrom( root );
 		initSelectAll( root );
 		initFileSize( root );
+		initLinks( root );
 	}
 
 	if ( document.readyState === 'loading' ) {

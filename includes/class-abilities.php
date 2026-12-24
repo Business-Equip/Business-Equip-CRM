@@ -508,6 +508,29 @@ final class Abilities {
 				$description .= ' ' . __( '(GitHub repositories, one per line, as owner/repo or a github.com link; returned as owner/repo lines; sending a value replaces the whole list)', 'business-equip-crm' );
 				break;
 
+			case 'links':
+				$schema       = array(
+					'type'  => $nullable ? array( 'array', 'null' ) : 'array',
+					'items' => array(
+						'type'                 => 'object',
+						'properties'           => array(
+							'name' => array(
+								'type'        => 'string',
+								'description' => __( 'Optional name to show for the link.', 'business-equip-crm' ),
+							),
+							'url'  => array(
+								'type'        => 'string',
+								'description' => __( 'Web address (http or https).', 'business-equip-crm' ),
+								'minLength'   => 1,
+							),
+						),
+						'required'             => array( 'url' ),
+						'additionalProperties' => false,
+					),
+				);
+				$description .= ' ' . __( '(any number of links; sending a value replaces the whole list, so include the links to keep)', 'business-equip-crm' );
+				break;
+
 			case 'date':
 				$schema       = array(
 					'type'    => $nullable ? array( 'string', 'null' ) : 'string',

@@ -531,7 +531,8 @@ body.be-crm-app {
 	font: inherit;
 }
 
-.be-crm__field--textarea {
+.be-crm__field--textarea,
+.be-crm__field--links {
 	grid-column: 1 / -1;
 }
 
@@ -576,16 +577,62 @@ body.be-crm-app {
 	margin: 0;
 }
 
-.be-crm__detail--textarea {
+.be-crm__detail--textarea,
+.be-crm__detail--links {
 	grid-column: 1 / -1;
 }
 
+.be-crm__links {
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.be-crm__links legend {
+	margin-bottom: 0.25rem;
+	padding: 0;
+	font-weight: 600;
+}
+
+.be-crm__link-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+	align-items: end;
+	gap: 0.75rem;
+	margin-bottom: 0.75rem;
+}
+
+.be-crm__link-row label {
+	color: var(--be-crm-muted);
+	font-size: 0.875em;
+	font-weight: 400;
+}
+
+.be-crm__link-list a {
+	overflow-wrap: anywhere;
+}
+
+@media (max-width: 700px) {
+	.be-crm__link-row {
+		grid-template-columns: minmax(0, 1fr);
+		padding-bottom: 0.75rem;
+		border-bottom: 1px solid var(--be-crm-border);
+	}
+
+	.be-crm__link-row .be-crm__button {
+		justify-self: start;
+	}
+}
+
+.be-crm__link-list,
 .be-crm__repo-list {
 	margin: 0;
 	padding: 0;
 	list-style: none;
 }
 
+.be-crm__link-list li + li,
 .be-crm__repo-list li + li {
 	margin-top: 0.25rem;
 }
