@@ -27,7 +27,7 @@ delete_metadata( 'user', 0, 'be_crm_list_state', '', true );
 delete_option( 'be_crm_db_version' );
 
 if ( defined( 'BE_CRM_REMOVE_DATA' ) && BE_CRM_REMOVE_DATA ) {
-	foreach ( array( 'organisations', 'contacts', 'projects', 'products', 'actions', 'time_entries', 'notes', 'files', 'lookups' ) as $be_crm_table ) {
+	foreach ( array( 'organisations', 'contacts', 'contact_roles', 'projects', 'products', 'actions', 'time_entries', 'notes', 'files', 'lookups' ) as $be_crm_table ) {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Removing the plugin's own tables on uninstall.
 		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'be_crm_' . $be_crm_table ) );
 	}

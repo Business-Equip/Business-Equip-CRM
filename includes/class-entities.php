@@ -71,6 +71,7 @@ final class Entities {
 		return array(
 			'organisations' => array( self::class, 'organisations' ),
 			'contacts'      => array( self::class, 'contacts' ),
+			'contact_roles' => array( self::class, 'contact_roles' ),
 			'projects'      => array( self::class, 'projects' ),
 			'products'      => array( self::class, 'products' ),
 			'actions'       => array( self::class, 'actions' ),
@@ -158,10 +159,20 @@ final class Entities {
 			search_columns: array( 'name', 'town', 'postcode', 'email', 'phone', 'website' ),
 			filters: array( 'type', 'status' ),
 			children: array(
+				// Both are shown together by the Contact_Roles panel.
 				array(
 					'entity'        => 'contacts',
 					'foreign_key'   => 'organisation_id',
 					'blocks_delete' => true,
+					'panel'         => false,
+				),
+				array(
+					'entity'          => 'contact_roles',
+					'foreign_key'     => 'organisation_id',
+					'blocks_delete'   => false,
+					'delete_with'     => true,
+					'panel'           => false,
+					'summary_columns' => array( 'contact_id', 'role', 'start_date', 'end_date' ),
 				),
 				array(
 					'entity'        => 'projects',
@@ -221,10 +232,20 @@ final class Entities {
 					'label' => __( 'Last name', 'business-equip-crm' ),
 					'type'  => 'text',
 				),
-				'organisation_id' => self::organisation_field(),
+				'organisation_id' => array_merge(
+					self::organisation_field(),
+					array(
+						'hint'           => __( 'The main organisation. Save the contact, then use "Link to an organisation" on their page to add others.', 'business-equip-crm' ),
+						'also_linked_by' => array(
+							'entity' => 'contact_roles',
+							'key'    => 'contact_id',
+						),
+					)
+				),
 				'job_title'       => array(
 					'label' => __( 'Job title', 'business-equip-crm' ),
 					'type'  => 'text',
+					'hint'  => __( 'The role at the main organisation.', 'business-equip-crm' ),
 				),
 				'email'           => array(
 					'label' => __( 'Email', 'business-equip-crm' ),
@@ -249,11 +270,75 @@ final class Entities {
 			filters: array( 'organisation_id' ),
 			children: array(
 				array(
+					'entity'          => 'contact_roles',
+					'foreign_key'     => 'contact_id',
+					'blocks_delete'   => false,
+					'delete_with'     => true,
+					'panel'           => false,
+					'summary_columns' => array( 'organisation_id', 'role', 'start_date', 'end_date' ),
+				),
+				array(
 					'entity'        => 'projects',
 					'foreign_key'   => 'contact_id',
 					'blocks_delete' => false,
 				),
 			),
+		);
+	}
+
+	/**
+	 * Contact roles: a contact's role at an organisation, with optional start and end dates.
+	 *
+	 * @return Entity
+	 */
+	private static function contact_roles(): Entity {
+		return new Entity(
+			key: 'contact_roles',
+			singular: __( 'Contact role', 'business-equip-crm' ),
+			plural: __( 'Contact roles', 'business-equip-crm' ),
+			fields: array(
+				'contact_id'      => array(
+					'label'    => __( 'Contact', 'business-equip-crm' ),
+					'type'     => 'relation',
+					'entity'   => 'contacts',
+					'required' => true,
+				),
+				'organisation_id' => self::organisation_field(),
+				'role'            => array(
+					'label' => __( 'Role', 'business-equip-crm' ),
+					'type'  => 'text',
+				),
+				'start_date'      => array(
+					'label' => __( 'Start date', 'business-equip-crm' ),
+					'type'  => 'date',
+				),
+				'end_date'        => array(
+					'label' => __( 'End date', 'business-equip-crm' ),
+					'type'  => 'date',
+					'hint'  => __( 'Leave empty while the role is current. Ended roles are kept as history.', 'business-equip-crm' ),
+				),
+			),
+			title_fields: array( 'role' ),
+			list_columns: array( 'role', 'contact_id', 'organisation_id', 'start_date', 'end_date' ),
+			search_columns: array( 'role' ),
+			filters: array( 'contact_id', 'organisation_id' ),
+			title: static function ( array $row ): string {
+				$contact      = self::get( 'contacts' )->repository()->label( (int) ( $row['contact_id'] ?? 0 ) );
+				$organisation = self::get( 'organisations' )->repository()->label( (int) ( $row['organisation_id'] ?? 0 ) );
+				if ( empty( $row['role'] ) ) {
+					/* translators: 1: contact name, 2: organisation name. */
+					return sprintf( __( '%1$s at %2$s', 'business-equip-crm' ), $contact, $organisation );
+				}
+
+				/* translators: 1: contact name, 2: role, 3: organisation name. */
+				return sprintf( __( '%1$s, %2$s at %3$s', 'business-equip-crm' ), $contact, $row['role'], $organisation );
+			},
+			validate: static function ( array $data ): array {
+				if ( ! empty( $data['start_date'] ) && ! empty( $data['end_date'] ) && $data['end_date'] < $data['start_date'] ) {
+					return array( 'end_date' => __( 'The end date cannot be before the start date.', 'business-equip-crm' ) );
+				}
+				return array();
+			},
 		);
 	}
 
@@ -482,7 +567,7 @@ final class Entities {
 	}
 
 	/**
-	 * Check that a chosen contact belongs to the chosen organisation.
+	 * Check that a chosen contact is linked to the chosen organisation, as its main one or through a role.
 	 *
 	 * @param array<string, mixed> $data Sanitised data.
 	 * @return array<string, string>
@@ -504,8 +589,8 @@ final class Entities {
 			return array();
 		}
 
-		$related = self::get( $entity )->repository()->find( (int) $data[ $column ] );
-		if ( $related && (int) $related['organisation_id'] !== (int) $data['organisation_id'] ) {
+		$repo = self::get( $entity )->repository();
+		if ( $repo->find( (int) $data[ $column ] ) && ! $repo->is_linked( (int) $data[ $column ], 'organisation_id', (int) $data['organisation_id'] ) ) {
 			return array(
 				/* translators: %s: record type, e.g. Contact. */
 				$column => sprintf( __( 'That %s belongs to a different organisation.', 'business-equip-crm' ), strtolower( self::get( $entity )->singular ) ),

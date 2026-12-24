@@ -3,7 +3,7 @@
  * Plugin Name:       Business Equip CRM
  * Plugin URI:        https://github.com/businessequip/Business-Equip-CRM
  * Description:       A lightweight CRM for managing Organisations, Contacts, Projects, Products, Actions and Notes through the [be_crm] shortcode.
- * Version:           2.17.0
+ * Version:           2.18.0
  * Requires at least: 6.2
  * Requires PHP:      8.0
  * Author:            Business Equip
@@ -20,8 +20,8 @@ namespace BusinessEquip\CRM;
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'BE_CRM_VERSION', '2.17.0' );
-define( 'BE_CRM_DB_VERSION', '11' );
+define( 'BE_CRM_VERSION', '2.18.0' );
+define( 'BE_CRM_DB_VERSION', '12' );
 define( 'BE_CRM_FILE', __FILE__ );
 define( 'BE_CRM_PATH', plugin_dir_path( __FILE__ ) );
 define( 'BE_CRM_URL', plugin_dir_url( __FILE__ ) );

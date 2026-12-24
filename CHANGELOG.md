@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.18.0] - 2026-12-24
+
+### Added
+- **Contacts at more than one organisation.** A new contact role links a contact to an organisation with a role and optional start and end dates. Use **Link to an organisation** on a contact, or **Link existing contact** on an organisation. Ended roles stay in the list as history.
+- Contact pages list all their organisations, and organisation pages list everyone linked to them, with role, email, phone and dates. The contacts list shows a contact's other current organisations, and its organisation filter finds linked contacts too.
+- AI tools to search, read, create and update contact roles.
+- `be_crm_before_related` action and `be_crm_saved_url` filter.
+
+### Changed
+- A project can use any contact linked to its organisation, not only those whose main organisation it is.
+- The organisation and job title on a contact are now the main ones. The job title and the role at the main organisation are kept in step.
+- An organisation cannot be deleted while any contact is linked to it. Deleting a contact deletes its roles.
+- Database version 12 adds the `contact_roles` table and gives every existing contact a role at its organisation, using the job title. Start dates are left empty.
+
 ## [2.17.0] - 2026-12-24
 
 ### Added

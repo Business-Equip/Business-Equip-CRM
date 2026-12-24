@@ -87,6 +87,17 @@ PRIMARY KEY  (id),
 KEY organisation_id (organisation_id),
 KEY last_name (last_name)",
 
+			'contact_roles' => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+contact_id bigint(20) unsigned NOT NULL,
+organisation_id bigint(20) unsigned NOT NULL,
+role varchar(100) NOT NULL DEFAULT '',
+start_date date DEFAULT NULL,
+end_date date DEFAULT NULL,
+{$audit}
+PRIMARY KEY  (id),
+KEY contact_organisation (contact_id,organisation_id),
+KEY organisation_id (organisation_id)",
+
 			'projects'      => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 organisation_id bigint(20) unsigned NOT NULL,
 contact_id bigint(20) unsigned DEFAULT NULL,

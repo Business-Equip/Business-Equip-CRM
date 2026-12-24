@@ -23,6 +23,8 @@ defined( 'ABSPATH' ) || exit;
  * - default   (mixed)  Default value for new records.
  * - filter_by (string) For relation: field on this form that narrows the options (e.g. organisation_id).
  * - show_if   (array)  field => value; only show this field when that field has that value.
+ * - also_linked_by (array) For relation: a link table that adds more related records. entity: the link
+ *                      entity, which has the same column as this field; key: its column holding this record's ID.
  */
 final class Entity {
 
@@ -37,7 +39,9 @@ final class Entity {
 	 * @param string[]                            $list_columns   Columns shown in the list table.
 	 * @param string[]                            $search_columns Columns searched by the list search box.
 	 * @param string[]                            $filters        Columns offered as list filters (select/lookup/relation).
-	 * @param array<int, array<string, mixed>>    $children       Related records: entity, foreign_key, blocks_delete.
+	 * @param array<int, array<string, mixed>>    $children       Related records: entity, foreign_key, blocks_delete, and optionally
+	 *                                                            delete_with (delete them with this record), panel (false to leave
+	 *                                                            them off the record page) and summary_columns (for AI clients).
 	 * @param string                              $order_by       Default list sort column (defaults to the first title field).
 	 * @param callable|null                       $prepare        Adjusts sanitised data before saving: fn( array $data ): array.
 	 * @param callable|null                       $validate       Extra validation: fn( array $data ): array of field => message.
