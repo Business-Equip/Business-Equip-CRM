@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.22.0] - 2026-12-24
+
+### Added
+- **Links on organisations, contacts, projects and products**, as well as actions. Each record can have any number of links.
+- **Link types.** Each link has a type chosen from a dropdown, such as Website, LinkedIn, Facebook, Instagram or Xero Account. Choosing **Other** shows a box for typing what the link is.
+- **Link types under Settings.** Add, rename, reorder and deactivate link types, and tick which records each one can be used on.
+- The AI tools can read and set links and their types on all five record types, and list the link types.
+
+### Changed
+- The Website field on organisations and the URL field on products are now links. Existing addresses are carried over as Website links, and the products list shows a Links column in place of URL.
+- Links on actions use a link type instead of an optional name. Existing action links are kept as Other, with their name.
+- Links show the type (or the name typed for Other) followed by the address.
+- AI tools: `website` on organisations and `url` on products are replaced by `links`.
+- Database version 15 adds the `links` table and `entities` on lookups. The old `website`, `url` and action `links` columns are left in place but no longer used.
+
 ## [2.21.0] - 2026-12-24
 
 ### Added

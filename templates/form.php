@@ -38,7 +38,7 @@ $be_crm_title  = $data['id']
 	<div class="be-crm__fields">
 		<?php
 		foreach ( $be_crm_entity->fields as $be_crm_column => $be_crm_field ) {
-			Fields::input( $be_crm_column, $be_crm_field, $data['values'][ $be_crm_column ] ?? null, $data['errors'][ $be_crm_column ] ?? '' );
+			Fields::input( $be_crm_column, $be_crm_field, $data['values'][ $be_crm_column ] ?? null, $data['errors'][ $be_crm_column ] ?? '', $be_crm_entity->key );
 		}
 		?>
 	</div>

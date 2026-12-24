@@ -203,6 +203,15 @@
 	}
 
 	/**
+	 * Show a link's free-text name only while its type is "Other".
+	 *
+	 * @param {HTMLElement} row Link row.
+	 */
+	function updateLinkName( row ) {
+		row.querySelector( '[data-links-name]' ).hidden = row.querySelector( '[data-links-type]' ).value !== 'other';
+	}
+
+	/**
 	 * Add and remove rows in a list of links (data-links).
 	 *
 	 * @param {HTMLElement} root CRM root element.
@@ -222,7 +231,8 @@
 				var row = holder.firstElementChild;
 				row.querySelector( '[data-links-remove]' ).hidden = false;
 				rows.appendChild( row );
-				row.querySelector( 'input' ).focus();
+				updateLinkName( row );
+				row.querySelector( 'select' ).focus();
 			}
 
 			add.hidden = false;
@@ -230,7 +240,15 @@
 				button.hidden = false;
 			} );
 
+			rows.querySelectorAll( '[data-links-row]' ).forEach( updateLinkName );
+
 			add.addEventListener( 'click', addRow );
+
+			rows.addEventListener( 'change', function ( event ) {
+				if ( event.target.matches( '[data-links-type]' ) ) {
+					updateLinkName( event.target.closest( '[data-links-row]' ) );
+				}
+			} );
 
 			rows.addEventListener( 'click', function ( event ) {
 				var button = event.target.closest( '[data-links-remove]' );

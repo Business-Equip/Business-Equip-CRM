@@ -130,7 +130,7 @@ final class Controller {
 		$input = isset( $_POST['be_crm'] ) && is_array( $_POST['be_crm'] ) ? wp_unslash( $_POST['be_crm'] ) : array();
 		$data  = Fields::sanitize_input( $entity, $input );
 
-		$errors = Fields::validate( $entity, $data );
+		$errors = Fields::validate( $entity, $data, $existing ?? array() );
 		if ( ! empty( $errors ) ) {
 			Notices::add( 'error', __( 'Please correct the highlighted fields.', 'business-equip-crm' ) );
 			Notices::set_form_state( $errors, $data );

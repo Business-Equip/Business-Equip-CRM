@@ -74,10 +74,13 @@ final class Ability_Handlers {
 		$lists = array();
 		foreach ( array_keys( Lookups::lists() ) as $list_key ) {
 			$lists[ $list_key ] = array_map(
-				static fn( array $row ): array => array(
-					'id'     => (int) $row['id'],
-					'label'  => (string) $row['label'],
-					'active' => (bool) (int) $row['is_active'],
+				static fn( array $row ): array => array_merge(
+					array(
+						'id'     => (int) $row['id'],
+						'label'  => (string) $row['label'],
+						'active' => (bool) (int) $row['is_active'],
+					),
+					Links::LIST_KEY === $list_key ? array( 'record_types' => Links::type_entities( $row ) ) : array()
 				),
 				Lookups::all( $list_key )
 			);
@@ -96,7 +99,7 @@ final class Ability_Handlers {
 			'record_types' => $record_types,
 			'lists'        => $lists,
 			'users'        => $users,
-			'notes'        => __( 'Notes can be added to any record with be-crm-add-note and are returned by the get tools. Records cannot be deleted through these tools. Every change made through an update tool is also written as a note on the record. An organisation is required on contacts, projects, products and actions; a linked project, product or action must belong to the same organisation, and a linked contact must be linked to it. A contact can belong to several organisations: organisation_id and job_title on the contact are the main one, and each contact role links the contact to an organisation with a role and optional start and end dates. The contact holds the main email; an extra address used at another organisation goes in the email of that contact role, and contact search finds it. is_primary on a contact role marks the one primary contact of its organisation; setting it replaces the previous one. To link an existing person to another organisation create a contact role, not a second contact. When someone leaves, set the end_date of the role so the history is kept. Money is in GBP. Time entries record time spent for an organisation (the client), optionally on one of its projects and/or actions; the date defaults to today only on the CRM form, so always send work_date, and user_id defaults to the signed-in user.', 'business-equip-crm' ),
+			'notes'        => __( 'Notes can be added to any record with be-crm-add-note and are returned by the get tools. Records cannot be deleted through these tools. Every change made through an update tool is also written as a note on the record. An organisation is required on contacts, projects, products and actions; a linked project, product or action must belong to the same organisation, and a linked contact must be linked to it. A contact can belong to several organisations: organisation_id and job_title on the contact are the main one, and each contact role links the contact to an organisation with a role and optional start and end dates. The contact holds the main email; an extra address used at another organisation goes in the email of that contact role, and contact search finds it. is_primary on a contact role marks the one primary contact of its organisation; setting it replaces the previous one. To link an existing person to another organisation create a contact role, not a second contact. When someone leaves, set the end_date of the role so the history is kept. Websites, social media pages and other web addresses are held in links on organisations, contacts, projects, products and actions: each has a type from the link_type list, which says which record types it can be used on, or type_id 0 (Other) with a free-text name. Money is in GBP. Time entries record time spent for an organisation (the client), optionally on one of its projects and/or actions; the date defaults to today only on the CRM form, so always send work_date, and user_id defaults to the signed-in user.', 'business-equip-crm' ),
 			'current_user' => wp_get_current_user()->display_name,
 		);
 	}
@@ -319,7 +322,7 @@ final class Ability_Handlers {
 		}
 
 		$data   = Fields::sanitize_input( $entity, self::raw_values( $merged ) );
-		$errors = self::validate( $entity, $input, $data );
+		$errors = self::validate( $entity, $input, $data, $existing );
 		if ( ! empty( $errors ) ) {
 			return self::invalid( $errors );
 		}
@@ -446,7 +449,7 @@ final class Ability_Handlers {
 	 */
 	private static function typed( array $field, $value ) {
 		if ( 'links' === $field['type'] ) {
-			return Fields::links( $value );
+			return Links::for_client( $value );
 		}
 
 		if ( 'checkbox' === $field['type'] ) {
@@ -481,9 +484,10 @@ final class Ability_Handlers {
 	 * @param Entity               $entity Entity.
 	 * @param array<string, mixed> $input  Values sent by the client.
 	 * @param array<string, mixed> $data   Sanitised values.
+	 * @param array<string, mixed> $existing Stored record being changed, if any.
 	 * @return array<string, string> Column => error message.
 	 */
-	private static function validate( Entity $entity, array $input, array $data ): array {
+	private static function validate( Entity $entity, array $input, array $data, array $existing = array() ): array {
 		$errors = array();
 		foreach ( $input as $column => $value ) {
 			$field = $entity->field( (string) $column );
@@ -500,7 +504,7 @@ final class Ability_Handlers {
 			}
 		}
 
-		return array_merge( Fields::validate( $entity, $data ), $errors );
+		return array_merge( Fields::validate( $entity, $data, $existing ), $errors );
 	}
 
 	/**

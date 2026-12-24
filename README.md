@@ -36,15 +36,16 @@ The CRM page is automatically excluded from page caching and marked `noindex`.
 | Area | What you can do |
 | --- | --- |
 | Dashboard | Record counts, open actions (overdue highlighted, "Mark done" button), annual renewals due this month and next |
-| Organisations | Name, type, status, address, phone, email, website, hourly rate. Shows its contacts, projects, products, actions, time entries and notes. "Record time" and "Time report" buttons |
+| Organisations | Name, type, status, address, phone, email, hourly rate, links. Shows its contacts, projects, products, actions, time entries and notes. "Record time" and "Time report" buttons |
 | Contacts | Name, main organisation, job title, email, phone, mobile. Can be linked to any number of organisations, each with a role, an optional email and start and end dates, and whether they are its primary contact |
-| Projects | Name, organisation, contact, status, start/due dates, value, hourly rate (starts as the client's rate), GitHub repositories (one per line, shown as links), description. Shows its products, actions and time entries, the total time recorded and a "Record time" button. **Files** panel for uploading documents and images |
-| Products | Name, URL, organisation, project, product type, platform, environment (PRD/STG/DEV), environment name, PHP version, WP version, live since, renewal price, billing cycle, renewal month (annual only), status. Shows its actions |
-| Actions | Title, organisation, optional project and/or product, assigned user, due date, priority, status, details, any number of links (each a URL with an optional name). "Mark done" / "Reopen". Shows its time entries, the total time recorded and a "Record time" button |
+| Projects | Name, organisation, contact, status, start/due dates, value, hourly rate (starts as the client's rate), GitHub repositories (one per line, shown as links), description, links. Shows its products, actions and time entries, the total time recorded and a "Record time" button. **Files** panel for uploading documents and images |
+| Products | Name, organisation, project, product type, platform, environment (PRD/STG/DEV), environment name, PHP version, WP version, live since, renewal price, billing cycle, renewal month (annual only), status, links. Shows its actions |
+| Actions | Title, organisation, optional project and/or product, assigned user, due date, priority, status, details, links. "Mark done" / "Reopen". Shows its time entries, the total time recorded and a "Record time" button |
 | Time | Time entries: date, time spent, organisation (the client), optional project and/or action, work done, who it is recorded for, billable, invoiced. Time can be typed as `1:30`, `1.5`, `1h 30m` or `45m` |
 | Time reports | Time recorded in a day, week or month, by client and broken down by project and action, with total, billable and non-billable time in hours and minutes and in decimal hours. Filter by client, person and billable; optionally list each entry; print or download as CSV for invoicing |
 | Notes | Add and delete notes on any record |
-| Settings | Add, rename, reorder and deactivate product types and platforms. AI access status and connection address |
+| Links | Any number of web addresses on organisations, contacts, projects, products and actions. Each has a link type (Website, LinkedIn, Xero Account and so on), or Other with a free-text name |
+| Settings | Add, rename, reorder and deactivate product types, platforms and link types, and choose which records each link type can be used on. AI access status and connection address |
 | AI access | Claude and other AI assistants can search, read, create and edit records over MCP (see below) |
 
 Every list has search, filters and pagination. Each list remembers your last search and filters until you click **Clear**, and how many records to show per page (25, 50, 100, 250 or All). Dropdowns for contacts, projects and products are narrowed to the chosen organisation.
@@ -85,7 +86,7 @@ The status of each part, and the connection address for your site, are shown on 
 
 | Tool | What it does |
 | --- | --- |
-| `be-crm-describe-crm` | Record types, fields, allowed values, product types, platforms and users (with IDs). The assistant should call this first. |
+| `be-crm-describe-crm` | Record types, fields, allowed values, product types, platforms, link types and users (with IDs). The assistant should call this first. |
 | `be-crm-get-dashboard` | Record counts, next open actions (overdue first), annual renewals this month and next |
 | `be-crm-search-…` | Search organisations, contacts, contact roles, projects, products, actions or time entries, with exact-match filters, sorting and paging |
 | `be-crm-get-…` | One record with all its fields, its linked records and its notes |
@@ -175,7 +176,7 @@ define( 'BE_CRM_REMOVE_DATA', true );
 
 ## Data
 
-Custom tables (prefix `wp_be_crm_`): `organisations`, `contacts`, `contact_roles` (links contacts to organisations), `projects`, `products`, `actions`, `time_entries` (time stored as whole minutes), `notes`, `files`, `lookups`. Uploaded files are kept in `wp-content/uploads/be-crm-files/` (random names, deny-all `.htaccess`) and served only to CRM users. On Nginx hosts such as WP Engine, ask the host to deny direct access to that folder as well.
+Custom tables (prefix `wp_be_crm_`): `organisations`, `contacts`, `contact_roles` (links contacts to organisations), `projects`, `products`, `actions`, `time_entries` (time stored as whole minutes), `notes`, `links`, `files`, `lookups`. Uploaded files are kept in `wp-content/uploads/be-crm-files/` (random names, deny-all `.htaccess`) and served only to CRM users. On Nginx hosts such as WP Engine, ask the host to deny direct access to that folder as well.
 
 ## Development
 

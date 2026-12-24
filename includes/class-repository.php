@@ -44,13 +44,13 @@ final class Repository {
 			ARRAY_A
 		);
 
-		return is_array( $row ) ? $row : null;
+		return is_array( $row ) ? $this->with_links( array( $row ) )[0] : null;
 	}
 
 	/**
 	 * Query a page of records.
 	 *
-	 * @param array<string, mixed> $args Query arguments: search, where (column => value), orderby, order, page, per_page (0 for all).
+	 * @param array<string, mixed> $args Query arguments: search, where (column => value), orderby, order, page, per_page (0 for all), links (false to leave out each record's links).
 	 * @return array{rows: array<int, array<string, mixed>>, total: int}
 	 */
 	public function query( array $args = array() ): array {
@@ -65,6 +65,7 @@ final class Repository {
 				'order'    => $this->entity->order,
 				'page'     => 1,
 				'per_page' => 25,
+				'links'    => true,
 			)
 		);
 
@@ -115,7 +116,7 @@ final class Repository {
 		$rows = $wpdb->get_results( $wpdb->prepare( $sql, $values ), ARRAY_A );
 
 		return array(
-			'rows'  => is_array( $rows ) ? $rows : array(),
+			'rows'  => $args['links'] ? $this->with_links( (array) $rows ) : (array) $rows,
 			'total' => $total,
 		);
 	}
@@ -131,6 +132,14 @@ final class Repository {
 	private function where_clause( string $column, string $value, string $operator = '=' ): array {
 		$operator = 'LIKE' === $operator ? 'LIKE' : '=';
 		$link     = $this->entity->field( $column )['also_linked_by'] ?? null;
+
+		if ( Links::column( $this->entity ) === $column ) {
+			return array(
+				"id IN ( SELECT object_id FROM %i WHERE object_type = %s AND ( url {$operator} %s OR name {$operator} %s ) )",
+				array( Schema::table_name( 'links' ), $this->entity->key, $value, $value ),
+			);
+		}
+
 		if ( null === $link ) {
 			return array( "%i {$operator} %s", array( $column, $value ) );
 		}
@@ -139,6 +148,43 @@ final class Repository {
 			"( %i {$operator} %s OR id IN ( SELECT %i FROM %i WHERE %i {$operator} %s ) )",
 			array( $column, $value, $link['key'], Entities::get( $link['entity'] )->table(), $column, $value ),
 		);
+	}
+
+	/**
+	 * Add each record's links to its links field.
+	 *
+	 * @param array<int, array<string, mixed>> $rows Records.
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function with_links( array $rows ): array {
+		$column = Links::column( $this->entity );
+		if ( null === $column ) {
+			return $rows;
+		}
+
+		$links = Links::for_records( $this->entity->key, array_map( 'intval', array_column( $rows, 'id' ) ) );
+		foreach ( $rows as &$row ) {
+			$row[ $column ] = $links[ (int) $row['id'] ] ?? array();
+		}
+		unset( $row );
+
+		return $rows;
+	}
+
+	/**
+	 * Take the links, which have their own table, out of a record's values.
+	 *
+	 * @param array<string, mixed> $data Column => value; the links are removed.
+	 * @return mixed Links, or null when they are not being changed.
+	 */
+	private function take_links( array &$data ) {
+		$column = Links::column( $this->entity );
+		$links  = null === $column ? null : ( $data[ $column ] ?? null );
+		if ( null !== $column ) {
+			unset( $data[ $column ] );
+		}
+
+		return $links;
 	}
 
 	/**
@@ -170,16 +216,23 @@ final class Repository {
 	public function insert( array $data ): int {
 		global $wpdb;
 
+		$links              = $this->take_links( $data );
 		$now                = current_time( 'mysql', true );
 		$data['created_at'] = $now;
 		$data['updated_at'] = $now;
 		$data['created_by'] = get_current_user_id();
 
 		$ok = $wpdb->insert( $this->entity->table(), $data );
+		$id = $ok ? (int) $wpdb->insert_id : 0;
 
 		self::$labels = array();
 
-		return $ok ? (int) $wpdb->insert_id : 0;
+		if ( $id && null !== $links && ! Links::save( $this->entity->key, $id, $links ) ) {
+			$this->delete( $id );
+			return 0;
+		}
+
+		return $id;
 	}
 
 	/**
@@ -192,11 +245,13 @@ final class Repository {
 	public function update( int $id, array $data ): bool {
 		global $wpdb;
 
+		$links              = $this->take_links( $data );
 		$data['updated_at'] = current_time( 'mysql', true );
 
 		self::$labels = array();
 
-		return false !== $wpdb->update( $this->entity->table(), $data, array( 'id' => $id ) );
+		return false !== $wpdb->update( $this->entity->table(), $data, array( 'id' => $id ) )
+			&& ( null === $links || Links::save( $this->entity->key, $id, $links ) );
 	}
 
 	/**
@@ -209,6 +264,10 @@ final class Repository {
 		global $wpdb;
 
 		self::$labels = array();
+
+		if ( null !== Links::column( $this->entity ) ) {
+			Links::delete( $this->entity->key, $id );
+		}
 
 		return (bool) $wpdb->delete( $this->entity->table(), array( 'id' => $id ), array( '%d' ) );
 	}
@@ -256,6 +315,7 @@ final class Repository {
 			array(
 				'per_page' => 0,
 				'orderby'  => $this->entity->title_fields[0] ?? 'id',
+				'links'    => false,
 			)
 		);
 		$options = array();
@@ -308,6 +368,6 @@ final class Repository {
 		return 'id' === $column
 			|| 'created_at' === $column
 			|| 'updated_at' === $column
-			|| isset( $this->entity->fields[ $column ] );
+			|| ( isset( $this->entity->fields[ $column ] ) && Links::column( $this->entity ) !== $column );
 	}
 }
