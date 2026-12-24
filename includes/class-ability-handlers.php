@@ -324,6 +324,9 @@ final class Ability_Handlers {
 			return self::invalid( $errors );
 		}
 
+		/** This filter is documented in includes/class-controller.php */
+		$data = (array) apply_filters( 'be_crm_update_data', $data, $entity, $existing );
+
 		$changes = self::changes( $entity, $existing, $data );
 		if ( empty( $changes ) ) {
 			return array(

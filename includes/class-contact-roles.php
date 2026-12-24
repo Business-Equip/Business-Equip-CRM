@@ -40,6 +40,8 @@ final class Contact_Roles {
 	public function register(): void {
 		add_action( 'be_crm_before_related', array( $this, 'panel' ), 10, 2 );
 		add_action( 'be_crm_saved', array( $this, 'sync' ), 10, 3 );
+		add_filter( 'be_crm_update_data', array( $this, 'change_main_organisation' ), 10, 3 );
+		add_filter( 'be_crm_operations', array( $this, 'add_operations' ) );
 		add_filter( 'be_crm_saved_url', array( $this, 'saved_url' ), 10, 3 );
 	}
 
@@ -151,6 +153,114 @@ final class Contact_Roles {
 				'contacts'   => $contacts,
 			)
 		);
+	}
+
+	/**
+	 * Register the "Make main" operation with the controller.
+	 *
+	 * @param array<string, callable> $operations Operations.
+	 * @return array<string, callable>
+	 */
+	public function add_operations( array $operations ): array {
+		$operations['role_make_main'] = array( $this, 'make_main' );
+
+		return $operations;
+	}
+
+	/**
+	 * Make a role's organisation the contact's main one, with the role as the job title
+	 * (nonce and capability already checked).
+	 *
+	 * @return string Redirect URL.
+	 */
+	public function make_main(): string {
+		$role_id  = isset( $_POST['be_crm_id'] ) ? absint( $_POST['be_crm_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified by Controller::handle().
+		$role     = Entities::get( self::ENTITY )->repository()->find( $role_id );
+		$contacts = Entities::get( 'contacts' );
+		$contact  = $role ? $contacts->repository()->find( (int) $role['contact_id'] ) : null;
+		if ( ! $contact ) {
+			Notices::add( 'error', __( 'That record no longer exists.', 'business-equip-crm' ) );
+			return Router::url( 'contacts' );
+		}
+
+		$id  = (int) $contact['id'];
+		$url = Router::with_from( Router::url( 'contacts', $id ) );
+		if ( ! self::is_current( $role ) ) {
+			Notices::add( 'error', __( 'That role has ended, so it cannot be the main one.', 'business-equip-crm' ) );
+			return $url;
+		}
+
+		self::ensure_main_role( $contact );
+
+		$data                    = array_intersect_key( $contact, $contacts->fields );
+		$data['organisation_id'] = (int) $role['organisation_id'];
+		$data['job_title']       = (string) $role['role'];
+
+		if ( ! $contacts->repository()->update( $id, $data ) ) {
+			Notices::add( 'error', __( 'Sorry, the record could not be saved.', 'business-equip-crm' ) );
+			return $url;
+		}
+
+		do_action( 'be_crm_saved', 'contacts', $id, $data );
+
+		Notices::add(
+			'success',
+			sprintf(
+				/* translators: 1: organisation name, 2: contact name. */
+				__( '%1$s is now the main organisation for %2$s.', 'business-equip-crm' ),
+				Entities::get( 'organisations' )->repository()->label( $data['organisation_id'] ),
+				$contacts->title( $contact )
+			)
+		);
+
+		return $url;
+	}
+
+	/**
+	 * When a contact's main organisation is changed but the job title is not, use the
+	 * role they already have at the new one, so the old job title does not replace it.
+	 *
+	 * @param array<string, mixed> $data     New values.
+	 * @param Entity               $entity   Entity.
+	 * @param array<string, mixed> $existing Stored record.
+	 * @return array<string, mixed>
+	 */
+	public function change_main_organisation( array $data, Entity $entity, array $existing ): array {
+		if ( 'contacts' !== $entity->key || (int) $data['organisation_id'] === (int) $existing['organisation_id'] ) {
+			return $data;
+		}
+
+		self::ensure_main_role( $existing );
+
+		if ( (string) $data['job_title'] === (string) $existing['job_title'] ) {
+			$roles = self::find(
+				array(
+					'contact_id'      => (int) $existing['id'],
+					'organisation_id' => (int) $data['organisation_id'],
+				)
+			);
+			if ( ! empty( $roles ) && self::is_current( $roles[0] ) ) {
+				$data['job_title'] = (string) $roles[0]['role'];
+			}
+		}
+
+		return $data;
+	}
+
+	/**
+	 * Make sure a contact has a role at its main organisation, so the link outlives a change of main organisation.
+	 *
+	 * @param array<string, mixed> $contact Contact record.
+	 * @return void
+	 */
+	private static function ensure_main_role( array $contact ): void {
+		$link = array(
+			'contact_id'      => (int) $contact['id'],
+			'organisation_id' => (int) $contact['organisation_id'],
+		);
+		if ( empty( self::find( $link ) ) ) {
+			Entities::get( self::ENTITY )->repository()->insert( array_merge( $link, array( 'role' => (string) $contact['job_title'] ) ) );
+		}
 	}
 
 	/**

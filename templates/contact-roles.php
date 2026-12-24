@@ -14,6 +14,7 @@
  */
 
 use BusinessEquip\CRM\Contact_Roles;
+use BusinessEquip\CRM\Controller;
 use BusinessEquip\CRM\Entities;
 use BusinessEquip\CRM\Fields;
 use BusinessEquip\CRM\Router;
@@ -129,6 +130,14 @@ $be_crm_new_role   = static fn( array $prefill ): string => Router::link_from_he
 									&nbsp;
 								<?php endif; ?>
 								<a href="<?php echo esc_url( $be_crm_edit ); ?>"><?php esc_html_e( 'Edit', 'business-equip-crm' ); ?></a>
+								<?php if ( $be_crm_is_contact && ! $be_crm_is_main && ! $be_crm_ended ) : ?>
+									&nbsp;
+									<form method="post" action="<?php echo esc_url( Router::base_url() ); ?>" class="be-crm__inline-form">
+										<?php Controller::form_fields( 'role_make_main' ); ?>
+										<input type="hidden" name="be_crm_id" value="<?php echo esc_attr( (string) $be_crm_role['id'] ); ?>">
+										<button type="submit" class="be-crm__button be-crm__button--small"><?php esc_html_e( 'Make main', 'business-equip-crm' ); ?></button>
+									</form>
+								<?php endif; ?>
 							</td>
 						</tr>
 					<?php endforeach; ?>
