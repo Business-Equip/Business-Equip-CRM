@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.24.0] - 2026-12-27
+
+### Added
+- **Outstanding balance and invoices from Xero on each organisation's page.** Shows the outstanding balance, the overdue amount and every sales invoice with its reference, dates, status, total and amount due. Invoice numbers open the invoice in Xero.
+- **Link an organisation to its Xero contact** by searching Xero from the organisation's page.
+- **Match organisations to Xero** under Settings suggests a Xero contact for every organisation not linked yet, by Xero link, name or email, and links the ones you tick.
+- Figures are kept for 15 minutes to stay within Xero's limits. **Refresh** reads them again. If Xero cannot be reached, the last figures are shown with a warning.
+
+### Changed
+- Database version 16 adds `xero_tenant_id`, `xero_contact_id` and `xero_contact_name` to organisations.
+
 ## [2.23.0] - 2026-12-27
 
 ### Added
