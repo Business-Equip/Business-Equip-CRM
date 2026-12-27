@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.25.0] - 2026-12-27
+
+### Added
+- **Invoice totals from Xero** on each organisation's page: total invoiced, invoiced last year and invoiced this year to date. They cover approved and paid invoices, by calendar year and including VAT.
+
 ## [2.24.1] - 2026-12-27
 
 ### Fixed

@@ -14,7 +14,7 @@
  *     search: string|null,
  *     results: array<int, array{id: string, name: string, email: string}>,
  *     account: array{invoices: array<int, array<string, mixed>>, credits: array<int, array<string, mixed>>, fetched_at: int}|null,
- *     totals: array<string, array{balance: float, due: float, overdue: float, credit: float}>,
+ *     totals: array<string, array{balance: float, due: float, overdue: float, credit: float, invoiced: float, last_year: float, this_year: float}>,
  *     show_all: bool
  * } $data
  */
@@ -108,7 +108,17 @@ $be_crm_date     = static fn( string $date ): string => '' === $date ? '—' : (
 			<p class="be-crm__empty"><?php esc_html_e( 'No contacts found in Xero. Try part of the name, or the email address.', 'business-equip-crm' ); ?></p>
 		<?php endif; ?>
 	<?php elseif ( null !== $data['account'] ) : ?>
-		<div class="be-crm__cards be-crm__report-totals">
+		<?php
+		$be_crm_years = Xero_Accounts::year_labels();
+		$be_crm_sums  = array(
+			'invoiced'  => __( 'Total invoiced', 'business-equip-crm' ),
+			/* translators: %s: year. */
+			'last_year' => sprintf( __( 'Invoiced last year (%s)', 'business-equip-crm' ), $be_crm_years['last'] ),
+			/* translators: %s: year. */
+			'this_year' => sprintf( __( 'Invoiced this year to date (%s)', 'business-equip-crm' ), $be_crm_years['this'] ),
+		);
+		?>
+		<div class="be-crm__cards be-crm__report-totals be-crm__xero-totals">
 			<?php foreach ( $data['totals'] as $be_crm_currency => $be_crm_total ) : ?>
 				<div class="be-crm__card">
 					<span class="be-crm__card-count"><?php echo esc_html( Xero_Accounts::money( $be_crm_total['balance'], $be_crm_currency ) ); ?></span>
@@ -126,6 +136,12 @@ $be_crm_date     = static fn( string $date ): string => '' === $date ? '—' : (
 					<span class="be-crm__card-count"><?php echo esc_html( Xero_Accounts::money( $be_crm_total['overdue'], $be_crm_currency ) ); ?></span>
 					<span class="be-crm__card-label"><?php esc_html_e( 'Overdue', 'business-equip-crm' ); ?></span>
 				</div>
+				<?php foreach ( $be_crm_sums as $be_crm_sum => $be_crm_label ) : ?>
+					<div class="be-crm__card">
+						<span class="be-crm__card-count"><?php echo esc_html( Xero_Accounts::money( $be_crm_total[ $be_crm_sum ], $be_crm_currency ) ); ?></span>
+						<span class="be-crm__card-label"><?php echo esc_html( $be_crm_label ); ?></span>
+					</div>
+				<?php endforeach; ?>
 			<?php endforeach; ?>
 		</div>
 

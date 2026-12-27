@@ -101,6 +101,7 @@ Each organisation in the CRM is linked to one contact in Xero.
 
 - **Outstanding balance:** what is still due on approved invoices, less any credit notes not used yet. Drafts and voided invoices are not counted. Overpayments and prepayments not yet allocated to an invoice are not included.
 - **Overdue:** the part of it past its due date.
+- **Total invoiced, last year and this year to date:** the value of approved and paid invoices by invoice date, including VAT and before any credit notes. Years are calendar years.
 - **Invoices:** all sales invoices, newest first, including drafts and voided ones. The latest 10 are listed, with a link to show them all.
 
 Figures are kept for up to 15 minutes; press **Refresh** for the latest. They are not available to AI assistants.

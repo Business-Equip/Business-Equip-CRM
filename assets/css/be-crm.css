@@ -760,6 +760,10 @@ body.be-crm-app {
 	color: var(--be-crm-danger);
 }
 
+.be-crm__xero-totals {
+	grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+}
+
 .be-crm__xero-more {
 	margin-top: 0.75rem;
 }
