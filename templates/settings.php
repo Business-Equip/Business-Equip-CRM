@@ -108,6 +108,8 @@ defined( 'ABSPATH' ) || exit;
 	</section>
 <?php endforeach; ?>
 
+<?php do_action( 'be_crm_settings_sections' ); ?>
+
 <?php $be_crm_mcp = $data['mcp']; ?>
 <section class="be-crm__section be-crm__mcp" id="be-crm-ai-access">
 	<h3><?php esc_html_e( 'AI access (MCP)', 'business-equip-crm' ); ?></h3>

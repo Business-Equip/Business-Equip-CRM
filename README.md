@@ -46,6 +46,7 @@ The CRM page is automatically excluded from page caching and marked `noindex`.
 | Notes | Add and delete notes on any record |
 | Links | Any number of web addresses on organisations, contacts, projects, products and actions. Each has a link type (Website, LinkedIn, Xero Account and so on), or Other with a free-text name |
 | Settings | Add, rename, reorder and deactivate product types, platforms and link types, and choose which records each link type can be used on. AI access status and connection address |
+| Xero | Read-only connection to a Xero account, set up under Settings (see below) |
 | AI access | Claude and other AI assistants can search, read, create and edit records over MCP (see below) |
 
 Every list has search, filters and pagination. Each list remembers your last search and filters until you click **Clear**, and how many records to show per page (25, 50, 100, 250 or All). Dropdowns for contacts, projects and products are narrowed to the chosen organisation.
@@ -73,6 +74,23 @@ Use **Record time** on an organisation, project or action (or **Time → Add tim
 Each line shows the time as hours and minutes, as decimal hours (for the invoice), how much of it is billable and its amount: billable time × the project's hourly rate, or the client's rate when the project has none. Filter by client, person, billable or invoiced, tick **Show each entry** to list the individual entries with their descriptions, then **Print** or **Download CSV** (one row per entry, opens in Excel).
 
 **Marking time as invoiced:** filter the report to what you are invoicing (for example one client, last month, "Not invoiced yet") and press **Mark all N entries as invoiced**. To pick individual entries, tick **Show each entry**, tick the entries (or **Select all**) and press **Mark selected as invoiced** or **Mark selected as not invoiced**. Each time entry also has its own **Invoiced** tick box. When time is marked as invoiced, its rate and amount are fixed, so changing an hourly rate later only changes the value of time not yet invoiced.
+
+## Xero
+
+The CRM can read from your Xero account. The connection is **read-only**: it asks Xero for read permissions only, refuses to connect if the Xero app has any other access, and cannot add, change or delete anything in Xero.
+
+### Connecting
+
+You need to be an administrator of the site, and the site must use HTTPS.
+
+1. In the CRM, open **Settings → Xero** and copy the **redirect URI** shown there.
+2. Sign in to [Xero's developer site](https://developer.xero.com/app/manage) with your Xero login, press **New app**, choose **Web app** and paste the redirect URI. Use an app only for this CRM. Xero's free plan allows 1,000 requests a day, which is plenty for this.
+3. On the app's **Configuration** page copy the client ID and generate a client secret. Paste both into the CRM and save.
+4. Press **Connect to Xero**, sign in, choose your organisation and allow access.
+
+The client secret and sign-in tokens are encrypted in the database with the site's keys from `wp-config.php`. If those keys change (for example after copying the site), enter the secret again and reconnect. Xero ends a connection that has not been used for 60 days; press **Connect to Xero** to start it again. **Disconnect** removes the CRM's access at Xero as well.
+
+A staging copy of the site has its own redirect URI. Add it to the Xero app too, or leave Xero unconnected there.
 
 ## AI access (MCP)
 
@@ -172,6 +190,7 @@ define( 'BE_CRM_REMOVE_DATA', true );
   - `be_crm_saved_url` filter (`$url, $entity, $id`) for where to go after saving a record.
   - `be_crm_saved` also fires for records created or changed through the AI abilities.
   - `be_crm_new_record_values` filter (`$values, $entity`) for the starting values of a new record's form.
+  - `be_crm_settings_sections` action for adding sections to the Settings screen.
   - `be_crm_render_view` filter to render a custom view, `be_crm_operations` filter to add form handlers, `be_crm_per_page` filter for list size.
 
 ## Data

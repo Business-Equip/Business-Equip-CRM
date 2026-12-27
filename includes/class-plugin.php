@@ -65,6 +65,7 @@ final class Plugin {
 		( new Files() )->register();
 		( new Notes() )->register();
 		( new Settings() )->register();
+		( new Xero_Settings() )->register();
 		( new App() )->register();
 		( new Abilities() )->register();
 		( new Mcp() )->register();

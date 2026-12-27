@@ -25,6 +25,7 @@ remove_role( 'be_crm_ai' );
 delete_metadata( 'user', 0, 'be_crm_list_state', '', true );
 
 delete_option( 'be_crm_db_version' );
+delete_option( 'be_crm_xero' );
 
 if ( defined( 'BE_CRM_REMOVE_DATA' ) && BE_CRM_REMOVE_DATA ) {
 	foreach ( array( 'organisations', 'contacts', 'contact_roles', 'projects', 'products', 'actions', 'time_entries', 'notes', 'links', 'files', 'lookups' ) as $be_crm_table ) {
