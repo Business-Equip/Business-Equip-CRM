@@ -46,7 +46,7 @@ final class List_State {
 		if ( Router::has_query_arg( Router::SEARCH_ARG ) || Router::has_query_arg( Router::FILTER_ARG ) ) {
 			$state = array(
 				'search'  => Router::query_text( Router::SEARCH_ARG ),
-				'filters' => array_intersect_key( Router::current_filters(), array_flip( $entity->filters ) ),
+				'filters' => array_intersect_key( Router::current_filters(), array_flip( self::filter_keys( $entity ) ) ),
 			);
 			self::save( $user_id, $entity->key, $state );
 			return $state;
@@ -61,9 +61,35 @@ final class List_State {
 			'search'  => sanitize_text_field( (string) ( $saved['search'] ?? '' ) ),
 			'filters' => array_intersect_key(
 				array_map( 'sanitize_text_field', array_filter( (array) ( $saved['filters'] ?? array() ), 'is_scalar' ) ),
-				array_flip( $entity->filters )
+				array_flip( self::filter_keys( $entity ) )
 			),
 		);
+	}
+
+	/**
+	 * List filters that are not one of the entity's own fields.
+	 *
+	 * @param Entity $entity Entity.
+	 * @return array<string, array{label: string, choices: array<string, string>}> Filter key => label and choices.
+	 */
+	public static function extra_filters( Entity $entity ): array {
+		/**
+		 * Filters the extra filters offered on a list. Turn each into SQL with be_crm_query_clause.
+		 *
+		 * @param array<string, array{label: string, choices: array<string, string>}> $filters Filters.
+		 * @param Entity                                                              $entity  Entity.
+		 */
+		return (array) apply_filters( 'be_crm_list_filters', array(), $entity );
+	}
+
+	/**
+	 * Keys of every filter a list accepts.
+	 *
+	 * @param Entity $entity Entity.
+	 * @return string[]
+	 */
+	private static function filter_keys( Entity $entity ): array {
+		return array_merge( $entity->filters, array_keys( self::extra_filters( $entity ) ) );
 	}
 
 	/**

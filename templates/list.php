@@ -16,6 +16,7 @@
  */
 
 use BusinessEquip\CRM\Fields;
+use BusinessEquip\CRM\List_State;
 use BusinessEquip\CRM\Router;
 
 defined( 'ABSPATH' ) || exit;
@@ -50,6 +51,17 @@ $be_crm_pages  = $data['per_page'] > 0 ? (int) max( 1, ceil( $data['total'] / $d
 		</select>
 	<?php endforeach; ?>
 
+	<?php foreach ( List_State::extra_filters( $be_crm_entity ) as $be_crm_key => $be_crm_filter ) : ?>
+		<label class="screen-reader-text" for="be-crm-filter-<?php echo esc_attr( $be_crm_key ); ?>"><?php echo esc_html( $be_crm_filter['label'] ); ?></label>
+		<select id="be-crm-filter-<?php echo esc_attr( $be_crm_key ); ?>" name="<?php echo esc_attr( Router::FILTER_ARG . '[' . $be_crm_key . ']' ); ?>">
+			<?php /* translators: %s: field label. */ ?>
+			<option value=""><?php echo esc_html( sprintf( __( 'All: %s', 'business-equip-crm' ), $be_crm_filter['label'] ) ); ?></option>
+			<?php foreach ( $be_crm_filter['choices'] as $be_crm_value => $be_crm_choice ) : ?>
+				<option value="<?php echo esc_attr( $be_crm_value ); ?>" <?php selected( $be_crm_value, $data['filters'][ $be_crm_key ] ?? '' ); ?>><?php echo esc_html( $be_crm_choice ); ?></option>
+			<?php endforeach; ?>
+		</select>
+	<?php endforeach; ?>
+
 	<button type="submit" class="be-crm__button"><?php esc_html_e( 'Filter', 'business-equip-crm' ); ?></button>
 	<?php if ( '' !== $data['search'] || ! empty( $data['filters'] ) ) : ?>
 		<a href="<?php echo esc_url( Router::url( $be_crm_entity->key, 0, array( Router::CLEAR_ARG => 1 ) ) ); ?>"><?php esc_html_e( 'Clear', 'business-equip-crm' ); ?></a>
@@ -65,6 +77,13 @@ $be_crm_pages  = $data['per_page'] > 0 ? (int) max( 1, ceil( $data['total'] / $d
 		array(
 			'entity' => $be_crm_entity,
 			'rows'   => $data['rows'],
+			/**
+			 * Filters extra columns shown at the end of a list.
+			 *
+			 * @param array<string, array{label: string, render: callable}> $columns Columns; render takes the record and returns escaped HTML.
+			 * @param Entity                                                $entity  Entity.
+			 */
+			'extra'  => (array) apply_filters( 'be_crm_list_columns', array(), $be_crm_entity ),
 		)
 	);
 	?>

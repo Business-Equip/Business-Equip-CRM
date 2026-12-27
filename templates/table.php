@@ -4,7 +4,7 @@
  *
  * @package BusinessEquip\CRM
  *
- * @var array{entity: \BusinessEquip\CRM\Entity, rows: array<int, array<string, mixed>>, columns?: string[]} $data
+ * @var array{entity: \BusinessEquip\CRM\Entity, rows: array<int, array<string, mixed>>, columns?: string[], extra?: array<string, array{label: string, render: callable}>} $data
  */
 
 use BusinessEquip\CRM\Contact_Roles;
@@ -16,6 +16,7 @@ defined( 'ABSPATH' ) || exit;
 $be_crm_entity  = $data['entity'];
 $be_crm_columns = $data['columns'] ?? $be_crm_entity->list_columns;
 $be_crm_first   = $be_crm_columns[0] ?? '';
+$be_crm_extra   = $data['extra'] ?? array();
 ?>
 <div class="be-crm__table-wrap">
 	<table class="be-crm__table">
@@ -23,6 +24,9 @@ $be_crm_first   = $be_crm_columns[0] ?? '';
 			<tr>
 				<?php foreach ( $be_crm_columns as $be_crm_column ) : ?>
 					<th scope="col"><?php echo esc_html( $be_crm_entity->field( $be_crm_column )['label'] ?? $be_crm_column ); ?></th>
+				<?php endforeach; ?>
+				<?php foreach ( $be_crm_extra as $be_crm_column ) : ?>
+					<th scope="col"><?php echo esc_html( $be_crm_column['label'] ); ?></th>
 				<?php endforeach; ?>
 			</tr>
 		</thead>
@@ -48,6 +52,9 @@ $be_crm_first   = $be_crm_columns[0] ?? '';
 								?>
 							<?php endif; ?>
 						</td>
+					<?php endforeach; ?>
+					<?php foreach ( $be_crm_extra as $be_crm_column ) : ?>
+						<td data-label="<?php echo esc_attr( $be_crm_column['label'] ); ?>"><?php echo $be_crm_column['render']( $be_crm_row ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Extra columns return escaped HTML. ?></td>
 					<?php endforeach; ?>
 				</tr>
 			<?php endforeach; ?>
