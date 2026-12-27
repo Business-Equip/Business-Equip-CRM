@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.24.1] - 2026-12-27
+
+### Fixed
+- **Open in Xero** and the invoice number links led to a "can't show this page" error in Xero, because the "!" in the Xero organisation's code was encoded in the address.
+
 ## [2.24.0] - 2026-12-27
 
 ### Added
