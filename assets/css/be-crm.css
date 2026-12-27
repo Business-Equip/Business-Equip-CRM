@@ -756,6 +756,19 @@ body.be-crm-app {
 	cursor: pointer;
 }
 
+.be-crm__card--alert .be-crm__card-count {
+	color: var(--be-crm-danger);
+}
+
+.be-crm__xero-more {
+	margin-top: 0.75rem;
+}
+
+.be-crm__xero-source {
+	margin-top: 0.5rem;
+	font-size: 0.875em;
+}
+
 /* Files */
 .be-crm__file-form {
 	display: flex;

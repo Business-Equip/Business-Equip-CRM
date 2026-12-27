@@ -40,7 +40,7 @@ final class Settings {
 	 * @return string|null
 	 */
 	public function render( $output, string $view ) {
-		if ( 'settings' !== $view ) {
+		if ( 'settings' !== $view || null !== $output ) {
 			return $output;
 		}
 

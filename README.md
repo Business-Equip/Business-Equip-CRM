@@ -46,7 +46,7 @@ The CRM page is automatically excluded from page caching and marked `noindex`.
 | Notes | Add and delete notes on any record |
 | Links | Any number of web addresses on organisations, contacts, projects, products and actions. Each has a link type (Website, LinkedIn, Xero Account and so on), or Other with a free-text name |
 | Settings | Add, rename, reorder and deactivate product types, platforms and link types, and choose which records each link type can be used on. AI access status and connection address |
-| Xero | Read-only connection to a Xero account, set up under Settings (see below) |
+| Xero | Outstanding balance, overdue amount and all sales invoices on each organisation, read from your Xero account (see below) |
 | AI access | Claude and other AI assistants can search, read, create and edit records over MCP (see below) |
 
 Every list has search, filters and pagination. Each list remembers your last search and filters until you click **Clear**, and how many records to show per page (25, 50, 100, 250 or All). Dropdowns for contacts, projects and products are narrowed to the chosen organisation.
@@ -89,6 +89,23 @@ You need to be an administrator of the site, and the site must use HTTPS.
 4. Press **Connect to Xero**, sign in, choose your organisation and allow access.
 
 The client secret and sign-in tokens are encrypted in the database with the site's keys from `wp-config.php`. If those keys change (for example after copying the site), enter the secret again and reconnect. Xero ends a connection that has not been used for 60 days; press **Connect to Xero** to start it again. **Disconnect** removes the CRM's access at Xero as well.
+
+### Linking organisations
+
+Each organisation in the CRM is linked to one contact in Xero.
+
+- **All at once:** press **Match organisations to Xero** in the Xero settings. It suggests a contact where the organisation has a link to it in Xero, or where the name or email is the same. Check the ticks, then press **Link ticked organisations**. Matches on email alone start unticked.
+- **One at a time:** on the organisation's page, under **Xero invoices**, press **Find in Xero** and pick the contact.
+
+### What is shown
+
+- **Outstanding balance:** what is still due on approved invoices, less any credit notes not used yet. Drafts and voided invoices are not counted. Overpayments and prepayments not yet allocated to an invoice are not included.
+- **Overdue:** the part of it past its due date.
+- **Invoices:** all sales invoices, newest first, including drafts and voided ones. The latest 10 are listed, with a link to show them all.
+
+Figures are kept for up to 15 minutes; press **Refresh** for the latest. They are not available to AI assistants.
+
+### Staging
 
 A staging copy of the site has its own redirect URI. Add it to the Xero app too, or leave Xero unconnected there.
 
