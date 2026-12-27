@@ -56,6 +56,11 @@ final class Xero_Accounts {
 	private const STATUSES = 'DRAFT,SUBMITTED,AUTHORISED,PAID,VOIDED';
 
 	/**
+	 * Month the year starts in, for the totals by year. 1 is January, for calendar years.
+	 */
+	private const YEAR_START_MONTH = 1;
+
+	/**
 	 * Register hooks.
 	 *
 	 * @return void
@@ -324,31 +329,45 @@ final class Xero_Accounts {
 	}
 
 	/**
-	 * Outstanding, overdue and credit amounts, by currency.
+	 * Outstanding, overdue, credit and invoiced amounts, by currency.
 	 *
-	 * Only approved invoices count, as in Xero. Drafts and voided invoices are not owed.
+	 * Only approved invoices count, paid or not. Drafts and voided invoices do not.
+	 * Invoiced amounts include VAT and are before any credit notes.
 	 *
 	 * @param array{invoices: array<int, array<string, mixed>>, credits: array<int, array{currency: string, amount: float}>} $account Account.
-	 * @return array<string, array{balance: float, due: float, overdue: float, credit: float}> Currency code => amounts. Always has at least one currency.
+	 * @return array<string, array{balance: float, due: float, overdue: float, credit: float, invoiced: float, last_year: float, this_year: float}> Currency code => amounts. Always has at least one currency.
 	 */
 	private static function totals( array $account ): array {
 		$none   = array(
-			'balance' => 0.0,
-			'due'     => 0.0,
-			'overdue' => 0.0,
-			'credit'  => 0.0,
+			'balance'   => 0.0,
+			'due'       => 0.0,
+			'overdue'   => 0.0,
+			'credit'    => 0.0,
+			'invoiced'  => 0.0,
+			'last_year' => 0.0,
+			'this_year' => 0.0,
 		);
 		$totals = array();
+		$today  = current_time( 'Y-m-d' );
+		$years  = self::year_starts();
 
 		foreach ( $account['invoices'] as $invoice ) {
-			if ( 'AUTHORISED' !== $invoice['status'] || $invoice['due'] <= 0 ) {
+			if ( ! in_array( $invoice['status'], array( 'AUTHORISED', 'PAID' ), true ) ) {
 				continue;
 			}
-			$totals[ $invoice['currency'] ]       ??= $none;
-			$totals[ $invoice['currency'] ]['due'] += $invoice['due'];
-			if ( self::is_overdue( $invoice ) ) {
-				$totals[ $invoice['currency'] ]['overdue'] += $invoice['due'];
+
+			$total              = $totals[ $invoice['currency'] ] ?? $none;
+			$total['invoiced'] += $invoice['total'];
+			if ( $invoice['date'] >= $years['this'] && $invoice['date'] <= $today ) {
+				$total['this_year'] += $invoice['total'];
+			} elseif ( $invoice['date'] >= $years['last'] && $invoice['date'] < $years['this'] ) {
+				$total['last_year'] += $invoice['total'];
 			}
+			if ( 'AUTHORISED' === $invoice['status'] ) {
+				$total['due']     += $invoice['due'];
+				$total['overdue'] += self::is_overdue( $invoice ) ? $invoice['due'] : 0;
+			}
+			$totals[ $invoice['currency'] ] = $total;
 		}
 		foreach ( $account['credits'] as $credit ) {
 			$totals[ $credit['currency'] ]          ??= $none;
@@ -360,6 +379,36 @@ final class Xero_Accounts {
 		unset( $total );
 
 		return $totals ? $totals : array( ( $account['invoices'][0]['currency'] ?? 'GBP' ) => $none );
+	}
+
+	/**
+	 * First day of this year and of last year.
+	 *
+	 * @return array{this: string, last: string} Dates as Y-m-d.
+	 */
+	private static function year_starts(): array {
+		$year = (int) current_time( 'Y' ) - ( (int) current_time( 'n' ) < self::YEAR_START_MONTH ? 1 : 0 );
+
+		return array(
+			'this' => sprintf( '%04d-%02d-01', $year, self::YEAR_START_MONTH ),
+			'last' => sprintf( '%04d-%02d-01', $year - 1, self::YEAR_START_MONTH ),
+		);
+	}
+
+	/**
+	 * Names of this year and last year, such as 2026, or 2026/27 when the year does not start in January.
+	 *
+	 * @return array{this: string, last: string}
+	 */
+	public static function year_labels(): array {
+		return array_map(
+			static function ( string $start ): string {
+				$year = (int) substr( $start, 0, 4 );
+
+				return 1 === self::YEAR_START_MONTH ? (string) $year : sprintf( '%d/%02d', $year, ( $year + 1 ) % 100 );
+			},
+			self::year_starts()
+		);
 	}
 
 	/**
