@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.26.0] - 2026-12-27
+
+### Added
+- **Xero column on the organisations list.** Organisations linked to Xero have an **Open in Xero** link, which opens their contact in a new tab.
+- **Filter the organisations list** by Linked to Xero or Not linked to Xero.
+- `be_crm_list_columns`, `be_crm_list_filters` and `be_crm_query_clause` filters for adding columns and filters to lists.
+
 ## [2.25.0] - 2026-12-27
 
 ### Added

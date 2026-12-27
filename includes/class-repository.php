@@ -73,10 +73,21 @@ final class Repository {
 		$values  = array( $this->entity->table() );
 
 		foreach ( (array) $args['where'] as $column => $value ) {
-			if ( ! $this->is_column( (string) $column ) ) {
+			/**
+			 * Filters the SQL for a list filter that is not a column.
+			 *
+			 * @param array{0: string, 1: array<int, mixed>}|null $clause Clause with placeholders and their values, or null to ignore the filter.
+			 * @param string                                      $column Filter key.
+			 * @param string                                      $value  Chosen value.
+			 * @param Entity                                      $entity Entity.
+			 */
+			$parts = $this->is_column( (string) $column )
+				? $this->where_clause( (string) $column, (string) $value )
+				: apply_filters( 'be_crm_query_clause', null, (string) $column, (string) $value, $this->entity );
+			if ( ! is_array( $parts ) ) {
 				continue;
 			}
-			[ $clause, $clause_values ] = $this->where_clause( (string) $column, (string) $value );
+			[ $clause, $clause_values ] = $parts;
 
 			$clauses[] = $clause;
 			$values    = array_merge( $values, $clause_values );

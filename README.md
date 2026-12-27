@@ -97,6 +97,8 @@ Each organisation in the CRM is linked to one contact in Xero.
 - **All at once:** press **Match organisations to Xero** in the Xero settings. It suggests a contact where the organisation has a link to it in Xero, or where the name or email is the same. Check the ticks, then press **Link ticked organisations**. Matches on email alone start unticked.
 - **One at a time:** on the organisation's page, under **Xero invoices**, press **Find in Xero** and pick the contact.
 
+The organisations list has a **Xero** column with an **Open in Xero** link for each linked organisation, and a filter for those linked or not linked.
+
 ### What is shown
 
 - **Outstanding balance:** what is still due on approved invoices, less any credit notes not used yet. Drafts and voided invoices are not counted. Overpayments and prepayments not yet allocated to an invoice are not included.
@@ -208,6 +210,7 @@ define( 'BE_CRM_REMOVE_DATA', true );
   - `be_crm_saved_url` filter (`$url, $entity, $id`) for where to go after saving a record.
   - `be_crm_saved` also fires for records created or changed through the AI abilities.
   - `be_crm_new_record_values` filter (`$values, $entity`) for the starting values of a new record's form.
+  - `be_crm_list_columns` and `be_crm_list_filters` filters (`$items, $entity`) for extra columns and filters on lists, with `be_crm_query_clause` (`$clause, $column, $value, $entity`) for a filter's SQL.
   - `be_crm_settings_sections` action for adding sections to the Settings screen.
   - `be_crm_render_view` filter to render a custom view, `be_crm_operations` filter to add form handlers, `be_crm_per_page` filter for list size.
 

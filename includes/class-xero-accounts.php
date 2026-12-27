@@ -30,6 +30,11 @@ final class Xero_Accounts {
 	public const MATCH_ARG = 'be_xero_match';
 
 	/**
+	 * Filter on the organisations list, by whether they are linked to Xero.
+	 */
+	private const LINK_FILTER = 'xero_link';
+
+	/**
 	 * Invoices listed before "Show all".
 	 */
 	public const LATEST = 10;
@@ -70,6 +75,99 @@ final class Xero_Accounts {
 		add_filter( 'be_crm_render_view', array( $this, 'render_matches' ), 5, 2 );
 		add_action( 'be_crm_xero_settings_actions', array( $this, 'match_button' ) );
 		add_filter( 'be_crm_operations', array( $this, 'add_operations' ) );
+		add_filter( 'be_crm_list_columns', array( $this, 'list_column' ), 10, 2 );
+		add_filter( 'be_crm_list_filters', array( $this, 'list_filter' ), 10, 2 );
+		add_filter( 'be_crm_query_clause', array( $this, 'link_clause' ), 10, 4 );
+	}
+
+	/**
+	 * Whether a list is the organisations list and there is a Xero organisation to link them to.
+	 *
+	 * @param Entity $entity Entity.
+	 * @return bool
+	 */
+	private static function is_linkable( Entity $entity ): bool {
+		return 'organisations' === $entity->key && '' !== Xero_Client::settings()['tenant_id'];
+	}
+
+	/**
+	 * Add a Xero column to the organisations list.
+	 *
+	 * @param array<string, array{label: string, render: callable}> $columns Extra columns.
+	 * @param Entity                                                $entity  Entity.
+	 * @return array<string, array{label: string, render: callable}>
+	 */
+	public function list_column( array $columns, Entity $entity ): array {
+		if ( self::is_linkable( $entity ) ) {
+			$columns['xero'] = array(
+				'label'  => __( 'Xero', 'business-equip-crm' ),
+				'render' => array( self::class, 'list_cell' ),
+			);
+		}
+
+		return $columns;
+	}
+
+	/**
+	 * An organisation's cell in the Xero column: a link to its contact in Xero.
+	 *
+	 * @param array<string, mixed> $record Organisation.
+	 * @return string Escaped HTML.
+	 */
+	public static function list_cell( array $record ): string {
+		$url = self::contact_url( self::contact_id( $record ) );
+		if ( '' === self::contact_id( $record ) ) {
+			return '<span class="be-crm__muted" aria-label="' . esc_attr__( 'Not linked to Xero', 'business-equip-crm' ) . '">–</span>';
+		}
+		if ( '' === $url ) {
+			return esc_html__( 'Linked', 'business-equip-crm' );
+		}
+
+		/* translators: %s: name of the organisation. */
+		$label = sprintf( __( 'Open in Xero: %s (opens in a new tab)', 'business-equip-crm' ), (string) $record['name'] );
+
+		return '<a href="' . esc_url( $url ) . '" target="_blank" rel="noopener noreferrer" aria-label="' . esc_attr( $label ) . '">' . esc_html__( 'Open in Xero', 'business-equip-crm' ) . '</a>';
+	}
+
+	/**
+	 * Offer a linked / not linked filter on the organisations list.
+	 *
+	 * @param array<string, array{label: string, choices: array<string, string>}> $filters Extra filters.
+	 * @param Entity                                                              $entity  Entity.
+	 * @return array<string, array{label: string, choices: array<string, string>}>
+	 */
+	public function list_filter( array $filters, Entity $entity ): array {
+		if ( self::is_linkable( $entity ) ) {
+			$filters[ self::LINK_FILTER ] = array(
+				'label'   => __( 'Xero', 'business-equip-crm' ),
+				'choices' => array(
+					'linked'   => __( 'Linked to Xero', 'business-equip-crm' ),
+					'unlinked' => __( 'Not linked to Xero', 'business-equip-crm' ),
+				),
+			);
+		}
+
+		return $filters;
+	}
+
+	/**
+	 * SQL for the linked / not linked filter.
+	 *
+	 * @param array{0: string, 1: array<int, mixed>}|null $clause Clause from earlier filters.
+	 * @param string                                      $column Filter key.
+	 * @param string                                      $value  Chosen value.
+	 * @param Entity                                      $entity Entity.
+	 * @return array{0: string, 1: array<int, mixed>}|null
+	 */
+	public function link_clause( $clause, string $column, string $value, Entity $entity ) {
+		if ( self::LINK_FILTER !== $column || ! in_array( $value, array( 'linked', 'unlinked' ), true ) || ! self::is_linkable( $entity ) ) {
+			return $clause;
+		}
+
+		return array(
+			( 'unlinked' === $value ? 'NOT ' : '' ) . "( xero_tenant_id = %s AND xero_contact_id <> '' )",
+			array( Xero_Client::settings()['tenant_id'] ),
+		);
 	}
 
 	/**
@@ -112,6 +210,16 @@ final class Xero_Accounts {
 	}
 
 	/**
+	 * Link that opens a contact in Xero.
+	 *
+	 * @param string $contact_id Contact ID.
+	 * @return string '' when there is no contact or the address is not known.
+	 */
+	private static function contact_url( string $contact_id ): string {
+		return '' === $contact_id ? '' : self::xero_url( 'contacts/contact/' . $contact_id );
+	}
+
+	/**
 	 * Link that opens a page in the connected Xero organisation.
 	 *
 	 * @param string $path Path.
@@ -142,7 +250,7 @@ final class Xero_Accounts {
 			'name'         => (string) $record['name'],
 			'contact_id'   => $contact_id,
 			'contact_name' => (string) ( $record['xero_contact_name'] ?? '' ),
-			'contact_url'  => '' === $contact_id ? '' : self::xero_url( 'contacts/contact/' . $contact_id ),
+			'contact_url'  => self::contact_url( $contact_id ),
 			'error'        => '',
 			'search'       => null,
 			'results'      => array(),
