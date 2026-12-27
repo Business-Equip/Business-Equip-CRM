@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.23.0] - 2026-12-27
+
+### Added
+- **Xero section under Settings** for connecting the CRM to a Xero account: client ID, client secret, the redirect URI to enter in Xero, and buttons to connect, reconnect and disconnect. Only administrators can change it.
+- The connection is read-only. The CRM asks Xero for read permissions only, refuses a connection that carries any other access, and only sends read requests for accounting data.
+- The client secret and Xero sign-in tokens are encrypted in the database, and the secret is never shown again after saving.
+- `be_crm_settings_sections` action for adding sections to the Settings screen.
+
 ## [2.22.0] - 2026-12-24
 
 ### Added

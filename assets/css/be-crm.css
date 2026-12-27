@@ -522,6 +522,7 @@ body.be-crm-app {
 .be-crm__field input[type="tel"],
 .be-crm__field input[type="date"],
 .be-crm__field input[type="number"],
+.be-crm__field input[type="password"],
 .be-crm__field select,
 .be-crm__field textarea {
 	width: 100%;
@@ -738,6 +739,21 @@ body.be-crm-app {
 
 .be-crm__steps li {
 	margin-bottom: 0.4rem;
+}
+
+/* Xero */
+.be-crm__xero-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	margin-bottom: 1rem;
+}
+
+.be-crm__xero-details summary {
+	margin-bottom: 0.75rem;
+	font-weight: 600;
+	cursor: pointer;
 }
 
 /* Files */
