@@ -113,9 +113,10 @@ final class Xero_Accounts {
 	 * @return string
 	 */
 	private static function xero_url( string $path ): string {
-		$short_code = Xero_Client::settings()['short_code'];
+		// Short codes start with "!". Xero shows a 404 page when it is encoded as %21, so leave it as it is.
+		$short_code = (string) preg_replace( '/[^!A-Za-z0-9_-]/', '', Xero_Client::settings()['short_code'] );
 
-		return '' === $short_code ? '' : 'https://go.xero.com/app/' . rawurlencode( $short_code ) . '/' . $path;
+		return '' === $short_code ? '' : 'https://go.xero.com/app/' . $short_code . '/' . $path;
 	}
 
 	/**
