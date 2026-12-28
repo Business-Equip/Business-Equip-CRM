@@ -9,7 +9,7 @@
  *     error: string,
  *     this_month: string,
  *     last_month: string,
- *     totals: array{}|array{this_net: float, this_tax: float, last_net: float, last_tax: float, due: float, credit: float, overdue: float, balance: float},
+ *     totals: array{}|array{this_net: float, this_tax: float, this_due: float, this_paid: float, last_net: float, last_tax: float, last_due: float, last_paid: float, due: float, credit: float, overdue: float, balance: float},
  *     overdue: array<int, array{contact_id: string, name: string, overdue: float, invoices: int, oldest: string, organisations: array<int, string>}>,
  *     more_url: string
  * } $data
@@ -80,6 +80,15 @@ $be_crm_cards = array(
 						}
 						?>
 					</span>
+					<?php if ( str_ends_with( $be_crm_key, '_net' ) ) : ?>
+						<?php $be_crm_period = substr( $be_crm_key, 0, 4 ); ?>
+						<span class="be-crm__xero-split">
+							<?php /* translators: %s: amount. */ ?>
+							<span><?php echo esc_html( sprintf( __( '%s paid', 'business-equip-crm' ), Xero_Accounts::money( $data['totals'][ $be_crm_period . '_paid' ], Xero_Summary::CURRENCY ) ) ); ?></span>
+							<?php /* translators: %s: amount. */ ?>
+							<span><?php echo esc_html( sprintf( __( '%s outstanding', 'business-equip-crm' ), Xero_Accounts::money( $data['totals'][ $be_crm_period . '_due' ], Xero_Summary::CURRENCY ) ) ); ?></span>
+						</span>
+					<?php endif; ?>
 				</div>
 			<?php endforeach; ?>
 		</div>

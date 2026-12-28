@@ -110,7 +110,7 @@ The organisations list has a **Xero** column with an **Open in Xero** link for e
 
 The dashboard shows the figures for every customer in Xero, linked to an organisation or not:
 
-- **Invoiced** last month and this month to date, excluding VAT.
+- **Invoiced** last month and this month to date, excluding VAT, and how much of it is paid and outstanding. A part payment counts as paying the same share of the VAT, and an amount settled with a credit note counts as paid.
 - **VAT** last month and this month to date, on invoices raised in the month. This is a guide and not a VAT return: it leaves out credit notes and purchases, and goes by invoice date rather than payment date.
 - **Outstanding** and **Overdue**, including VAT. Outstanding is less any unused credit notes.
 - The 10 customers with the **largest overdue balances**. **Show more** adds the next 10 each time.

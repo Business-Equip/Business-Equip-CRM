@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.30.0] - 2026-12-28
+
+### Added
+- The invoiced boxes on the dashboard show how much of each month's invoices is paid and how much is outstanding, excluding VAT.
+
 ## [2.29.0] - 2026-12-28
 
 ### Added

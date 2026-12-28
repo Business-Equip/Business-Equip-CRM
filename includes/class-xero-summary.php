@@ -107,10 +107,11 @@ final class Xero_Summary {
 	 * Amounts in pounds.
 	 *
 	 * Invoices count by their date, when approved, paid or not, and before any credit notes.
+	 * What is still due on a month's invoices excludes VAT too: a part payment pays the same share of the VAT.
 	 *
 	 * @param \DateTimeImmutable $month First day of this month.
 	 * @param \DateTimeImmutable $today Today.
-	 * @return array{this_net: float, this_tax: float, last_net: float, last_tax: float, due: float, credit: float, overdue: float, balance: float}
+	 * @return array{this_net: float, this_tax: float, this_due: float, this_paid: float, last_net: float, last_tax: float, last_due: float, last_paid: float, due: float, credit: float, overdue: float, balance: float}
 	 */
 	private static function totals( \DateTimeImmutable $month, \DateTimeImmutable $today ): array {
 		global $wpdb;
@@ -125,6 +126,8 @@ final class Xero_Summary {
 				SUM(CASE WHEN kind = 'invoice' AND issue_date BETWEEN %s AND %s THEN tax ELSE 0 END) AS this_tax,
 				SUM(CASE WHEN kind = 'invoice' AND issue_date >= %s AND issue_date < %s THEN net ELSE 0 END) AS last_net,
 				SUM(CASE WHEN kind = 'invoice' AND issue_date >= %s AND issue_date < %s THEN tax ELSE 0 END) AS last_tax,
+				SUM(CASE WHEN kind = 'invoice' AND issue_date BETWEEN %s AND %s AND total <> 0 THEN due * net / total ELSE 0 END) AS this_due,
+				SUM(CASE WHEN kind = 'invoice' AND issue_date >= %s AND issue_date < %s AND total <> 0 THEN due * net / total ELSE 0 END) AS last_due,
 				SUM(CASE WHEN kind = 'invoice' AND status = 'AUTHORISED' THEN due ELSE 0 END) AS due,
 				SUM(CASE WHEN kind = 'credit' THEN due ELSE 0 END) AS credit,
 				SUM(CASE WHEN kind = 'invoice' AND status = 'AUTHORISED' AND due_date < %s THEN due ELSE 0 END) AS overdue
@@ -137,6 +140,10 @@ final class Xero_Summary {
 				$this_from,
 				$last_from,
 				$this_from,
+				$this_from,
+				$to,
+				$last_from,
+				$this_from,
 				$to,
 				Schema::table_name( Xero_Sync::TABLE ),
 				self::CURRENCY
@@ -147,6 +154,11 @@ final class Xero_Summary {
 		// Every sum is null when there are no invoices.
 		$totals            = array_map( 'floatval', $row );
 		$totals['balance'] = round( $totals['due'] - $totals['credit'], 2 );
+		foreach ( array( 'this', 'last' ) as $period ) {
+			// Rounded first, so that what is paid and what is due add up to what was invoiced.
+			$totals[ $period . '_due' ]  = round( $totals[ $period . '_due' ], 2 );
+			$totals[ $period . '_paid' ] = round( $totals[ $period . '_net' ] - $totals[ $period . '_due' ], 2 );
+		}
 
 		return $totals;
 	}
