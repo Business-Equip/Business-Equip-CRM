@@ -305,6 +305,31 @@ final class Xero_Accounts {
 	}
 
 	/**
+	 * Organisations linked to contacts in the connected Xero organisation.
+	 *
+	 * @return array<string, array<int, string>> Xero contact ID => organisation ID => name.
+	 */
+	public static function linked_organisations(): array {
+		global $wpdb;
+
+		$rows = (array) $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table.
+			$wpdb->prepare(
+				"SELECT id, name, xero_contact_id FROM %i WHERE xero_contact_id <> '' AND xero_tenant_id = %s ORDER BY name",
+				Schema::table_name( 'organisations' ),
+				Xero_Client::settings()['tenant_id']
+			),
+			ARRAY_A
+		);
+
+		$linked = array();
+		foreach ( $rows as $row ) {
+			$linked[ strtolower( $row['xero_contact_id'] ) ][ (int) $row['id'] ] = (string) $row['name'];
+		}
+
+		return $linked;
+	}
+
+	/**
 	 * Whether an invoice is unpaid and past its due date.
 	 *
 	 * @param array<string, mixed> $invoice Invoice.

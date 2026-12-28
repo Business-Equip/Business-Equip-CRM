@@ -1,6 +1,6 @@
 <?php
 /**
- * Financial summary on the dashboard, from the stored Xero figures.
+ * Financial summary page, from the stored Xero figures.
  *
  * @package BusinessEquip\CRM
  */
@@ -17,9 +17,19 @@ defined( 'ABSPATH' ) || exit;
 final class Xero_Summary {
 
 	/**
-	 * Number of customers listed with overdue invoices.
+	 * View key.
+	 */
+	public const VIEW = 'finance';
+
+	/**
+	 * Number of customers listed with overdue invoices, and how many more each press of the button adds.
 	 */
 	public const MOST_OVERDUE = 10;
+
+	/**
+	 * Query argument with the number of customers to list.
+	 */
+	private const SHOW_ARG = 'be_overdue';
 
 	/**
 	 * The only currency shown.
@@ -32,7 +42,7 @@ final class Xero_Summary {
 	 * @return void
 	 */
 	public function register(): void {
-		add_action( 'be_crm_dashboard', array( $this, 'show' ) );
+		add_filter( 'be_crm_render_view', array( $this, 'render' ), 10, 2 );
 		add_filter( 'be_crm_operations', array( $this, 'add_operations' ) );
 	}
 
@@ -62,31 +72,46 @@ final class Xero_Summary {
 		}
 
 		// Any other error is shown with the figures.
-		return Router::url() . '#be-crm-xero-summary';
+		return Router::url( self::VIEW );
 	}
 
 	/**
-	 * Show the summary while a Xero organisation is connected.
+	 * Render the page. It is only in the menu while a Xero organisation is connected.
 	 *
-	 * @return void
+	 * @param string|null $output Output so far.
+	 * @param string      $view   Current view.
+	 * @return string|null
 	 */
-	public function show(): void {
-		if ( '' === Xero_Client::settings()['tenant_id'] ) {
-			return;
+	public function render( $output, string $view ) {
+		if ( self::VIEW !== $view || is_string( $output ) ) {
+			return $output;
 		}
 
 		$state = Xero_Sync::state();
 		$today = current_datetime();
 		$month = $today->modify( 'first day of this month' );
-		View::output(
+		$limit = max( self::MOST_OVERDUE, min( 1000, absint( Router::query_text( self::SHOW_ARG ) ) ) );
+
+		// One more than is shown tells whether there are more.
+		$overdue = $state['synced_at'] ? self::most_overdue( $today, $limit + 1 ) : array();
+		return View::render(
 			'xero-summary',
 			array(
 				'updated_at' => $state['synced_at'],
 				'error'      => $state['error'],
-				'this_month' => $month->format( 'Y-m-d' ),
-				'last_month' => $month->modify( '-1 month' )->format( 'Y-m-d' ),
+				'this_month' => array(
+					'from' => $month->format( 'Y-m-d' ),
+					'to'   => $today->format( 'Y-m-d' ),
+				),
+				'last_month' => array(
+					'from' => $month->modify( '-1 month' )->format( 'Y-m-d' ),
+					'to'   => $month->modify( '-1 day' )->format( 'Y-m-d' ),
+				),
 				'totals'     => $state['synced_at'] ? self::totals( $month, $today ) : array(),
-				'overdue'    => $state['synced_at'] ? self::most_overdue( $today ) : array(),
+				'overdue'    => array_slice( $overdue, 0, $limit ),
+				'more_url'   => count( $overdue ) > $limit
+					? Router::url( self::VIEW, 0, array( self::SHOW_ARG => $limit + self::MOST_OVERDUE ) ) . '#be-crm-overdue-' . ( $limit + 1 )
+					: '',
 			)
 		);
 	}
@@ -95,10 +120,11 @@ final class Xero_Summary {
 	 * Amounts in pounds.
 	 *
 	 * Invoices count by their date, when approved, paid or not, and before any credit notes.
+	 * What is still due on a month's invoices excludes VAT too: a part payment pays the same share of the VAT.
 	 *
 	 * @param \DateTimeImmutable $month First day of this month.
 	 * @param \DateTimeImmutable $today Today.
-	 * @return array{this_net: float, this_tax: float, last_net: float, last_tax: float, due: float, credit: float, overdue: float, balance: float}
+	 * @return array{this_net: float, this_tax: float, this_due: float, this_paid: float, last_net: float, last_tax: float, last_due: float, last_paid: float, due: float, credit: float, overdue: float, balance: float}
 	 */
 	private static function totals( \DateTimeImmutable $month, \DateTimeImmutable $today ): array {
 		global $wpdb;
@@ -113,6 +139,8 @@ final class Xero_Summary {
 				SUM(CASE WHEN kind = 'invoice' AND issue_date BETWEEN %s AND %s THEN tax ELSE 0 END) AS this_tax,
 				SUM(CASE WHEN kind = 'invoice' AND issue_date >= %s AND issue_date < %s THEN net ELSE 0 END) AS last_net,
 				SUM(CASE WHEN kind = 'invoice' AND issue_date >= %s AND issue_date < %s THEN tax ELSE 0 END) AS last_tax,
+				SUM(CASE WHEN kind = 'invoice' AND issue_date BETWEEN %s AND %s AND total <> 0 THEN due * net / total ELSE 0 END) AS this_due,
+				SUM(CASE WHEN kind = 'invoice' AND issue_date >= %s AND issue_date < %s AND total <> 0 THEN due * net / total ELSE 0 END) AS last_due,
 				SUM(CASE WHEN kind = 'invoice' AND status = 'AUTHORISED' THEN due ELSE 0 END) AS due,
 				SUM(CASE WHEN kind = 'credit' THEN due ELSE 0 END) AS credit,
 				SUM(CASE WHEN kind = 'invoice' AND status = 'AUTHORISED' AND due_date < %s THEN due ELSE 0 END) AS overdue
@@ -125,6 +153,10 @@ final class Xero_Summary {
 				$this_from,
 				$last_from,
 				$this_from,
+				$this_from,
+				$to,
+				$last_from,
+				$this_from,
 				$to,
 				Schema::table_name( Xero_Sync::TABLE ),
 				self::CURRENCY
@@ -135,6 +167,11 @@ final class Xero_Summary {
 		// Every sum is null when there are no invoices.
 		$totals            = array_map( 'floatval', $row );
 		$totals['balance'] = round( $totals['due'] - $totals['credit'], 2 );
+		foreach ( array( 'this', 'last' ) as $period ) {
+			// Rounded first, so that what is paid and what is due add up to what was invoiced.
+			$totals[ $period . '_due' ]  = round( $totals[ $period . '_due' ], 2 );
+			$totals[ $period . '_paid' ] = round( $totals[ $period . '_net' ] - $totals[ $period . '_due' ], 2 );
+		}
 
 		return $totals;
 	}
@@ -143,41 +180,30 @@ final class Xero_Summary {
 	 * Customers with the largest overdue amounts, and the organisations in the CRM linked to them.
 	 *
 	 * @param \DateTimeImmutable $today Today.
+	 * @param int                $limit Most customers to return.
 	 * @return array<int, array{contact_id: string, name: string, overdue: float, invoices: int, oldest: string, organisations: array<int, string>}>
 	 */
-	private static function most_overdue( \DateTimeImmutable $today ): array {
+	private static function most_overdue( \DateTimeImmutable $today, int $limit ): array {
 		global $wpdb;
 
 		$rows = (array) $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT contact_id, MAX(contact_name) AS name, SUM(due) AS overdue, COUNT(*) AS invoices, MIN(due_date) AS oldest
 				FROM %i WHERE kind = 'invoice' AND status = 'AUTHORISED' AND due > 0 AND due_date < %s AND currency = %s
-				GROUP BY contact_id ORDER BY overdue DESC, oldest LIMIT %d",
+				GROUP BY contact_id ORDER BY overdue DESC, oldest, contact_id LIMIT %d",
 				Schema::table_name( Xero_Sync::TABLE ),
 				$today->format( 'Y-m-d' ),
 				self::CURRENCY,
-				self::MOST_OVERDUE
+				$limit
 			),
 			ARRAY_A
 		);
 
-		$tenant_id = Xero_Client::settings()['tenant_id'];
+		$linked = Xero_Accounts::linked_organisations();
 		foreach ( $rows as &$row ) {
 			$row['overdue']       = (float) $row['overdue'];
 			$row['invoices']      = (int) $row['invoices'];
-			$row['organisations'] = '' === $row['contact_id'] ? array() : array_column(
-				(array) $wpdb->get_results(
-					$wpdb->prepare(
-						'SELECT id, name FROM %i WHERE xero_contact_id = %s AND xero_tenant_id = %s ORDER BY name',
-						Schema::table_name( 'organisations' ),
-						$row['contact_id'],
-						$tenant_id
-					),
-					ARRAY_A
-				),
-				'name',
-				'id'
-			);
+			$row['organisations'] = $linked[ $row['contact_id'] ] ?? array();
 		}
 		unset( $row );
 

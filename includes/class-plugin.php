@@ -69,6 +69,7 @@ final class Plugin {
 		( new Xero_Accounts() )->register();
 		( new Xero_Sync() )->register();
 		( new Xero_Summary() )->register();
+		( new Xero_Invoices() )->register();
 		( new App() )->register();
 		( new Abilities() )->register();
 		( new Mcp() )->register();

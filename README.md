@@ -35,7 +35,7 @@ The CRM page is automatically excluded from page caching and marked `noindex`.
 
 | Area | What you can do |
 | --- | --- |
-| Dashboard | Record counts, open actions (overdue highlighted, "Mark done" button), annual renewals due this month and next, and a financial summary when Xero is connected |
+| Dashboard | Record counts, open actions (overdue highlighted, "Mark done" button), annual renewals due this month and next |
 | Organisations | Name, type, status, address, phone, email, hourly rate, links. Shows its contacts, projects, products, actions, time entries and notes. "Record time" and "Time report" buttons |
 | Contacts | Name, main organisation, job title, email, phone, mobile. Can be linked to any number of organisations, each with a role, an optional email and start and end dates, and whether they are its primary contact |
 | Projects | Name, organisation, contact, status, start/due dates, value, hourly rate (starts as the client's rate), GitHub repositories (one per line, shown as links), description, links. Shows its products, actions and time entries, the total time recorded and a "Record time" button. **Files** panel for uploading documents and images |
@@ -106,20 +106,22 @@ The organisations list has a **Xero** column with an **Open in Xero** link for e
 - **Total invoiced, last year and this year to date:** the value of approved and paid invoices by invoice date, including VAT and before any credit notes. Years are calendar years.
 - **Invoices:** all sales invoices, newest first, including drafts and voided ones. The latest 10 are listed, with a link to show them all.
 
-### Financial summary on the dashboard
+### Financial summary
 
-The dashboard shows the figures for every customer in Xero, linked to an organisation or not:
+**Financial summary** in the menu, there while Xero is connected, shows the figures for every customer in Xero, linked to an organisation or not:
 
-- **Invoiced** last month and this month to date, excluding VAT.
+- **Invoiced** last month and this month to date, excluding VAT, and how much of it is paid and outstanding. A part payment counts as paying the same share of the VAT, and an amount settled with a credit note counts as paid.
 - **VAT** last month and this month to date, on invoices raised in the month. This is a guide and not a VAT return: it leaves out credit notes and purchases, and goes by invoice date rather than payment date.
 - **Outstanding** and **Overdue**, including VAT. Outstanding is less any unused credit notes.
-- The 10 customers with the **largest overdue balances**.
+- The 10 customers with the **largest overdue balances**. **Show more** adds the next 10 each time.
 
 Invoices count by their date once approved, paid or not. Drafts and voided invoices do not count. Only invoices in pounds are included.
 
+Press a box for the **invoices** behind its figure, with totals that match it. The list can be filtered by status, customer, invoice date and text in the number, reference or name. **Outstanding** also lists unused credit notes, which reduce the total. **Awaiting payment** lists only those not yet overdue.
+
 ### When figures are updated
 
-Invoices and unused credit notes are copied into the CRM's database once a day, soon after 5am in the site's time zone, for every customer in Xero together. After the first time only changes are read (a few of Xero's 1,000 free requests a day), and once a week everything is read again. Press **Refresh** on an organisation to update it straight away, which takes 2 requests. **Refresh** on the dashboard updates every customer.
+Invoices and unused credit notes are copied into the CRM's database once a day, soon after 5am in the site's time zone, for every customer in Xero together. After the first time only changes are read (a few of Xero's 1,000 free requests a day), and once a week everything is read again. Press **Refresh** on an organisation to update it straight away, which takes 2 requests. **Refresh** on the financial summary updates every customer.
 
 The update is a WordPress scheduled task, so on a quiet site it runs at the first visit after 5am. If Xero cannot be reached it tries again an hour later, and the last figures stay on show.
 

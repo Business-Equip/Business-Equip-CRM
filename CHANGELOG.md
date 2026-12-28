@@ -2,6 +2,32 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.33.0] - 2026-12-28
+
+### Added
+- **Awaiting payment** in the invoice list's status filter: approved invoices that are not paid and not yet overdue.
+
+## [2.32.0] - 2026-12-28
+
+### Added
+- Each box in the financial summary opens the **invoices** behind its figure: number, organisation, reference, dates, status, amount excluding VAT, VAT, total and what is outstanding, with a total at the bottom.
+- Filters on that list for status, customer, dates and search, with quick choices for this and last month and year.
+
+## [2.31.0] - 2026-12-28
+
+### Changed
+- The financial summary has moved from the dashboard to its own page, **Financial summary** in the menu after Time reports. It is in the menu while Xero is connected.
+
+## [2.30.0] - 2026-12-28
+
+### Added
+- The invoiced boxes on the dashboard show how much of each month's invoices is paid and how much is outstanding, excluding VAT.
+
+## [2.29.0] - 2026-12-28
+
+### Added
+- **Show more** under the largest overdue balances on the dashboard adds the next 10 each time, until all are shown.
+
 ## [2.28.0] - 2026-12-28
 
 ### Added
