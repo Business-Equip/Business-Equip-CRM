@@ -117,7 +117,7 @@ The organisations list has a **Xero** column with an **Open in Xero** link for e
 
 Invoices count by their date once approved, paid or not. Drafts and voided invoices do not count. Only invoices in pounds are included.
 
-Press a box for the **invoices** behind its figure, with totals that match it. The list can be filtered by status, customer, invoice date and text in the number, reference or name. **Outstanding** also lists unused credit notes, which reduce the total.
+Press a box for the **invoices** behind its figure, with totals that match it. The list can be filtered by status, customer, invoice date and text in the number, reference or name. **Outstanding** also lists unused credit notes, which reduce the total. **Awaiting payment** lists only those not yet overdue.
 
 ### When figures are updated
 

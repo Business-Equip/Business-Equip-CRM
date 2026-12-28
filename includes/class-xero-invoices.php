@@ -49,6 +49,7 @@ final class Xero_Invoices {
 			''            => __( 'All raised, paid or not', 'business-equip-crm' ),
 			'paid'        => __( 'Paid', 'business-equip-crm' ),
 			'outstanding' => __( 'Outstanding', 'business-equip-crm' ),
+			'awaiting'    => __( 'Awaiting payment', 'business-equip-crm' ),
 			'overdue'     => __( 'Overdue', 'business-equip-crm' ),
 			'draft'       => __( 'Draft or awaiting approval', 'business-equip-crm' ),
 			'voided'      => __( 'Voided', 'business-equip-crm' ),
@@ -178,6 +179,8 @@ final class Xero_Invoices {
 			'paid'        => "kind = 'invoice' AND status = 'PAID'",
 			// Unused credit notes come off what is outstanding.
 			'outstanding' => "status = 'AUTHORISED' AND due > 0",
+			// Approved and not overdue, as in the status column.
+			'awaiting'    => $wpdb->prepare( "kind = 'invoice' AND status = 'AUTHORISED' AND ( due <= 0 OR due_date IS NULL OR due_date >= %s )", current_time( 'Y-m-d' ) ),
 			'overdue'     => $wpdb->prepare( "kind = 'invoice' AND status = 'AUTHORISED' AND due > 0 AND due_date < %s", current_time( 'Y-m-d' ) ),
 			'draft'       => "kind = 'invoice' AND status IN ('DRAFT', 'SUBMITTED')",
 			'voided'      => "kind = 'invoice' AND status = 'VOIDED'",

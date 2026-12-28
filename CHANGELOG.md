@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.33.0] - 2026-12-28
+
+### Added
+- **Awaiting payment** in the invoice list's status filter: approved invoices that are not paid and not yet overdue.
+
 ## [2.32.0] - 2026-12-28
 
 ### Added
