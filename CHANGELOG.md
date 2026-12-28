@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.32.0] - 2026-12-28
+
+### Added
+- Each box in the financial summary opens the **invoices** behind its figure: number, organisation, reference, dates, status, amount excluding VAT, VAT, total and what is outstanding, with a total at the bottom.
+- Filters on that list for status, customer, dates and search, with quick choices for this and last month and year.
+
 ## [2.31.0] - 2026-12-28
 
 ### Changed

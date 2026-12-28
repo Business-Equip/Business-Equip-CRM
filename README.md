@@ -117,6 +117,8 @@ The organisations list has a **Xero** column with an **Open in Xero** link for e
 
 Invoices count by their date once approved, paid or not. Drafts and voided invoices do not count. Only invoices in pounds are included.
 
+Press a box for the **invoices** behind its figure, with totals that match it. The list can be filtered by status, customer, invoice date and text in the number, reference or name. **Outstanding** also lists unused credit notes, which reduce the total.
+
 ### When figures are updated
 
 Invoices and unused credit notes are copied into the CRM's database once a day, soon after 5am in the site's time zone, for every customer in Xero together. After the first time only changes are read (a few of Xero's 1,000 free requests a day), and once a week everything is read again. Press **Refresh** on an organisation to update it straight away, which takes 2 requests. **Refresh** on the financial summary updates every customer.

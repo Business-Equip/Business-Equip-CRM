@@ -769,6 +769,18 @@ body.be-crm-app {
 	margin-bottom: 1rem;
 }
 
+.be-crm__xero-invoices .be-crm__num {
+	width: auto;
+}
+
+.be-crm__xero-invoices .be-crm__nowrap {
+	white-space: nowrap;
+}
+
+.be-crm__xero-filters select {
+	max-width: 14rem;
+}
+
 .be-crm__xero-split {
 	display: flex;
 	flex-wrap: wrap;

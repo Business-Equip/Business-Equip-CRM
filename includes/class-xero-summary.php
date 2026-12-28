@@ -83,7 +83,7 @@ final class Xero_Summary {
 	 * @return string|null
 	 */
 	public function render( $output, string $view ) {
-		if ( self::VIEW !== $view ) {
+		if ( self::VIEW !== $view || is_string( $output ) ) {
 			return $output;
 		}
 
@@ -99,8 +99,14 @@ final class Xero_Summary {
 			array(
 				'updated_at' => $state['synced_at'],
 				'error'      => $state['error'],
-				'this_month' => $month->format( 'Y-m-d' ),
-				'last_month' => $month->modify( '-1 month' )->format( 'Y-m-d' ),
+				'this_month' => array(
+					'from' => $month->format( 'Y-m-d' ),
+					'to'   => $today->format( 'Y-m-d' ),
+				),
+				'last_month' => array(
+					'from' => $month->modify( '-1 month' )->format( 'Y-m-d' ),
+					'to'   => $month->modify( '-1 day' )->format( 'Y-m-d' ),
+				),
 				'totals'     => $state['synced_at'] ? self::totals( $month, $today ) : array(),
 				'overdue'    => array_slice( $overdue, 0, $limit ),
 				'more_url'   => count( $overdue ) > $limit
@@ -193,23 +199,11 @@ final class Xero_Summary {
 			ARRAY_A
 		);
 
-		$tenant_id = Xero_Client::settings()['tenant_id'];
+		$linked = Xero_Accounts::linked_organisations();
 		foreach ( $rows as &$row ) {
 			$row['overdue']       = (float) $row['overdue'];
 			$row['invoices']      = (int) $row['invoices'];
-			$row['organisations'] = '' === $row['contact_id'] ? array() : array_column(
-				(array) $wpdb->get_results(
-					$wpdb->prepare(
-						'SELECT id, name FROM %i WHERE xero_contact_id = %s AND xero_tenant_id = %s ORDER BY name',
-						Schema::table_name( 'organisations' ),
-						$row['contact_id'],
-						$tenant_id
-					),
-					ARRAY_A
-				),
-				'name',
-				'id'
-			);
+			$row['organisations'] = $linked[ $row['contact_id'] ] ?? array();
 		}
 		unset( $row );
 

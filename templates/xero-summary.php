@@ -7,8 +7,8 @@
  * @var array{
  *     updated_at: int,
  *     error: string,
- *     this_month: string,
- *     last_month: string,
+ *     this_month: array{from: string, to: string},
+ *     last_month: array{from: string, to: string},
  *     totals: array{}|array{this_net: float, this_tax: float, this_due: float, this_paid: float, last_net: float, last_tax: float, last_due: float, last_paid: float, due: float, credit: float, overdue: float, balance: float},
  *     overdue: array<int, array{contact_id: string, name: string, overdue: float, invoices: int, oldest: string, organisations: array<int, string>}>,
  *     more_url: string
@@ -18,23 +18,24 @@
 use BusinessEquip\CRM\Controller;
 use BusinessEquip\CRM\Router;
 use BusinessEquip\CRM\Xero_Accounts;
+use BusinessEquip\CRM\Xero_Invoices;
 use BusinessEquip\CRM\Xero_Summary;
 
 defined( 'ABSPATH' ) || exit;
 
-$be_crm_last  = (string) mysql2date( 'F', $data['last_month'] );
-$be_crm_this  = (string) mysql2date( 'F', $data['this_month'] );
+$be_crm_last  = (string) mysql2date( 'F', $data['last_month']['from'] );
+$be_crm_this  = (string) mysql2date( 'F', $data['this_month']['from'] );
 $be_crm_cards = array(
 	/* translators: %s: month. */
-	'last_net' => array( sprintf( __( 'Invoiced in %s', 'business-equip-crm' ), $be_crm_last ), __( 'Last month, excluding VAT', 'business-equip-crm' ) ),
+	'last_net' => array( sprintf( __( 'Invoiced in %s', 'business-equip-crm' ), $be_crm_last ), __( 'Last month, excluding VAT', 'business-equip-crm' ), $data['last_month'] ),
 	/* translators: %s: month. */
-	'this_net' => array( sprintf( __( 'Invoiced in %s', 'business-equip-crm' ), $be_crm_this ), __( 'This month to date, excluding VAT', 'business-equip-crm' ) ),
-	'balance'  => array( __( 'Outstanding', 'business-equip-crm' ), __( 'Including VAT', 'business-equip-crm' ) ),
+	'this_net' => array( sprintf( __( 'Invoiced in %s', 'business-equip-crm' ), $be_crm_this ), __( 'This month to date, excluding VAT', 'business-equip-crm' ), $data['this_month'] ),
+	'balance'  => array( __( 'Outstanding', 'business-equip-crm' ), __( 'Including VAT', 'business-equip-crm' ), array( 'status' => 'outstanding' ) ),
 	/* translators: %s: month. */
-	'last_tax' => array( sprintf( __( 'VAT in %s', 'business-equip-crm' ), $be_crm_last ), __( 'Last month, on invoices raised', 'business-equip-crm' ) ),
+	'last_tax' => array( sprintf( __( 'VAT in %s', 'business-equip-crm' ), $be_crm_last ), __( 'Last month, on invoices raised', 'business-equip-crm' ), $data['last_month'] ),
 	/* translators: %s: month. */
-	'this_tax' => array( sprintf( __( 'VAT in %s', 'business-equip-crm' ), $be_crm_this ), __( 'This month to date, on invoices raised', 'business-equip-crm' ) ),
-	'overdue'  => array( __( 'Overdue', 'business-equip-crm' ), __( 'Including VAT', 'business-equip-crm' ) ),
+	'this_tax' => array( sprintf( __( 'VAT in %s', 'business-equip-crm' ), $be_crm_this ), __( 'This month to date, on invoices raised', 'business-equip-crm' ), $data['this_month'] ),
+	'overdue'  => array( __( 'Overdue', 'business-equip-crm' ), __( 'Including VAT', 'business-equip-crm' ), array( 'status' => 'overdue' ) ),
 );
 ?>
 <section class="be-crm__section" id="be-crm-xero-summary">
@@ -66,9 +67,9 @@ $be_crm_cards = array(
 	<?php endif; ?>
 
 	<?php if ( $data['totals'] ) : ?>
-		<div class="be-crm__cards be-crm__report-totals be-crm__xero-summary">
-			<?php foreach ( $be_crm_cards as $be_crm_key => [ $be_crm_label, $be_crm_hint ] ) : ?>
-				<div class="be-crm__card<?php echo 'overdue' === $be_crm_key && $data['totals']['overdue'] > 0 ? ' be-crm__card--alert' : ''; ?>">
+		<div class="be-crm__cards be-crm__xero-summary">
+			<?php foreach ( $be_crm_cards as $be_crm_key => [ $be_crm_label, $be_crm_hint, $be_crm_filters ] ) : ?>
+				<a href="<?php echo esc_url( Xero_Invoices::url( $be_crm_filters ) ); ?>" class="be-crm__card<?php echo 'overdue' === $be_crm_key && $data['totals']['overdue'] > 0 ? ' be-crm__card--alert' : ''; ?>">
 					<span class="be-crm__card-count"><?php echo esc_html( Xero_Accounts::money( $data['totals'][ $be_crm_key ], Xero_Summary::CURRENCY ) ); ?></span>
 					<span class="be-crm__card-label"><?php echo esc_html( $be_crm_label ); ?></span>
 					<span class="be-crm__hint">
@@ -89,7 +90,7 @@ $be_crm_cards = array(
 							<span><?php echo esc_html( sprintf( __( '%s outstanding', 'business-equip-crm' ), Xero_Accounts::money( $data['totals'][ $be_crm_period . '_due' ], Xero_Summary::CURRENCY ) ) ); ?></span>
 						</span>
 					<?php endif; ?>
-				</div>
+				</a>
 			<?php endforeach; ?>
 		</div>
 	<?php endif; ?>

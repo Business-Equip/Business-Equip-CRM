@@ -467,7 +467,7 @@ final class Time_Reports {
 	 * @param string $value Value.
 	 * @return string|null
 	 */
-	private static function valid_date( string $value ): ?string {
+	public static function valid_date( string $value ): ?string {
 		$parsed = \DateTimeImmutable::createFromFormat( '!Y-m-d', $value, wp_timezone() );
 
 		return $parsed && $parsed->format( 'Y-m-d' ) === $value ? $value : null;
