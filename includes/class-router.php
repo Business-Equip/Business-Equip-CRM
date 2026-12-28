@@ -84,7 +84,7 @@ final class Router {
 	 * @return array<string, string>
 	 */
 	public static function views(): array {
-		return array(
+		$views = array(
 			'dashboard'     => __( 'Dashboard', 'business-equip-crm' ),
 			'organisations' => __( 'Organisations', 'business-equip-crm' ),
 			'contacts'      => __( 'Contacts', 'business-equip-crm' ),
@@ -93,8 +93,16 @@ final class Router {
 			'actions'       => __( 'Actions', 'business-equip-crm' ),
 			'time_entries'  => __( 'Time', 'business-equip-crm' ),
 			'reports'       => __( 'Time reports', 'business-equip-crm' ),
+			'finance'       => __( 'Financial summary', 'business-equip-crm' ),
 			'settings'      => __( 'Settings', 'business-equip-crm' ),
 		);
+
+		// The figures come from Xero.
+		if ( '' === Xero_Client::settings()['tenant_id'] ) {
+			unset( $views[ Xero_Summary::VIEW ] );
+		}
+
+		return $views;
 	}
 
 	/**

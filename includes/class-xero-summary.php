@@ -1,6 +1,6 @@
 <?php
 /**
- * Financial summary on the dashboard, from the stored Xero figures.
+ * Financial summary page, from the stored Xero figures.
  *
  * @package BusinessEquip\CRM
  */
@@ -15,6 +15,11 @@ defined( 'ABSPATH' ) || exit;
  * Shows invoiced amounts, VAT, what is owed and who owes the most. Covers every customer in Xero, linked or not.
  */
 final class Xero_Summary {
+
+	/**
+	 * View key.
+	 */
+	public const VIEW = 'finance';
 
 	/**
 	 * Number of customers listed with overdue invoices, and how many more each press of the button adds.
@@ -37,7 +42,7 @@ final class Xero_Summary {
 	 * @return void
 	 */
 	public function register(): void {
-		add_action( 'be_crm_dashboard', array( $this, 'show' ) );
+		add_filter( 'be_crm_render_view', array( $this, 'render' ), 10, 2 );
 		add_filter( 'be_crm_operations', array( $this, 'add_operations' ) );
 	}
 
@@ -67,17 +72,19 @@ final class Xero_Summary {
 		}
 
 		// Any other error is shown with the figures.
-		return Router::url() . '#be-crm-xero-summary';
+		return Router::url( self::VIEW );
 	}
 
 	/**
-	 * Show the summary while a Xero organisation is connected.
+	 * Render the page. It is only in the menu while a Xero organisation is connected.
 	 *
-	 * @return void
+	 * @param string|null $output Output so far.
+	 * @param string      $view   Current view.
+	 * @return string|null
 	 */
-	public function show(): void {
-		if ( '' === Xero_Client::settings()['tenant_id'] ) {
-			return;
+	public function render( $output, string $view ) {
+		if ( self::VIEW !== $view ) {
+			return $output;
 		}
 
 		$state = Xero_Sync::state();
@@ -87,7 +94,7 @@ final class Xero_Summary {
 
 		// One more than is shown tells whether there are more.
 		$overdue = $state['synced_at'] ? self::most_overdue( $today, $limit + 1 ) : array();
-		View::output(
+		return View::render(
 			'xero-summary',
 			array(
 				'updated_at' => $state['synced_at'],
@@ -97,7 +104,7 @@ final class Xero_Summary {
 				'totals'     => $state['synced_at'] ? self::totals( $month, $today ) : array(),
 				'overdue'    => array_slice( $overdue, 0, $limit ),
 				'more_url'   => count( $overdue ) > $limit
-					? Router::url( Router::DEFAULT_VIEW, 0, array( self::SHOW_ARG => $limit + self::MOST_OVERDUE ) ) . '#be-crm-overdue-' . ( $limit + 1 )
+					? Router::url( self::VIEW, 0, array( self::SHOW_ARG => $limit + self::MOST_OVERDUE ) ) . '#be-crm-overdue-' . ( $limit + 1 )
 					: '',
 			)
 		);

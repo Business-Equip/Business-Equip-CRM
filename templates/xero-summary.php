@@ -1,6 +1,6 @@
 <?php
 /**
- * Financial summary on the dashboard.
+ * Financial summary: what was invoiced, VAT, what is owed and who owes the most.
  *
  * @package BusinessEquip\CRM
  *
@@ -38,11 +38,11 @@ $be_crm_cards = array(
 );
 ?>
 <section class="be-crm__section" id="be-crm-xero-summary">
-	<header class="be-crm__section-header">
-		<h3><?php esc_html_e( 'Financial summary', 'business-equip-crm' ); ?></h3>
+	<header class="be-crm__header">
+		<h2 class="be-crm__title"><?php esc_html_e( 'Financial summary', 'business-equip-crm' ); ?></h2>
 		<form method="post" action="<?php echo esc_url( Router::base_url() ); ?>" class="be-crm__inline-form">
 			<?php Controller::form_fields( 'xero_sync' ); ?>
-			<button type="submit" class="be-crm__button be-crm__button--small"><?php esc_html_e( 'Refresh', 'business-equip-crm' ); ?></button>
+			<button type="submit" class="be-crm__button"><?php esc_html_e( 'Refresh', 'business-equip-crm' ); ?></button>
 		</form>
 	</header>
 	<p class="be-crm__muted">
@@ -95,7 +95,7 @@ $be_crm_cards = array(
 	<?php endif; ?>
 
 	<?php if ( $data['updated_at'] ) : ?>
-		<h4><?php esc_html_e( 'Largest overdue balances', 'business-equip-crm' ); ?></h4>
+		<h3><?php esc_html_e( 'Largest overdue balances', 'business-equip-crm' ); ?></h3>
 		<?php if ( ! $data['overdue'] ) : ?>
 			<p class="be-crm__empty"><?php esc_html_e( 'Nothing is overdue.', 'business-equip-crm' ); ?></p>
 		<?php else : ?>

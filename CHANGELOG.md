@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.31.0] - 2026-12-28
+
+### Changed
+- The financial summary has moved from the dashboard to its own page, **Financial summary** in the menu after Time reports. It is in the menu while Xero is connected.
+
 ## [2.30.0] - 2026-12-28
 
 ### Added
