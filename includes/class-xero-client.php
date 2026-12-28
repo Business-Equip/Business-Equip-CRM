@@ -39,6 +39,12 @@ final class Xero_Client {
 	private const API_URL       = 'https://api.xero.com/';
 
 	/**
+	 * Records asked for at a time, and the most pages read. Xero allows up to 1,000 records.
+	 */
+	private const PAGE_SIZE = 500;
+	private const MAX_PAGES = 200;
+
+	/**
 	 * Values in the option that are encrypted.
 	 */
 	private const SECRETS = array( 'client_secret', 'access_token', 'refresh_token' );
@@ -249,6 +255,7 @@ final class Xero_Client {
 				'short_code'  => '',
 			)
 		);
+		Xero_Sync::connected();
 
 		// Needed for links that open the right organisation in Xero. Everything else works without it.
 		$result = self::get( 'api.xro/2.0/Organisation' );
@@ -282,6 +289,7 @@ final class Xero_Client {
 				'connected_at'  => 0,
 			)
 		);
+		Xero_Sync::clear();
 	}
 
 	/**
@@ -290,9 +298,10 @@ final class Xero_Client {
 	 * @param string                $path        Path, e.g. api.xro/2.0/Invoices.
 	 * @param array<string, string> $query       Query parameters.
 	 * @param bool                  $with_tenant Whether the request is for the chosen Xero organisation.
+	 * @param int                   $since       Only records changed since this time, or 0 for all.
 	 * @return array<int|string, mixed>|\WP_Error Decoded JSON.
 	 */
-	public static function get( string $path, array $query = array(), bool $with_tenant = true ) {
+	public static function get( string $path, array $query = array(), bool $with_tenant = true, int $since = 0 ) {
 		$url = self::API_URL . $path;
 		if ( $query ) {
 			$url .= '?' . http_build_query( $query, '', '&', PHP_QUERY_RFC3986 );
@@ -311,6 +320,9 @@ final class Xero_Client {
 			);
 			if ( $with_tenant ) {
 				$headers['Xero-Tenant-Id'] = self::settings()['tenant_id'];
+			}
+			if ( $since > 0 ) {
+				$headers['If-Modified-Since'] = gmdate( 'Y-m-d\TH:i:s', $since );
 			}
 
 			$response = wp_remote_get(
@@ -336,6 +348,9 @@ final class Xero_Client {
 		if ( 200 === $code && is_array( $body ) ) {
 			return $body;
 		}
+		if ( 304 === $code ) {
+			return array();
+		}
 
 		if ( 401 === $code || 403 === $code ) {
 			return new \WP_Error( 'be_crm_xero_denied', __( 'Xero refused access. Please reconnect Xero under Settings.', 'business-equip-crm' ) );
@@ -346,6 +361,41 @@ final class Xero_Client {
 
 		/* translators: %d: HTTP status code. */
 		return new \WP_Error( 'be_crm_xero_error', sprintf( __( 'Xero could not answer the request (error %d). Please try again later.', 'business-equip-crm' ), $code ) );
+	}
+
+	/**
+	 * Read every page of a list from Xero.
+	 *
+	 * @param string                $name    Endpoint, which is also the name of the list in the answer.
+	 * @param array<string, string> $query   Query parameters.
+	 * @param callable              $on_page Receives the records of each page.
+	 * @param int                   $since   Only records changed since this time, or 0 for all.
+	 * @return int|\WP_Error Number of records there are, according to Xero.
+	 */
+	public static function get_pages( string $name, array $query, callable $on_page, int $since = 0 ) {
+		$total = 0;
+		for ( $page = 1; $page <= self::MAX_PAGES; $page++ ) {
+			$query['page']     = (string) $page;
+			$query['pageSize'] = (string) self::PAGE_SIZE;
+
+			$result = self::get( 'api.xro/2.0/' . $name, $query, true, $since );
+			if ( is_wp_error( $result ) ) {
+				return $result;
+			}
+
+			$rows   = array_values( array_filter( (array) ( $result[ $name ] ?? array() ), 'is_array' ) );
+			$total += count( $rows );
+			$on_page( $rows );
+
+			// Without a page count, a page that is not full is the last one.
+			$pages = (int) ( $result['pagination']['pageCount'] ?? ( count( $rows ) < self::PAGE_SIZE ? $page : $page + 1 ) );
+			if ( ! $rows || $page >= $pages ) {
+				return (int) ( $result['pagination']['itemCount'] ?? $total );
+			}
+		}
+
+		// Never treat part of a list as all of it.
+		return new \WP_Error( 'be_crm_xero_too_many', __( 'There are too many records in Xero to read.', 'business-equip-crm' ) );
 	}
 
 	/**

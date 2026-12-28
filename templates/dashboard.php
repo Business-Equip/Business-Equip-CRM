@@ -36,6 +36,13 @@ $be_crm_today = current_time( 'Y-m-d' );
 	<?php endforeach; ?>
 </div>
 
+<?php
+/**
+ * Fires on the dashboard, between the record counts and the panels.
+ */
+do_action( 'be_crm_dashboard' );
+?>
+
 <div class="be-crm__panels">
 <section class="be-crm__panel">
 	<h3><?php esc_html_e( 'Open actions', 'business-equip-crm' ); ?></h3>

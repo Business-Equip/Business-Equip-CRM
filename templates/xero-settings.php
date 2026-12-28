@@ -15,7 +15,8 @@
  *     tenant_name: string,
  *     tenants: array<string, string>,
  *     connected_at: int,
- *     redirect_uri: string
+ *     redirect_uri: string,
+ *     sync: array{synced_at: int, error: string}
  * } $data
  */
 
@@ -50,6 +51,19 @@ defined( 'ABSPATH' ) || exit;
 			}
 			?>
 		</li>
+		<?php if ( $data['connected'] ) : ?>
+			<li class="<?php echo esc_attr( $data['sync']['synced_at'] && '' === $data['sync']['error'] ? 'is-ok' : 'is-missing' ); ?>">
+				<?php
+				echo esc_html(
+					$data['sync']['synced_at']
+						/* translators: %s: date and time. */
+						? sprintf( __( 'Figures updated daily. Last updated %s.', 'business-equip-crm' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $data['sync']['synced_at'] ) )
+						: __( 'Figures updated daily. The first update has not finished yet.', 'business-equip-crm' )
+				);
+				echo esc_html( '' === $data['sync']['error'] ? '' : ' ' . $data['sync']['error'] );
+				?>
+			</li>
+		<?php endif; ?>
 	</ul>
 
 	<?php if ( ! $data['can_manage'] ) : ?>

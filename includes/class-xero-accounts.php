@@ -40,25 +40,9 @@ final class Xero_Accounts {
 	public const LATEST = 10;
 
 	/**
-	 * Seconds before figures are read from Xero again.
-	 */
-	private const FRESH = 15 * MINUTE_IN_SECONDS;
-
-	/**
 	 * Seconds to wait after a failed request before trying again.
 	 */
 	private const RETRY = MINUTE_IN_SECONDS;
-
-	/**
-	 * Records asked for at a time, the most Xero allows, and the most pages read.
-	 */
-	private const PAGE_SIZE = 1000;
-	private const MAX_PAGES = 20;
-
-	/**
-	 * Invoice statuses listed. Deleted drafts are left out.
-	 */
-	private const STATUSES = 'DRAFT,SUBMITTED,AUTHORISED,PAID,VOIDED';
 
 	/**
 	 * Month the year starts in, for the totals by year. 1 is January, for calendar years.
@@ -215,7 +199,7 @@ final class Xero_Accounts {
 	 * @param string $contact_id Contact ID.
 	 * @return string '' when there is no contact or the address is not known.
 	 */
-	private static function contact_url( string $contact_id ): string {
+	public static function contact_url( string $contact_id ): string {
 		return '' === $contact_id ? '' : self::xero_url( 'contacts/contact/' . $contact_id );
 	}
 
@@ -278,150 +262,44 @@ final class Xero_Accounts {
 	}
 
 	/**
-	 * A contact's invoices and unused credit notes, from the last few minutes or read from Xero now.
+	 * A contact's stored invoices and unused credit notes, and any problem updating them.
 	 *
-	 * When Xero cannot be read, the last figures are returned along with the error.
+	 * They are updated daily (see Xero_Sync). They are only read from Xero here when there are none yet.
 	 *
 	 * @param string $contact_id Xero contact ID.
 	 * @return array{account: array{invoices: array<int, array<string, mixed>>, credits: array<int, array{currency: string, amount: float}>, fetched_at: int}|null, error: string}
 	 */
 	private static function account( string $contact_id ): array {
-		$key    = self::cache_key( $contact_id );
-		$cached = get_transient( $key );
-		$cached = is_array( $cached ) ? $cached : array(
-			'account'   => null,
-			'error'     => '',
-			'failed_at' => 0,
-		);
+		$error = (string) get_transient( self::error_key( $contact_id ) );
+		if ( ! Xero_Sync::updated_at( $contact_id ) && '' === $error ) {
+			$error = self::update_contact( $contact_id );
+		}
 
-		$is_fresh = null !== $cached['account'] && empty( $cached['refresh'] ) && $cached['account']['fetched_at'] > time() - self::FRESH;
-		$is_wait  = $cached['failed_at'] > time() - self::RETRY;
-		if ( ! $is_fresh && ! $is_wait ) {
-			$account = self::fetch_account( $contact_id );
-			$failed  = is_wp_error( $account );
-			$cached  = array(
-				'account'   => $failed ? $cached['account'] : $account,
-				'error'     => $failed ? $account->get_error_message() : '',
-				'failed_at' => $failed ? time() : 0,
-			);
-			set_transient( $key, $cached, DAY_IN_SECONDS );
+		$updated_at = Xero_Sync::updated_at( $contact_id );
+		$state      = Xero_Sync::state();
+		if ( '' === $error && $state['failed_at'] >= $updated_at ) {
+			$error = $state['error'];
 		}
 
 		return array(
-			'account' => $cached['account'],
-			'error'   => $cached['error'],
+			'account' => $updated_at ? array_merge( Xero_Sync::documents( $contact_id ), array( 'fetched_at' => $updated_at ) ) : null,
+			'error'   => $error,
 		);
 	}
 
 	/**
-	 * Read a contact's invoices and unused credit notes from Xero.
+	 * Read a contact's figures from Xero, remembering a failure for a moment.
 	 *
 	 * @param string $contact_id Xero contact ID.
-	 * @return array{invoices: array<int, array<string, mixed>>, credits: array<int, array{currency: string, amount: float}>, fetched_at: int}|\WP_Error
+	 * @return string Error message, or '' when it worked.
 	 */
-	private static function fetch_account( string $contact_id ) {
-		$invoices = self::fetch_all(
-			'Invoices',
-			array(
-				'ContactIDs' => $contact_id,
-				'Statuses'   => self::STATUSES,
-				'where'      => 'Type=="ACCREC"',
-				'order'      => 'Date DESC',
-			)
-		);
-		if ( is_wp_error( $invoices ) ) {
-			return $invoices;
+	private static function update_contact( string $contact_id ): string {
+		$result = Xero_Sync::update_contact( $contact_id );
+		if ( is_wp_error( $result ) ) {
+			set_transient( self::error_key( $contact_id ), $result->get_error_message(), self::RETRY );
+			return $result->get_error_message();
 		}
-
-		$credit_notes = self::fetch_all(
-			'CreditNotes',
-			array(
-				'where' => 'Type=="ACCRECCREDIT" AND Status=="AUTHORISED" AND Contact.ContactID==guid("' . $contact_id . '")',
-			)
-		);
-		if ( is_wp_error( $credit_notes ) ) {
-			return $credit_notes;
-		}
-
-		$account = array(
-			'invoices'   => array(),
-			'credits'    => array(),
-			'fetched_at' => time(),
-		);
-		foreach ( $invoices as $invoice ) {
-			$account['invoices'][] = array(
-				'id'        => sanitize_text_field( (string) ( $invoice['InvoiceID'] ?? '' ) ),
-				'number'    => sanitize_text_field( (string) ( $invoice['InvoiceNumber'] ?? '' ) ),
-				'reference' => sanitize_text_field( (string) ( $invoice['Reference'] ?? '' ) ),
-				'date'      => self::read_date( $invoice, 'Date' ),
-				'due_date'  => self::read_date( $invoice, 'DueDate' ),
-				'status'    => sanitize_text_field( (string) ( $invoice['Status'] ?? '' ) ),
-				'currency'  => sanitize_text_field( (string) ( $invoice['CurrencyCode'] ?? 'GBP' ) ),
-				'total'     => (float) ( $invoice['Total'] ?? 0 ),
-				'due'       => (float) ( $invoice['AmountDue'] ?? 0 ),
-			);
-		}
-		foreach ( $credit_notes as $credit_note ) {
-			$amount = (float) ( $credit_note['RemainingCredit'] ?? 0 );
-			if ( $amount > 0 ) {
-				$account['credits'][] = array(
-					'currency' => sanitize_text_field( (string) ( $credit_note['CurrencyCode'] ?? 'GBP' ) ),
-					'amount'   => $amount,
-				);
-			}
-		}
-
-		return $account;
-	}
-
-	/**
-	 * Read every page of a list from Xero.
-	 *
-	 * @param string                $name  Endpoint, which is also the name of the list in the answer.
-	 * @param array<string, string> $query Query parameters.
-	 * @return array<int, array<string, mixed>>|\WP_Error
-	 */
-	private static function fetch_all( string $name, array $query ) {
-		$rows = array();
-		for ( $page = 1; $page <= self::MAX_PAGES; $page++ ) {
-			$query['page']     = (string) $page;
-			$query['pageSize'] = (string) self::PAGE_SIZE;
-
-			$result = Xero_Client::get( 'api.xro/2.0/' . $name, $query );
-			if ( is_wp_error( $result ) ) {
-				return $result;
-			}
-
-			$found = array_filter( (array) ( $result[ $name ] ?? array() ), 'is_array' );
-			$rows  = array_merge( $rows, $found );
-
-			// Without a page count, a page that is not full is the last one.
-			$pages = (int) ( $result['pagination']['pageCount'] ?? ( count( $found ) < self::PAGE_SIZE ? $page : $page + 1 ) );
-			if ( ! $found || $page >= $pages ) {
-				return array_values( $rows );
-			}
-		}
-
-		// Never show a balance worked out from part of the list.
-		return new \WP_Error( 'be_crm_xero_too_many', __( 'There are too many records in Xero to read.', 'business-equip-crm' ) );
-	}
-
-	/**
-	 * A date from Xero as Y-m-d.
-	 *
-	 * @param array<string, mixed> $row  Record from Xero.
-	 * @param string               $name Date or DueDate.
-	 * @return string '' when there is none.
-	 */
-	private static function read_date( array $row, string $name ): string {
-		if ( preg_match( '/^\d{4}-\d{2}-\d{2}/', (string) ( $row[ $name . 'String' ] ?? '' ), $match ) ) {
-			return $match[0];
-		}
-
-		// The older format: milliseconds, such as /Date(1518685950940+0000)/.
-		if ( preg_match( '#^/Date\((-?\d+)#', (string) ( $row[ $name ] ?? '' ), $match ) ) {
-			return gmdate( 'Y-m-d', intdiv( (int) $match[1], 1000 ) );
-		}
+		delete_transient( self::error_key( $contact_id ) );
 
 		return '';
 	}
@@ -660,13 +538,9 @@ final class Xero_Accounts {
 			return Router::url( 'organisations' );
 		}
 
-		$key    = self::cache_key( self::contact_id( (array) Entities::get( 'organisations' )->repository()->find( $id ) ) );
-		$cached = get_transient( $key );
-		if ( is_array( $cached ) ) {
-			// Ask for new figures rather than dropping these, in case Xero cannot be reached.
-			$cached['refresh']   = true;
-			$cached['failed_at'] = 0;
-			set_transient( $key, $cached, DAY_IN_SECONDS );
+		$contact_id = self::contact_id( (array) Entities::get( 'organisations' )->repository()->find( $id ) );
+		if ( '' !== $contact_id && '' === self::update_contact( $contact_id ) ) {
+			Notices::add( 'success', __( 'Figures updated from Xero.', 'business-equip-crm' ) );
 		}
 
 		return self::organisation_url( $id );
@@ -713,13 +587,13 @@ final class Xero_Accounts {
 	}
 
 	/**
-	 * Transient key for a contact's figures.
+	 * Transient key for a contact's last error.
 	 *
 	 * @param string $contact_id Xero contact ID.
 	 * @return string
 	 */
-	private static function cache_key( string $contact_id ): string {
-		return 'be_crm_xero_' . md5( Xero_Client::settings()['tenant_id'] . '|' . $contact_id );
+	private static function error_key( string $contact_id ): string {
+		return 'be_crm_xero_err_' . md5( Xero_Client::settings()['tenant_id'] . '|' . $contact_id );
 	}
 
 	/**
@@ -778,15 +652,19 @@ final class Xero_Accounts {
 	 * @return array<int, array{id: string, name: string, email: string}>|\WP_Error
 	 */
 	private static function all_contacts() {
-		$rows = self::fetch_all(
+		$contacts = array();
+		$result   = Xero_Client::get_pages(
 			'Contacts',
 			array(
 				'summaryOnly' => 'true',
 				'order'       => 'Name',
-			)
+			),
+			static function ( array $rows ) use ( &$contacts ): void {
+				$contacts = array_merge( $contacts, self::read_contacts( $rows ) );
+			}
 		);
 
-		return is_wp_error( $rows ) ? $rows : self::read_contacts( $rows );
+		return is_wp_error( $result ) ? $result : $contacts;
 	}
 
 	/**
