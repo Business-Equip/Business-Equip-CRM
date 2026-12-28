@@ -55,7 +55,7 @@ $be_crm_date     = static fn( string $date ): string => '' === $date ? '—' : (
 		<div class="be-crm__notice be-crm__notice--warning">
 			<?php echo esc_html( $data['error'] ); ?>
 			<?php if ( null !== $data['account'] ) : ?>
-				<?php esc_html_e( 'The figures below are the last ones read.', 'business-equip-crm' ); ?>
+				<?php esc_html_e( 'The figures below are from the last update.', 'business-equip-crm' ); ?>
 			<?php endif; ?>
 		</div>
 	<?php endif; ?>
@@ -206,7 +206,7 @@ $be_crm_date     = static fn( string $date ): string => '' === $date ? '—' : (
 			echo esc_html( sprintf( __( 'Linked to %s in Xero.', 'business-equip-crm' ), $data['contact_name'] ) );
 			if ( null !== $data['account'] ) {
 				/* translators: %s: date and time. */
-				echo ' ' . esc_html( sprintf( __( 'Read on %s.', 'business-equip-crm' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $data['account']['fetched_at'] ) ) );
+				echo ' ' . esc_html( sprintf( __( 'Updated %s.', 'business-equip-crm' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $data['account']['fetched_at'] ) ) );
 			}
 			?>
 			<form method="post" action="<?php echo esc_url( Router::base_url() ); ?>" class="be-crm__inline-form">

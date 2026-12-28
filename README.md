@@ -106,7 +106,13 @@ The organisations list has a **Xero** column with an **Open in Xero** link for e
 - **Total invoiced, last year and this year to date:** the value of approved and paid invoices by invoice date, including VAT and before any credit notes. Years are calendar years.
 - **Invoices:** all sales invoices, newest first, including drafts and voided ones. The latest 10 are listed, with a link to show them all.
 
-Figures are kept for up to 15 minutes; press **Refresh** for the latest. They are not available to AI assistants.
+### When figures are updated
+
+Invoices and unused credit notes are copied into the CRM's database once a day, soon after 5am in the site's time zone, for every customer in Xero together. After the first time only changes are read (a few of Xero's 1,000 free requests a day), and once a week everything is read again. Press **Refresh** on an organisation to update it straight away, which takes 2 requests.
+
+The update is a WordPress scheduled task, so on a quiet site it runs at the first visit after 5am. If Xero cannot be reached it tries again an hour later, and the last figures stay on show.
+
+Only numbers, references, dates, statuses, customer names and amounts are stored, not the lines of each invoice. Disconnecting Xero deletes them. They are not available to AI assistants.
 
 ### Staging
 
@@ -216,7 +222,7 @@ define( 'BE_CRM_REMOVE_DATA', true );
 
 ## Data
 
-Custom tables (prefix `wp_be_crm_`): `organisations`, `contacts`, `contact_roles` (links contacts to organisations), `projects`, `products`, `actions`, `time_entries` (time stored as whole minutes), `notes`, `links`, `files`, `lookups`. Uploaded files are kept in `wp-content/uploads/be-crm-files/` (random names, deny-all `.htaccess`) and served only to CRM users. On Nginx hosts such as WP Engine, ask the host to deny direct access to that folder as well.
+Custom tables (prefix `wp_be_crm_`): `organisations`, `contacts`, `contact_roles` (links contacts to organisations), `projects`, `products`, `actions`, `time_entries` (time stored as whole minutes), `notes`, `links`, `files`, `lookups`, `xero_documents` (a copy of figures from Xero). Uploaded files are kept in `wp-content/uploads/be-crm-files/` (random names, deny-all `.htaccess`) and served only to CRM users. On Nginx hosts such as WP Engine, ask the host to deny direct access to that folder as well.
 
 ## Development
 

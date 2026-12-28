@@ -75,6 +75,7 @@ final class Xero_Settings {
 				'tenants'         => $settings['tenants'],
 				'connected_at'    => (int) $settings['connected_at'],
 				'redirect_uri'    => Xero_Client::redirect_uri(),
+				'sync'            => Xero_Sync::state(),
 			)
 		);
 	}
