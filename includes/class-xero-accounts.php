@@ -199,7 +199,7 @@ final class Xero_Accounts {
 	 * @param string $contact_id Contact ID.
 	 * @return string '' when there is no contact or the address is not known.
 	 */
-	private static function contact_url( string $contact_id ): string {
+	public static function contact_url( string $contact_id ): string {
 		return '' === $contact_id ? '' : self::xero_url( 'contacts/contact/' . $contact_id );
 	}
 
@@ -277,7 +277,7 @@ final class Xero_Accounts {
 
 		$updated_at = Xero_Sync::updated_at( $contact_id );
 		$state      = Xero_Sync::state();
-		if ( '' === $error && $state['failed_at'] > $updated_at ) {
+		if ( '' === $error && $state['failed_at'] >= $updated_at ) {
 			$error = $state['error'];
 		}
 

@@ -764,6 +764,11 @@ body.be-crm-app {
 	grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
 }
 
+.be-crm__xero-summary {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	margin-bottom: 1rem;
+}
+
 .be-crm__xero-more {
 	margin-top: 0.75rem;
 }
@@ -981,7 +986,8 @@ body.be-crm-app {
 		align-items: flex-start;
 	}
 
-	.be-crm__panels {
+	.be-crm__panels,
+	.be-crm__xero-summary {
 		grid-template-columns: 1fr;
 	}
 }

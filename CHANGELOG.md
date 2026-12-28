@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.28.0] - 2026-12-28
+
+### Added
+- **Financial summary on the dashboard**, from the figures updated daily from Xero: invoiced last month and this month to date (excluding VAT), VAT last month and this month, total outstanding and total overdue.
+- The 10 customers with the largest overdue balances, with links to the organisation in the CRM and to Xero. Customers not linked to an organisation are included under their Xero name.
+- A **Refresh** button that updates every customer straight away.
+
 ## [2.27.0] - 2026-12-28
 
 ### Changed
