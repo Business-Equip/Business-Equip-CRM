@@ -10,7 +10,8 @@
  *     this_month: string,
  *     last_month: string,
  *     totals: array{}|array{this_net: float, this_tax: float, last_net: float, last_tax: float, due: float, credit: float, overdue: float, balance: float},
- *     overdue: array<int, array{contact_id: string, name: string, overdue: float, invoices: int, oldest: string, organisations: array<int, string>}>
+ *     overdue: array<int, array{contact_id: string, name: string, overdue: float, invoices: int, oldest: string, organisations: array<int, string>}>,
+ *     more_url: string
  * } $data
  */
 
@@ -101,9 +102,9 @@ $be_crm_cards = array(
 						</tr>
 					</thead>
 					<tbody>
-						<?php foreach ( $data['overdue'] as $be_crm_row ) : ?>
+						<?php foreach ( $data['overdue'] as $be_crm_index => $be_crm_row ) : ?>
 							<?php $be_crm_url = Xero_Accounts::contact_url( $be_crm_row['contact_id'] ); ?>
-							<tr>
+							<tr id="be-crm-overdue-<?php echo esc_attr( (string) ( $be_crm_index + 1 ) ); ?>">
 								<td>
 									<?php if ( ! $be_crm_row['organisations'] ) : ?>
 										<?php echo esc_html( $be_crm_row['name'] ); ?>
@@ -126,6 +127,11 @@ $be_crm_cards = array(
 					</tbody>
 				</table>
 			</div>
+			<?php if ( '' !== $data['more_url'] ) : ?>
+				<p class="be-crm__xero-more">
+					<a class="be-crm__button be-crm__button--small" href="<?php echo esc_url( $data['more_url'] ); ?>"><?php esc_html_e( 'Show more', 'business-equip-crm' ); ?></a>
+				</p>
+			<?php endif; ?>
 		<?php endif; ?>
 	<?php endif; ?>
 </section>

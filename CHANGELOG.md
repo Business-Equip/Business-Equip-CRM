@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.29.0] - 2026-12-28
+
+### Added
+- **Show more** under the largest overdue balances on the dashboard adds the next 10 each time, until all are shown.
+
 ## [2.28.0] - 2026-12-28
 
 ### Added

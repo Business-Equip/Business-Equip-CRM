@@ -17,9 +17,14 @@ defined( 'ABSPATH' ) || exit;
 final class Xero_Summary {
 
 	/**
-	 * Number of customers listed with overdue invoices.
+	 * Number of customers listed with overdue invoices, and how many more each press of the button adds.
 	 */
 	public const MOST_OVERDUE = 10;
+
+	/**
+	 * Query argument with the number of customers to list.
+	 */
+	private const SHOW_ARG = 'be_overdue';
 
 	/**
 	 * The only currency shown.
@@ -78,6 +83,10 @@ final class Xero_Summary {
 		$state = Xero_Sync::state();
 		$today = current_datetime();
 		$month = $today->modify( 'first day of this month' );
+		$limit = max( self::MOST_OVERDUE, min( 1000, absint( Router::query_text( self::SHOW_ARG ) ) ) );
+
+		// One more than is shown tells whether there are more.
+		$overdue = $state['synced_at'] ? self::most_overdue( $today, $limit + 1 ) : array();
 		View::output(
 			'xero-summary',
 			array(
@@ -86,7 +95,10 @@ final class Xero_Summary {
 				'this_month' => $month->format( 'Y-m-d' ),
 				'last_month' => $month->modify( '-1 month' )->format( 'Y-m-d' ),
 				'totals'     => $state['synced_at'] ? self::totals( $month, $today ) : array(),
-				'overdue'    => $state['synced_at'] ? self::most_overdue( $today ) : array(),
+				'overdue'    => array_slice( $overdue, 0, $limit ),
+				'more_url'   => count( $overdue ) > $limit
+					? Router::url( Router::DEFAULT_VIEW, 0, array( self::SHOW_ARG => $limit + self::MOST_OVERDUE ) ) . '#be-crm-overdue-' . ( $limit + 1 )
+					: '',
 			)
 		);
 	}
@@ -143,20 +155,21 @@ final class Xero_Summary {
 	 * Customers with the largest overdue amounts, and the organisations in the CRM linked to them.
 	 *
 	 * @param \DateTimeImmutable $today Today.
+	 * @param int                $limit Most customers to return.
 	 * @return array<int, array{contact_id: string, name: string, overdue: float, invoices: int, oldest: string, organisations: array<int, string>}>
 	 */
-	private static function most_overdue( \DateTimeImmutable $today ): array {
+	private static function most_overdue( \DateTimeImmutable $today, int $limit ): array {
 		global $wpdb;
 
 		$rows = (array) $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT contact_id, MAX(contact_name) AS name, SUM(due) AS overdue, COUNT(*) AS invoices, MIN(due_date) AS oldest
 				FROM %i WHERE kind = 'invoice' AND status = 'AUTHORISED' AND due > 0 AND due_date < %s AND currency = %s
-				GROUP BY contact_id ORDER BY overdue DESC, oldest LIMIT %d",
+				GROUP BY contact_id ORDER BY overdue DESC, oldest, contact_id LIMIT %d",
 				Schema::table_name( Xero_Sync::TABLE ),
 				$today->format( 'Y-m-d' ),
 				self::CURRENCY,
-				self::MOST_OVERDUE
+				$limit
 			),
 			ARRAY_A
 		);
