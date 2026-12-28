@@ -5,7 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [2.28.0] - 2026-12-28
 
 ### Added
-- **Financial summary on the dashboard**, from the figures updated daily from Xero: invoiced last month and this month to date (excluding VAT), VAT last month and this month, total outstanding and total overdue.
+- **Financial summary on the dashboard**, from the figures updated daily from Xero: invoiced last month and this month to date (excluding VAT), VAT last month and this month, total outstanding and total overdue. Invoices in pounds only.
 - The 10 customers with the largest overdue balances, with links to the organisation in the CRM and to Xero. Customers not linked to an organisation are included under their Xero name.
 - A **Refresh** button that updates every customer straight away.
 

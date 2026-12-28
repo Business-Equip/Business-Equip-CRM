@@ -115,7 +115,7 @@ The dashboard shows the figures for every customer in Xero, linked to an organis
 - **Outstanding** and **Overdue**, including VAT. Outstanding is less any unused credit notes.
 - The 10 customers with the **largest overdue balances**.
 
-Invoices count by their date once approved, paid or not. Drafts and voided invoices do not count. Other currencies are shown separately.
+Invoices count by their date once approved, paid or not. Drafts and voided invoices do not count. Only invoices in pounds are included.
 
 ### When figures are updated
 

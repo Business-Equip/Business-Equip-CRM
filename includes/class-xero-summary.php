@@ -22,6 +22,11 @@ final class Xero_Summary {
 	public const MOST_OVERDUE = 10;
 
 	/**
+	 * The only currency shown.
+	 */
+	public const CURRENCY = 'GBP';
+
+	/**
 	 * Register hooks.
 	 *
 	 * @return void
@@ -87,13 +92,13 @@ final class Xero_Summary {
 	}
 
 	/**
-	 * Amounts by currency, the most used currency first.
+	 * Amounts in pounds.
 	 *
 	 * Invoices count by their date, when approved, paid or not, and before any credit notes.
 	 *
 	 * @param \DateTimeImmutable $month First day of this month.
 	 * @param \DateTimeImmutable $today Today.
-	 * @return array<string, array{this_net: float, this_tax: float, last_net: float, last_tax: float, due: float, credit: float, overdue: float, balance: float}> Always has at least one currency.
+	 * @return array{this_net: float, this_tax: float, last_net: float, last_tax: float, due: float, credit: float, overdue: float, balance: float}
 	 */
 	private static function totals( \DateTimeImmutable $month, \DateTimeImmutable $today ): array {
 		global $wpdb;
@@ -102,17 +107,16 @@ final class Xero_Summary {
 		$last_from = $month->modify( '-1 month' )->format( 'Y-m-d' );
 		$to        = $today->format( 'Y-m-d' );
 
-		$rows = (array) $wpdb->get_results(
+		$row = (array) $wpdb->get_row(
 			$wpdb->prepare(
-				"SELECT currency,
-				SUM(CASE WHEN kind = 'invoice' AND issue_date BETWEEN %s AND %s THEN net ELSE 0 END) AS this_net,
+				"SELECT SUM(CASE WHEN kind = 'invoice' AND issue_date BETWEEN %s AND %s THEN net ELSE 0 END) AS this_net,
 				SUM(CASE WHEN kind = 'invoice' AND issue_date BETWEEN %s AND %s THEN tax ELSE 0 END) AS this_tax,
 				SUM(CASE WHEN kind = 'invoice' AND issue_date >= %s AND issue_date < %s THEN net ELSE 0 END) AS last_net,
 				SUM(CASE WHEN kind = 'invoice' AND issue_date >= %s AND issue_date < %s THEN tax ELSE 0 END) AS last_tax,
 				SUM(CASE WHEN kind = 'invoice' AND status = 'AUTHORISED' THEN due ELSE 0 END) AS due,
 				SUM(CASE WHEN kind = 'credit' THEN due ELSE 0 END) AS credit,
 				SUM(CASE WHEN kind = 'invoice' AND status = 'AUTHORISED' AND due_date < %s THEN due ELSE 0 END) AS overdue
-				FROM %i WHERE status IN ('AUTHORISED', 'PAID') GROUP BY currency ORDER BY COUNT(*) DESC, currency",
+				FROM %i WHERE status IN ('AUTHORISED', 'PAID') AND currency = %s",
 				$this_from,
 				$to,
 				$this_from,
@@ -122,41 +126,36 @@ final class Xero_Summary {
 				$last_from,
 				$this_from,
 				$to,
-				Schema::table_name( Xero_Sync::TABLE )
+				Schema::table_name( Xero_Sync::TABLE ),
+				self::CURRENCY
 			),
 			ARRAY_A
 		);
 
-		$totals = array();
-		foreach ( $rows as $row ) {
-			$currency = (string) $row['currency'];
-			unset( $row['currency'] );
-			$totals[ $currency ]            = array_map( 'floatval', $row );
-			$totals[ $currency ]['balance'] = round( $totals[ $currency ]['due'] - $totals[ $currency ]['credit'], 2 );
-		}
+		// Every sum is null when there are no invoices.
+		$totals            = array_map( 'floatval', $row );
+		$totals['balance'] = round( $totals['due'] - $totals['credit'], 2 );
 
-		// Leave out a currency that was only used in the past.
-		$totals = array_filter( $totals, 'array_filter' );
-
-		return $totals ? $totals : array( 'GBP' => array_fill_keys( array( 'this_net', 'this_tax', 'last_net', 'last_tax', 'due', 'credit', 'overdue', 'balance' ), 0.0 ) );
+		return $totals;
 	}
 
 	/**
 	 * Customers with the largest overdue amounts, and the organisations in the CRM linked to them.
 	 *
 	 * @param \DateTimeImmutable $today Today.
-	 * @return array<int, array{contact_id: string, name: string, currency: string, overdue: float, invoices: int, oldest: string, organisations: array<int, string>}>
+	 * @return array<int, array{contact_id: string, name: string, overdue: float, invoices: int, oldest: string, organisations: array<int, string>}>
 	 */
 	private static function most_overdue( \DateTimeImmutable $today ): array {
 		global $wpdb;
 
 		$rows = (array) $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT contact_id, MAX(contact_name) AS name, currency, SUM(due) AS overdue, COUNT(*) AS invoices, MIN(due_date) AS oldest
-				FROM %i WHERE kind = 'invoice' AND status = 'AUTHORISED' AND due > 0 AND due_date < %s
-				GROUP BY contact_id, currency ORDER BY overdue DESC, oldest LIMIT %d",
+				"SELECT contact_id, MAX(contact_name) AS name, SUM(due) AS overdue, COUNT(*) AS invoices, MIN(due_date) AS oldest
+				FROM %i WHERE kind = 'invoice' AND status = 'AUTHORISED' AND due > 0 AND due_date < %s AND currency = %s
+				GROUP BY contact_id ORDER BY overdue DESC, oldest LIMIT %d",
 				Schema::table_name( Xero_Sync::TABLE ),
 				$today->format( 'Y-m-d' ),
+				self::CURRENCY,
 				self::MOST_OVERDUE
 			),
 			ARRAY_A

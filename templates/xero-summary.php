@@ -9,14 +9,15 @@
  *     error: string,
  *     this_month: string,
  *     last_month: string,
- *     totals: array<string, array{this_net: float, this_tax: float, last_net: float, last_tax: float, due: float, credit: float, overdue: float, balance: float}>,
- *     overdue: array<int, array{contact_id: string, name: string, currency: string, overdue: float, invoices: int, oldest: string, organisations: array<int, string>}>
+ *     totals: array{}|array{this_net: float, this_tax: float, last_net: float, last_tax: float, due: float, credit: float, overdue: float, balance: float},
+ *     overdue: array<int, array{contact_id: string, name: string, overdue: float, invoices: int, oldest: string, organisations: array<int, string>}>
  * } $data
  */
 
 use BusinessEquip\CRM\Controller;
 use BusinessEquip\CRM\Router;
 use BusinessEquip\CRM\Xero_Accounts;
+use BusinessEquip\CRM\Xero_Summary;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -63,25 +64,25 @@ $be_crm_cards = array(
 		</div>
 	<?php endif; ?>
 
-	<?php foreach ( $data['totals'] as $be_crm_currency => $be_crm_total ) : ?>
+	<?php if ( $data['totals'] ) : ?>
 		<div class="be-crm__cards be-crm__report-totals be-crm__xero-summary">
 			<?php foreach ( $be_crm_cards as $be_crm_key => [ $be_crm_label, $be_crm_hint ] ) : ?>
-				<div class="be-crm__card<?php echo 'overdue' === $be_crm_key && $be_crm_total['overdue'] > 0 ? ' be-crm__card--alert' : ''; ?>">
-					<span class="be-crm__card-count"><?php echo esc_html( Xero_Accounts::money( $be_crm_total[ $be_crm_key ], (string) $be_crm_currency ) ); ?></span>
+				<div class="be-crm__card<?php echo 'overdue' === $be_crm_key && $data['totals']['overdue'] > 0 ? ' be-crm__card--alert' : ''; ?>">
+					<span class="be-crm__card-count"><?php echo esc_html( Xero_Accounts::money( $data['totals'][ $be_crm_key ], Xero_Summary::CURRENCY ) ); ?></span>
 					<span class="be-crm__card-label"><?php echo esc_html( $be_crm_label ); ?></span>
 					<span class="be-crm__hint">
 						<?php
 						echo esc_html( $be_crm_hint );
-						if ( 'balance' === $be_crm_key && $be_crm_total['credit'] > 0 ) {
+						if ( 'balance' === $be_crm_key && $data['totals']['credit'] > 0 ) {
 							/* translators: %s: amount. */
-							echo esc_html( sprintf( __( ', less %s of unused credit notes', 'business-equip-crm' ), Xero_Accounts::money( $be_crm_total['credit'], (string) $be_crm_currency ) ) );
+							echo esc_html( sprintf( __( ', less %s of unused credit notes', 'business-equip-crm' ), Xero_Accounts::money( $data['totals']['credit'], Xero_Summary::CURRENCY ) ) );
 						}
 						?>
 					</span>
 				</div>
 			<?php endforeach; ?>
 		</div>
-	<?php endforeach; ?>
+	<?php endif; ?>
 
 	<?php if ( $data['updated_at'] ) : ?>
 		<h4><?php esc_html_e( 'Largest overdue balances', 'business-equip-crm' ); ?></h4>
@@ -112,7 +113,7 @@ $be_crm_cards = array(
 										<div><a href="<?php echo esc_url( Xero_Accounts::organisation_url( (int) $be_crm_id ) ); ?>"><?php echo esc_html( $be_crm_name ); ?></a></div>
 									<?php endforeach; ?>
 								</td>
-								<td class="be-crm__num"><?php echo esc_html( Xero_Accounts::money( $be_crm_row['overdue'], $be_crm_row['currency'] ) ); ?></td>
+								<td class="be-crm__num"><?php echo esc_html( Xero_Accounts::money( $be_crm_row['overdue'], Xero_Summary::CURRENCY ) ); ?></td>
 								<td class="be-crm__num"><?php echo esc_html( number_format_i18n( $be_crm_row['invoices'] ) ); ?></td>
 								<td><?php echo esc_html( (string) mysql2date( get_option( 'date_format' ), $be_crm_row['oldest'] ) ); ?></td>
 								<td>
