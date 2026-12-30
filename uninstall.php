@@ -29,6 +29,7 @@ delete_option( 'be_crm_xero' );
 delete_option( 'be_crm_xero_sync' );
 delete_option( 'be_crm_xero_contacts' );
 delete_option( 'be_crm_xero_lock' );
+delete_option( 'be_crm_gmail' );
 wp_unschedule_hook( 'be_crm_xero_sync' );
 
 // A copy of figures held in Xero, so it goes with the connection.

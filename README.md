@@ -140,6 +140,27 @@ Only numbers, references, dates, statuses, customer names and amounts are stored
 
 A staging copy of the site has its own redirect URI. Add it to the Xero app too, or leave Xero unconnected there.
 
+## Gmail
+
+The CRM can save draft emails in one Gmail mailbox. You check and send each draft in Gmail. **The CRM never sends email.**
+
+Google has no permission for drafts alone. The narrowest one that allows them is "Manage drafts and send emails", so Google's consent page mentions sending too. The plugin contains no code that sends, and this permission does not let it read your other mail.
+
+### Connecting
+
+You need to be an administrator of the site, and the site must use HTTPS. The same steps, with links, are in the CRM under **Settings → Gmail**.
+
+1. Create a project in [Google Cloud](https://console.cloud.google.com/projectcreate), signed in with the Google account you send email from.
+2. Turn on the [Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com) for that project.
+3. Open [Google Auth Platform](https://console.cloud.google.com/auth/overview) and press **Get started**. For the audience choose **Internal** if it is offered (it needs Google Workspace), otherwise **Personal**. With **External**, Google ends the connection every 7 days while the app is in testing.
+4. Under **Clients**, create a client of type **Web application** with the redirect URI shown in the CRM.
+5. Paste the client ID and secret into the CRM and save. Google shows the secret only once.
+6. Press **Connect to Gmail** and allow access.
+
+If Google Workspace blocks the app, a Workspace administrator has to allow it in the Google Admin console under **Security → Access and data control → API controls**.
+
+The client secret and sign-in tokens are encrypted in the database with the site's keys from `wp-config.php`, as for Xero. **Disconnect** removes the CRM's access at Google as well. A staging copy of the site has its own redirect URI.
+
 ## AI access (MCP)
 
 An AI assistant such as Claude can work with the CRM through the [Model Context Protocol](https://modelcontextprotocol.io) (MCP). It can **search, read, create and edit** organisations, contacts, contact roles, projects, products, actions and time entries, add notes, and read the dashboard. It **cannot delete** anything.

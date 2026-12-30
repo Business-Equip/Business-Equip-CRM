@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.37.0] - 2026-12-30
+
+### Added
+- **Gmail** under Settings: connect the CRM to your Gmail mailbox, so that it can save draft emails there. The CRM only creates drafts and never sends. The setup steps are on the screen and in the README.
+
 ## [2.36.0] - 2026-12-30
 
 ### Added
