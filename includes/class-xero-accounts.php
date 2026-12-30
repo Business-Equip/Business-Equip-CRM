@@ -330,33 +330,35 @@ final class Xero_Accounts {
 	}
 
 	/**
-	 * Whether an invoice is unpaid and past its due date.
+	 * Whether an invoice is unpaid, past its due date and not written off.
 	 *
 	 * @param array<string, mixed> $invoice Invoice.
 	 * @return bool
 	 */
 	public static function is_overdue( array $invoice ): bool {
-		return 'AUTHORISED' === $invoice['status'] && $invoice['due'] > 0 && '' !== $invoice['due_date'] && $invoice['due_date'] < current_time( 'Y-m-d' );
+		return ! Xero_Write_Offs::is_written_off( $invoice ) && 'AUTHORISED' === $invoice['status'] && $invoice['due'] > 0 && '' !== $invoice['due_date'] && $invoice['due_date'] < current_time( 'Y-m-d' );
 	}
 
 	/**
-	 * Outstanding, overdue, credit and invoiced amounts, by currency.
+	 * Outstanding, overdue, credit, invoiced and written-off amounts, by currency.
 	 *
 	 * Only approved invoices count, paid or not. Drafts and voided invoices do not.
+	 * Those written off only count in the written-off amount, which is their whole value.
 	 * Invoiced amounts include VAT and are before any credit notes.
 	 *
 	 * @param array{invoices: array<int, array<string, mixed>>, credits: array<int, array{currency: string, amount: float}>} $account Account.
-	 * @return array<string, array{balance: float, due: float, overdue: float, credit: float, invoiced: float, last_year: float, this_year: float}> Currency code => amounts. Always has at least one currency.
+	 * @return array<string, array{balance: float, due: float, overdue: float, credit: float, invoiced: float, last_year: float, this_year: float, written_off: float}> Currency code => amounts. Always has at least one currency.
 	 */
 	private static function totals( array $account ): array {
 		$none   = array(
-			'balance'   => 0.0,
-			'due'       => 0.0,
-			'overdue'   => 0.0,
-			'credit'    => 0.0,
-			'invoiced'  => 0.0,
-			'last_year' => 0.0,
-			'this_year' => 0.0,
+			'balance'     => 0.0,
+			'due'         => 0.0,
+			'overdue'     => 0.0,
+			'credit'      => 0.0,
+			'invoiced'    => 0.0,
+			'last_year'   => 0.0,
+			'this_year'   => 0.0,
+			'written_off' => 0.0,
 		);
 		$totals = array();
 		$today  = current_time( 'Y-m-d' );
@@ -364,6 +366,12 @@ final class Xero_Accounts {
 
 		foreach ( $account['invoices'] as $invoice ) {
 			if ( ! in_array( $invoice['status'], array( 'AUTHORISED', 'PAID' ), true ) ) {
+				continue;
+			}
+
+			if ( Xero_Write_Offs::is_written_off( $invoice ) ) {
+				$totals[ $invoice['currency'] ]               ??= $none;
+				$totals[ $invoice['currency'] ]['written_off'] += $invoice['total'];
 				continue;
 			}
 
@@ -440,12 +448,16 @@ final class Xero_Accounts {
 	}
 
 	/**
-	 * Name of an invoice's status, as shown in Xero.
+	 * Name of an invoice's status, as shown in Xero unless it is written off here.
 	 *
 	 * @param array<string, mixed> $invoice Invoice.
 	 * @return string
 	 */
 	public static function status_label( array $invoice ): string {
+		if ( Xero_Write_Offs::is_written_off( $invoice ) ) {
+			/* translators: %s: date. */
+			return sprintf( __( 'Written off %s', 'business-equip-crm' ), get_date_from_gmt( $invoice['written_off_at'], 'j M Y' ) );
+		}
 		if ( self::is_overdue( $invoice ) ) {
 			return __( 'Overdue', 'business-equip-crm' );
 		}

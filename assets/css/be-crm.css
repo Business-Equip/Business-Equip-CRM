@@ -331,6 +331,10 @@ body.be-crm-app {
 	color: var(--be-crm-danger);
 }
 
+.be-crm__table tr.is-written-off td:not(.be-crm__row-actions) {
+	opacity: 0.6;
+}
+
 /* Buttons */
 .be-crm__button {
 	display: inline-block;
@@ -500,6 +504,7 @@ body.be-crm-app {
 }
 
 .be-crm__table-wrap {
+	position: relative; /* Keeps hidden labels in the table from widening the page on phones. */
 	overflow-x: auto;
 }
 
@@ -775,6 +780,10 @@ body.be-crm-app {
 
 .be-crm__xero-invoices .be-crm__nowrap {
 	white-space: nowrap;
+}
+
+.be-crm__table-wrap + h3 {
+	margin-top: 1.5rem;
 }
 
 .be-crm__xero-filters select {
