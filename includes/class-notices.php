@@ -31,13 +31,17 @@ final class Notices {
 	 *
 	 * @param string $type    success|error.
 	 * @param string $message Message text.
+	 * @param string $url     Optional link shown after the message. Opens in a new tab.
+	 * @param string $label   Text of the link.
 	 * @return void
 	 */
-	public static function add( string $type, string $message ): void {
+	public static function add( string $type, string $message, string $url = '', string $label = '' ): void {
 		$flash               = self::stored();
 		$flash['messages'][] = array(
 			'type'    => $type,
 			'message' => $message,
+			'url'     => $url,
+			'label'   => $label,
 		);
 		self::store( $flash );
 	}
@@ -59,7 +63,7 @@ final class Notices {
 	/**
 	 * Messages for this request.
 	 *
-	 * @return array<int, array{type: string, message: string}>
+	 * @return array<int, array{type: string, message: string, url: string, label: string}>
 	 */
 	public static function messages(): array {
 		return self::current()['messages'] ?? array();

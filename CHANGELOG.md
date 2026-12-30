@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.38.0] - 2026-12-30
+
+### Added
+- **Email** on organisations and contacts writes an email and saves it as a draft in Gmail, for you to check and send there. For an organisation, choose its own address or that of any current contact; an address held on the contact's link to the organisation is used before their main one.
+- **Email templates** and a **signature** under Settings. Write freely or start from a template, with the name, organisation, date and amounts filled in.
+- **Statement of outstanding invoices** template: a table of the organisation's unpaid invoices from Xero, with the total, and each invoice attached as a PDF. Untick any invoice to leave it out. Invoices written off are never included, and the figures are updated from Xero first when they are more than 15 minutes old.
+- A note on the record for each draft, with the address, subject and invoices attached.
+
+Database version 19.
+
 ## [2.37.0] - 2026-12-30
 
 ### Added

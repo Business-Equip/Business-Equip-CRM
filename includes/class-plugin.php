@@ -72,6 +72,8 @@ final class Plugin {
 		( new Xero_Summary() )->register();
 		( new Xero_Invoices() )->register();
 		( new Gmail_Settings() )->register();
+		( new Email_Templates() )->register();
+		( new Emails() )->register();
 		( new App() )->register();
 		( new Abilities() )->register();
 		( new Mcp() )->register();

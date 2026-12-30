@@ -30,13 +30,14 @@ delete_option( 'be_crm_xero_sync' );
 delete_option( 'be_crm_xero_contacts' );
 delete_option( 'be_crm_xero_lock' );
 delete_option( 'be_crm_gmail' );
+delete_option( 'be_crm_email_signature' );
 wp_unschedule_hook( 'be_crm_xero_sync' );
 
 // A copy of figures held in Xero, so it goes with the connection.
 $wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'be_crm_xero_documents' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Removing the plugin's own table on uninstall.
 
 if ( defined( 'BE_CRM_REMOVE_DATA' ) && BE_CRM_REMOVE_DATA ) {
-	foreach ( array( 'organisations', 'contacts', 'contact_roles', 'projects', 'products', 'actions', 'time_entries', 'notes', 'links', 'files', 'lookups', 'xero_write_offs' ) as $be_crm_table ) {
+	foreach ( array( 'organisations', 'contacts', 'contact_roles', 'projects', 'products', 'actions', 'time_entries', 'notes', 'links', 'files', 'lookups', 'xero_write_offs', 'email_templates' ) as $be_crm_table ) {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Removing the plugin's own tables on uninstall.
 		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'be_crm_' . $be_crm_table ) );
 	}

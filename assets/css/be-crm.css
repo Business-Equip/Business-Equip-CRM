@@ -516,6 +516,10 @@ body.be-crm-app {
 	margin-bottom: 1.5rem;
 }
 
+.be-crm__fields--two {
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+}
+
 .be-crm__field label {
 	display: block;
 	margin-bottom: 0.25rem;
@@ -744,6 +748,11 @@ body.be-crm-app {
 
 .be-crm__steps li {
 	margin-bottom: 0.4rem;
+}
+
+/* Email */
+.be-crm__email-attach {
+	margin-top: 0.75rem;
 }
 
 /* Xero */

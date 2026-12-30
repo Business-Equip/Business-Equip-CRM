@@ -288,6 +288,37 @@ final class Xero_Accounts {
 	}
 
 	/**
+	 * A contact's outstanding invoices, oldest first, and unused credit notes.
+	 *
+	 * Written-off invoices are left out. Old figures are updated first. If that fails, the
+	 * last ones are returned with the error.
+	 *
+	 * @param string $contact_id Xero contact ID.
+	 * @param int    $max_age    Age in seconds at which figures are old.
+	 * @return array{invoices: array<int, array<string, mixed>>, credits: array<int, array{currency: string, amount: float}>, updated_at: int, error: string}
+	 */
+	public static function outstanding( string $contact_id, int $max_age ): array {
+		$error = '';
+		if ( Xero_Sync::updated_at( $contact_id ) < time() - $max_age ) {
+			$error = (string) get_transient( self::error_key( $contact_id ) );
+			$error = '' === $error ? self::update_contact( $contact_id ) : $error;
+		}
+
+		$documents = Xero_Sync::documents( $contact_id );
+		$invoices  = array_filter(
+			$documents['invoices'],
+			static fn( array $invoice ): bool => 'AUTHORISED' === $invoice['status'] && $invoice['due'] > 0 && ! Xero_Write_Offs::is_written_off( $invoice )
+		);
+
+		return array(
+			'invoices'   => array_reverse( $invoices ),
+			'credits'    => $documents['credits'],
+			'updated_at' => Xero_Sync::updated_at( $contact_id ),
+			'error'      => $error,
+		);
+	}
+
+	/**
 	 * Read a contact's figures from Xero, remembering a failure for a moment.
 	 *
 	 * @param string $contact_id Xero contact ID.
