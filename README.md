@@ -109,7 +109,7 @@ The organisations list has a **Xero** column with an **Open in Xero** link for e
 
 ### Writing off invoices
 
-Press **Write off** beside an approved or paid invoice on the organisation's page. The whole invoice is then left out of every total in the CRM: outstanding, overdue, invoiced and VAT, on the organisation and in the financial summary. Those figures can therefore differ from Xero, where nothing is changed. Press **Restore** to count it again. The buttons are also in the invoice list opened from the financial summary.
+Press **Write off** beside an approved or paid invoice on the organisation's page. The whole invoice is then left out of every total in the CRM: outstanding, overdue, invoiced and VAT, on the organisation and in the financial summary. Those figures can therefore differ from Xero, where nothing is changed. Press **Restore** to count it again. **Write off all overdue**, at the top of that column, does this for all of the organisation's overdue invoices at once; restore them one at a time. The buttons for one invoice are also in the invoice list opened from the financial summary.
 
 The **Written off invoices** report lists them all, with a total for each organisation. Open it from the line under the boxes in the financial summary, or from an organisation's **Written off** box.
 

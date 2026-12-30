@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.36.0] - 2026-12-30
+
+### Added
+- **Write off all overdue** above the invoices on an organisation's page writes off every overdue invoice of that organisation at once, including those not listed until **Show all**. It asks first, naming the invoices. The button is there while something is overdue.
+
 ## [2.35.0] - 2026-12-30
 
 ### Added

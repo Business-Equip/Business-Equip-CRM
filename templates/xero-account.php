@@ -166,6 +166,16 @@ $be_crm_date     = static fn( string $date ): string => '' === $date ? '—' : (
 		<?php if ( ! $be_crm_invoices ) : ?>
 			<p class="be-crm__empty"><?php esc_html_e( 'No sales invoices in Xero.', 'business-equip-crm' ); ?></p>
 		<?php else : ?>
+			<?php
+			// All of them, also those behind "Show all".
+			$be_crm_overdue = array_filter( $be_crm_invoices, array( Xero_Accounts::class, 'is_overdue' ) );
+			$be_crm_confirm = sprintf(
+				/* translators: 1: number of invoices, 2: invoice numbers. */
+				_n( 'Write off %1$s overdue invoice (%2$s)? It will no longer be counted in any total. Nothing is changed in Xero, and you can restore it later.', 'Write off all %1$s overdue invoices (%2$s)? They will no longer be counted in any total. Nothing is changed in Xero, and you can restore each one later.', count( $be_crm_overdue ), 'business-equip-crm' ),
+				number_format_i18n( count( $be_crm_overdue ) ),
+				implode( ', ', array_column( $be_crm_overdue, 'number' ) )
+			);
+			?>
 			<div class="be-crm__table-wrap">
 				<table class="be-crm__table">
 					<thead>
@@ -177,7 +187,16 @@ $be_crm_date     = static fn( string $date ): string => '' === $date ? '—' : (
 							<th scope="col"><?php esc_html_e( 'Status', 'business-equip-crm' ); ?></th>
 							<th scope="col" class="be-crm__num"><?php esc_html_e( 'Total', 'business-equip-crm' ); ?></th>
 							<th scope="col" class="be-crm__num"><?php esc_html_e( 'Due', 'business-equip-crm' ); ?></th>
-							<th scope="col"><span class="screen-reader-text"><?php esc_html_e( 'Actions', 'business-equip-crm' ); ?></span></th>
+							<th scope="col" class="be-crm__row-actions">
+								<span class="screen-reader-text"><?php esc_html_e( 'Actions', 'business-equip-crm' ); ?></span>
+								<?php if ( $be_crm_overdue ) : ?>
+									<form method="post" action="<?php echo esc_url( Router::base_url() ); ?>" class="be-crm__inline-form">
+										<?php Controller::form_fields( 'xero_write_off_overdue' ); ?>
+										<input type="hidden" name="be_crm_invoices" value="<?php echo esc_attr( implode( ',', array_column( $be_crm_overdue, 'id' ) ) ); ?>">
+										<button type="submit" class="be-crm__button be-crm__button--small" data-confirm="<?php echo esc_attr( $be_crm_confirm ); ?>"><?php esc_html_e( 'Write off all overdue', 'business-equip-crm' ); ?></button>
+									</form>
+								<?php endif; ?>
+							</th>
 						</tr>
 					</thead>
 					<tbody>

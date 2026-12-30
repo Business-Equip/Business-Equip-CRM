@@ -45,8 +45,9 @@ final class Xero_Write_Offs {
 	 * @return array<string, callable>
 	 */
 	public function add_operations( array $operations ): array {
-		$operations['xero_write_off'] = array( $this, 'write_off' );
-		$operations['xero_restore']   = array( $this, 'restore' );
+		$operations['xero_write_off']         = array( $this, 'write_off' );
+		$operations['xero_restore']           = array( $this, 'restore' );
+		$operations['xero_write_off_overdue'] = array( $this, 'write_off_overdue' );
 
 		return $operations;
 	}
@@ -125,24 +126,13 @@ final class Xero_Write_Offs {
 	 * @return string Redirect URL.
 	 */
 	public function write_off(): string {
-		global $wpdb;
-
 		$invoice = self::posted_invoice();
 		if ( ! $invoice || ! self::can_write_off( $invoice ) ) {
 			Notices::add( 'error', __( 'Sorry, that invoice cannot be written off.', 'business-equip-crm' ) );
 			return self::return_url();
 		}
 
-		$saved = $wpdb->replace(
-			Schema::table_name( self::TABLE ),
-			array(
-				'invoice_id' => $invoice['id'],
-				'created_at' => current_time( 'mysql', true ),
-				'created_by' => get_current_user_id(),
-			),
-			array( '%s', '%s', '%d' )
-		);
-		if ( $saved ) {
+		if ( self::save( $invoice['id'] ) ) {
 			/* translators: %s: invoice number. */
 			Notices::add( 'success', sprintf( __( 'Invoice %s written off. It is no longer counted in any total. Nothing was changed in Xero.', 'business-equip-crm' ), $invoice['number'] ) );
 		} else {
@@ -150,6 +140,55 @@ final class Xero_Write_Offs {
 		}
 
 		return self::return_url();
+	}
+
+	/**
+	 * Write off the overdue invoices named in the form (nonce and capability already checked).
+	 *
+	 * Only those the user was asked about, and of them only those still overdue.
+	 *
+	 * @return string Redirect URL.
+	 */
+	public function write_off_overdue(): string {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified by Controller::handle().
+		$ids      = isset( $_POST['be_crm_invoices'] ) ? explode( ',', sanitize_text_field( wp_unslash( $_POST['be_crm_invoices'] ) ) ) : array();
+		$invoices = self::add_dates( array_values( array_filter( array_map( array( self::class, 'find' ), $ids ) ) ) );
+		$saved    = 0;
+		foreach ( $invoices as $invoice ) {
+			$invoice['due_date'] = (string) $invoice['due_date'];
+			if ( Xero_Accounts::is_overdue( $invoice ) && self::save( $invoice['id'] ) ) {
+				++$saved;
+			}
+		}
+
+		if ( $saved ) {
+			/* translators: %s: number of invoices. */
+			Notices::add( 'success', sprintf( _n( '%s overdue invoice written off. It is no longer counted in any total. Nothing was changed in Xero.', '%s overdue invoices written off. They are no longer counted in any total. Nothing was changed in Xero.', $saved, 'business-equip-crm' ), number_format_i18n( $saved ) ) );
+		} else {
+			Notices::add( 'error', __( 'No overdue invoices were written off.', 'business-equip-crm' ) );
+		}
+
+		return self::return_url();
+	}
+
+	/**
+	 * Record an invoice as written off.
+	 *
+	 * @param string $id Invoice ID.
+	 * @return bool
+	 */
+	private static function save( string $id ): bool {
+		global $wpdb;
+
+		return (bool) $wpdb->replace(
+			Schema::table_name( self::TABLE ),
+			array(
+				'invoice_id' => $id,
+				'created_at' => current_time( 'mysql', true ),
+				'created_by' => get_current_user_id(),
+			),
+			array( '%s', '%s', '%d' )
+		);
 	}
 
 	/**
@@ -175,9 +214,19 @@ final class Xero_Write_Offs {
 	 * @return array<string, mixed>|null
 	 */
 	private static function posted_invoice(): ?array {
-		global $wpdb;
-
 		$id = isset( $_POST['be_crm_invoice'] ) ? sanitize_text_field( wp_unslash( $_POST['be_crm_invoice'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified by Controller::handle().
+
+		return self::find( $id );
+	}
+
+	/**
+	 * A stored invoice.
+	 *
+	 * @param string $id Invoice ID.
+	 * @return array<string, mixed>|null
+	 */
+	private static function find( string $id ): ?array {
+		global $wpdb;
 
 		return $wpdb->get_row(
 			$wpdb->prepare( "SELECT * FROM %i WHERE id = %s AND kind = 'invoice'", Schema::table_name( Xero_Sync::TABLE ), $id ),
