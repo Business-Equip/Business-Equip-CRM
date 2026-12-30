@@ -53,6 +53,7 @@ final class Xero_Invoices {
 			'overdue'     => __( 'Overdue', 'business-equip-crm' ),
 			'draft'       => __( 'Draft or awaiting approval', 'business-equip-crm' ),
 			'voided'      => __( 'Voided', 'business-equip-crm' ),
+			'written_off' => __( 'Written off', 'business-equip-crm' ),
 		);
 	}
 
@@ -155,6 +156,7 @@ final class Xero_Invoices {
 				'presets'       => self::presets(),
 				'rows'          => self::rows( $where, 'overdue' === $filters['status'] ? 'due_date, issue_date, id' : 'issue_date DESC, number DESC, id', $page ),
 				'organisations' => $linked,
+				'customers'     => 'written_off' === $filters['status'] && '' === $filters['contact'] ? self::by_customer( $where ) : array(),
 				'totals'        => $totals,
 				'page'          => $page,
 				'pages'         => $pages,
@@ -184,10 +186,11 @@ final class Xero_Invoices {
 			'overdue'     => $wpdb->prepare( "kind = 'invoice' AND status = 'AUTHORISED' AND due > 0 AND due_date < %s", current_time( 'Y-m-d' ) ),
 			'draft'       => "kind = 'invoice' AND status IN ('DRAFT', 'SUBMITTED')",
 			'voided'      => "kind = 'invoice' AND status = 'VOIDED'",
+			'written_off' => Xero_Write_Offs::written_off(),
 		);
 
 		// Drafts and voided invoices are in no total, so writing off makes no difference to them.
-		$counted = in_array( $filters['status'], array( 'draft', 'voided' ), true ) ? '1 = 1' : Xero_Write_Offs::not_written_off();
+		$counted = in_array( $filters['status'], array( 'draft', 'voided', 'written_off' ), true ) ? '1 = 1' : Xero_Write_Offs::not_written_off();
 
 		$where = array( $counted, $statuses[ $filters['status'] ], $wpdb->prepare( 'currency = %s', Xero_Summary::CURRENCY ) );
 		if ( '' !== $filters['from'] ) {
@@ -260,12 +263,35 @@ final class Xero_Invoices {
 		global $wpdb;
 
 		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Prepared in where(), and a fixed order.
-		return (array) $wpdb->get_results(
+		$rows = (array) $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT * FROM %i WHERE {$where} ORDER BY {$order} LIMIT %d OFFSET %d",
 				Schema::table_name( Xero_Sync::TABLE ),
 				self::PER_PAGE,
 				( $page - 1 ) * self::PER_PAGE
+			),
+			ARRAY_A
+		);
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+		return Xero_Write_Offs::add_dates( $rows );
+	}
+
+	/**
+	 * Number of invoices and their value for each customer, largest first.
+	 *
+	 * @param string $where Prepared condition.
+	 * @return array<int, array{contact_id: string, name: string, invoices: string, total: string}>
+	 */
+	private static function by_customer( string $where ): array {
+		global $wpdb;
+
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Prepared in where().
+		return (array) $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT contact_id, MAX(contact_name) AS name, COUNT(*) AS invoices, SUM(total) AS total
+				FROM %i WHERE {$where} GROUP BY contact_id ORDER BY total DESC, name",
+				Schema::table_name( Xero_Sync::TABLE )
 			),
 			ARRAY_A
 		);

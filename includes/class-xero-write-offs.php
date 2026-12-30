@@ -109,6 +109,17 @@ final class Xero_Write_Offs {
 	}
 
 	/**
+	 * SQL condition on the xero_documents table for invoices written off.
+	 *
+	 * @return string Prepared SQL.
+	 */
+	public static function written_off(): string {
+		global $wpdb;
+
+		return $wpdb->prepare( "kind = 'invoice' AND status IN ('AUTHORISED', 'PAID') AND id IN ( SELECT invoice_id FROM %i )", Schema::table_name( self::TABLE ) );
+	}
+
+	/**
 	 * Write off an invoice (nonce and capability already checked).
 	 *
 	 * @return string Redirect URL.

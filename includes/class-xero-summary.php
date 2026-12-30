@@ -97,19 +97,20 @@ final class Xero_Summary {
 		return View::render(
 			'xero-summary',
 			array(
-				'updated_at' => $state['synced_at'],
-				'error'      => $state['error'],
-				'this_month' => array(
+				'updated_at'  => $state['synced_at'],
+				'error'       => $state['error'],
+				'this_month'  => array(
 					'from' => $month->format( 'Y-m-d' ),
 					'to'   => $today->format( 'Y-m-d' ),
 				),
-				'last_month' => array(
+				'last_month'  => array(
 					'from' => $month->modify( '-1 month' )->format( 'Y-m-d' ),
 					'to'   => $month->modify( '-1 day' )->format( 'Y-m-d' ),
 				),
-				'totals'     => $state['synced_at'] ? self::totals( $month, $today ) : array(),
-				'overdue'    => array_slice( $overdue, 0, $limit ),
-				'more_url'   => count( $overdue ) > $limit
+				'totals'      => $state['synced_at'] ? self::totals( $month, $today ) : array(),
+				'written_off' => $state['synced_at'] ? self::written_off() : array(),
+				'overdue'     => array_slice( $overdue, 0, $limit ),
+				'more_url'    => count( $overdue ) > $limit
 					? Router::url( self::VIEW, 0, array( self::SHOW_ARG => $limit + self::MOST_OVERDUE ) ) . '#be-crm-overdue-' . ( $limit + 1 )
 					: '',
 			)
@@ -178,6 +179,29 @@ final class Xero_Summary {
 		}
 
 		return $totals;
+	}
+
+	/**
+	 * Number of invoices written off, and their value including VAT.
+	 *
+	 * @return array{invoices: int, total: float}
+	 */
+	private static function written_off(): array {
+		global $wpdb;
+
+		$where = Xero_Write_Offs::written_off();
+
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Prepared in written_off().
+		$row = (array) $wpdb->get_row(
+			$wpdb->prepare( "SELECT COUNT(*) AS invoices, SUM(total) AS total FROM %i WHERE {$where} AND currency = %s", Schema::table_name( Xero_Sync::TABLE ), self::CURRENCY ),
+			ARRAY_A
+		);
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+		return array(
+			'invoices' => (int) ( $row['invoices'] ?? 0 ),
+			'total'    => (float) ( $row['total'] ?? 0 ),
+		);
 	}
 
 	/**

@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.35.0] - 2026-12-30
+
+### Added
+- **Written off invoices** report: every invoice written off, with a total for each organisation and overall, and the same filters for customer, dates and search as the invoice list. Open it from the financial summary, from an organisation's **Written off** box, or with **Written off** in the invoice list's status filter.
+- The financial summary shows the total written off.
+- **Write off** and **Restore** in the invoice list, also for customers in Xero that are not linked to an organisation.
+
+### Fixed
+- The invoice tables no longer make the page wider than the screen on phones.
+
 ## [2.34.0] - 2026-12-30
 
 ### Added

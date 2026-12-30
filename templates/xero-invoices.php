@@ -10,6 +10,7 @@
  *     presets: array<int, array{label: string, from: string, to: string}>,
  *     rows: array<int, array<string, mixed>>,
  *     organisations: array<string, array<int, string>>,
+ *     customers: array<int, array{contact_id: string, name: string, invoices: string, total: string}>,
  *     totals: array{rows: int, net: float, tax: float, total: float, due: float},
  *     page: int,
  *     pages: int,
@@ -19,6 +20,7 @@
  */
 
 use BusinessEquip\CRM\Router;
+use BusinessEquip\CRM\View;
 use BusinessEquip\CRM\Xero_Accounts;
 use BusinessEquip\CRM\Xero_Invoices;
 use BusinessEquip\CRM\Xero_Summary;
@@ -28,9 +30,21 @@ defined( 'ABSPATH' ) || exit;
 $be_crm_filters = $data['filters'];
 $be_crm_date    = static fn( ?string $date ): string => $date ? (string) mysql2date( 'j M Y', $date ) : '—';
 $be_crm_money   = static fn( $amount ): string => Xero_Accounts::money( (float) $amount, Xero_Summary::CURRENCY );
+
+// An organisation's name in the CRM, linked to its page, or the customer's name in Xero.
+$be_crm_print_customer = static function ( string $contact_id, string $name ) use ( $data ): void {
+	if ( empty( $data['organisations'][ $contact_id ] ) ) {
+		echo esc_html( $name );
+		return;
+	}
+	foreach ( $data['organisations'][ $contact_id ] as $id => $organisation ) {
+		echo '<div><a href="' . esc_url( Xero_Accounts::organisation_url( (int) $id ) ) . '">' . esc_html( $organisation ) . '</a></div>';
+	}
+};
+$be_crm_title          = 'written_off' === $be_crm_filters['status'] ? __( 'Written off invoices', 'business-equip-crm' ) : __( 'Invoices', 'business-equip-crm' );
 ?>
-<header class="be-crm__header">
-	<h2 class="be-crm__title"><?php esc_html_e( 'Invoices', 'business-equip-crm' ); ?></h2>
+<header class="be-crm__header" id="be-crm-xero">
+	<h2 class="be-crm__title"><?php echo esc_html( $be_crm_title ); ?></h2>
 	<a class="be-crm__button" href="<?php echo esc_url( Router::url( Xero_Summary::VIEW ) ); ?>">&larr; <?php esc_html_e( 'Financial summary', 'business-equip-crm' ); ?></a>
 </header>
 
@@ -95,6 +109,30 @@ $be_crm_money   = static fn( $amount ): string => Xero_Accounts::money( (float) 
 <?php if ( ! $data['rows'] ) : ?>
 	<p class="be-crm__empty"><?php esc_html_e( 'No invoices found.', 'business-equip-crm' ); ?></p>
 <?php else : ?>
+	<?php if ( $data['customers'] ) : ?>
+		<h3><?php esc_html_e( 'By organisation', 'business-equip-crm' ); ?></h3>
+		<div class="be-crm__table-wrap">
+			<table class="be-crm__table">
+				<thead>
+					<tr>
+						<th scope="col"><?php esc_html_e( 'Organisation', 'business-equip-crm' ); ?></th>
+						<th scope="col" class="be-crm__num"><?php esc_html_e( 'Invoices', 'business-equip-crm' ); ?></th>
+						<th scope="col" class="be-crm__num"><?php esc_html_e( 'Written off, including VAT', 'business-equip-crm' ); ?></th>
+					</tr>
+				</thead>
+				<tbody>
+					<?php foreach ( $data['customers'] as $be_crm_customer ) : ?>
+						<tr>
+							<td><?php $be_crm_print_customer( $be_crm_customer['contact_id'], $be_crm_customer['name'] ); ?></td>
+							<td class="be-crm__num"><a href="<?php echo esc_url( Xero_Invoices::url( array_merge( $be_crm_filters, array( 'contact' => $be_crm_customer['contact_id'] ) ) ) ); ?>"><?php echo esc_html( number_format_i18n( (int) $be_crm_customer['invoices'] ) ); ?></a></td>
+							<td class="be-crm__num"><?php echo esc_html( $be_crm_money( $be_crm_customer['total'] ) ); ?></td>
+						</tr>
+					<?php endforeach; ?>
+				</tbody>
+			</table>
+		</div>
+		<h3><?php esc_html_e( 'Invoices', 'business-equip-crm' ); ?></h3>
+	<?php endif; ?>
 	<div class="be-crm__table-wrap">
 		<table class="be-crm__table be-crm__report-table be-crm__xero-invoices">
 			<thead>
@@ -109,6 +147,7 @@ $be_crm_money   = static fn( $amount ): string => Xero_Accounts::money( (float) 
 					<th scope="col" class="be-crm__num"><?php esc_html_e( 'VAT', 'business-equip-crm' ); ?></th>
 					<th scope="col" class="be-crm__num"><?php esc_html_e( 'Total', 'business-equip-crm' ); ?></th>
 					<th scope="col" class="be-crm__num"><?php esc_html_e( 'Outstanding', 'business-equip-crm' ); ?></th>
+					<th scope="col"><span class="screen-reader-text"><?php esc_html_e( 'Actions', 'business-equip-crm' ); ?></span></th>
 				</tr>
 			</thead>
 			<tbody>
@@ -129,13 +168,7 @@ $be_crm_money   = static fn( $amount ): string => Xero_Accounts::money( (float) 
 							<?php endif; ?>
 						</td>
 						<td>
-							<?php if ( empty( $data['organisations'][ $be_crm_row['contact_id'] ] ) ) : ?>
-								<?php echo esc_html( $be_crm_row['contact_name'] ); ?>
-							<?php else : ?>
-								<?php foreach ( $data['organisations'][ $be_crm_row['contact_id'] ] as $be_crm_id => $be_crm_name ) : ?>
-									<div><a href="<?php echo esc_url( Xero_Accounts::organisation_url( (int) $be_crm_id ) ); ?>"><?php echo esc_html( $be_crm_name ); ?></a></div>
-								<?php endforeach; ?>
-							<?php endif; ?>
+							<?php $be_crm_print_customer( $be_crm_row['contact_id'], $be_crm_row['contact_name'] ); ?>
 						</td>
 						<td><?php echo esc_html( '' !== $be_crm_row['reference'] ? $be_crm_row['reference'] : '—' ); ?></td>
 						<td class="be-crm__nowrap"><?php echo esc_html( $be_crm_date( $be_crm_row['issue_date'] ) ); ?></td>
@@ -145,6 +178,7 @@ $be_crm_money   = static fn( $amount ): string => Xero_Accounts::money( (float) 
 							<td class="be-crm__num"><?php echo esc_html( $be_crm_is_credit ? '—' : $be_crm_money( $be_crm_row[ $be_crm_column ] ) ); ?></td>
 						<?php endforeach; ?>
 						<td class="be-crm__num"><?php echo esc_html( $be_crm_money( $be_crm_is_credit ? -$be_crm_row['due'] : $be_crm_row['due'] ) ); ?></td>
+						<td class="be-crm__row-actions"><?php View::output( 'xero-write-off', $be_crm_row ); ?></td>
 					</tr>
 				<?php endforeach; ?>
 			</tbody>
@@ -159,6 +193,7 @@ $be_crm_money   = static fn( $amount ): string => Xero_Accounts::money( (float) 
 					<?php foreach ( array( 'net', 'tax', 'total', 'due' ) as $be_crm_column ) : ?>
 						<td class="be-crm__num"><?php echo esc_html( $be_crm_money( $data['totals'][ $be_crm_column ] ) ); ?></td>
 					<?php endforeach; ?>
+					<td></td>
 				</tr>
 			</tfoot>
 		</table>

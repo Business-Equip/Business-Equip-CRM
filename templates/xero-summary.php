@@ -10,6 +10,7 @@
  *     this_month: array{from: string, to: string},
  *     last_month: array{from: string, to: string},
  *     totals: array{}|array{this_net: float, this_tax: float, this_due: float, this_paid: float, last_net: float, last_tax: float, last_due: float, last_paid: float, due: float, credit: float, overdue: float, balance: float},
+ *     written_off: array{}|array{invoices: int, total: float},
  *     overdue: array<int, array{contact_id: string, name: string, overdue: float, invoices: int, oldest: string, organisations: array<int, string>}>,
  *     more_url: string
  * } $data
@@ -93,6 +94,22 @@ $be_crm_cards = array(
 				</a>
 			<?php endforeach; ?>
 		</div>
+	<?php endif; ?>
+
+	<?php if ( $data['written_off'] ) : ?>
+		<p>
+			<?php
+			echo esc_html(
+				sprintf(
+					/* translators: 1: amount, 2: number of invoices. */
+					_n( 'Written off: %1$s including VAT, on %2$s invoice. Not counted above.', 'Written off: %1$s including VAT, on %2$s invoices. Not counted above.', $data['written_off']['invoices'], 'business-equip-crm' ),
+					Xero_Accounts::money( $data['written_off']['total'], Xero_Summary::CURRENCY ),
+					number_format_i18n( $data['written_off']['invoices'] )
+				)
+			);
+			?>
+			<a href="<?php echo esc_url( Xero_Invoices::url( array( 'status' => 'written_off' ) ) ); ?>"><?php esc_html_e( 'Written off invoices', 'business-equip-crm' ); ?></a>
+		</p>
 	<?php endif; ?>
 
 	<?php if ( $data['updated_at'] ) : ?>

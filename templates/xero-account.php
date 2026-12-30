@@ -23,6 +23,8 @@ use BusinessEquip\CRM\Controller;
 use BusinessEquip\CRM\Router;
 use BusinessEquip\CRM\View;
 use BusinessEquip\CRM\Xero_Accounts;
+use BusinessEquip\CRM\Xero_Invoices;
+use BusinessEquip\CRM\Xero_Summary;
 use BusinessEquip\CRM\Xero_Write_Offs;
 
 defined( 'ABSPATH' ) || exit;
@@ -111,8 +113,14 @@ $be_crm_date     = static fn( string $date ): string => '' === $date ? '—' : (
 		<?php endif; ?>
 	<?php elseif ( null !== $data['account'] ) : ?>
 		<?php
-		$be_crm_years = Xero_Accounts::year_labels();
-		$be_crm_sums  = array(
+		$be_crm_years  = Xero_Accounts::year_labels();
+		$be_crm_report = Xero_Invoices::url(
+			array(
+				'status'  => 'written_off',
+				'contact' => $data['contact_id'],
+			)
+		);
+		$be_crm_sums   = array(
 			'invoiced'  => __( 'Total invoiced', 'business-equip-crm' ),
 			/* translators: %s: year. */
 			'last_year' => sprintf( __( 'Invoiced last year (%s)', 'business-equip-crm' ), $be_crm_years['last'] ),
@@ -148,6 +156,9 @@ $be_crm_date     = static fn( string $date ): string => '' === $date ? '—' : (
 					<span class="be-crm__card-count"><?php echo esc_html( Xero_Accounts::money( $be_crm_total['written_off'], $be_crm_currency ) ); ?></span>
 					<span class="be-crm__card-label"><?php esc_html_e( 'Written off', 'business-equip-crm' ); ?></span>
 					<span class="be-crm__hint"><?php esc_html_e( 'Not counted in the other totals', 'business-equip-crm' ); ?></span>
+					<?php if ( $be_crm_total['written_off'] > 0 && Xero_Summary::CURRENCY === $be_crm_currency ) : ?>
+						<a class="be-crm__hint" href="<?php echo esc_url( $be_crm_report ); ?>"><?php esc_html_e( 'View report', 'business-equip-crm' ); ?></a>
+					<?php endif; ?>
 				</div>
 			<?php endforeach; ?>
 		</div>
