@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.34.0] - 2026-12-30
+
+### Added
+- **Write off** on each approved or paid invoice on an organisation's page. An invoice written off stays in the list, marked with the date, and is left out of every total: the organisation's boxes, the financial summary, the largest overdue balances and the invoice list. **Restore** counts it again.
+- **Written off** box on each organisation with the total of its invoices written off.
+
+Writing off is recorded in the CRM only. Xero is not changed, and updating the figures or reconnecting Xero does not lose it. Database version 18.
+
 ## [2.33.0] - 2026-12-28
 
 ### Added

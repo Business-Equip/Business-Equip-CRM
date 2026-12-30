@@ -104,7 +104,14 @@ The organisations list has a **Xero** column with an **Open in Xero** link for e
 - **Outstanding balance:** what is still due on approved invoices, less any credit notes not used yet. Drafts and voided invoices are not counted. Overpayments and prepayments not yet allocated to an invoice are not included.
 - **Overdue:** the part of it past its due date.
 - **Total invoiced, last year and this year to date:** the value of approved and paid invoices by invoice date, including VAT and before any credit notes. Years are calendar years.
-- **Invoices:** all sales invoices, newest first, including drafts and voided ones. The latest 10 are listed, with a link to show them all.
+- **Written off:** the full value, including VAT, of invoices written off in the CRM (see below).
+- **Invoices:** all sales invoices, newest first, including drafts, voided ones and those written off. The latest 10 are listed, with a link to show them all.
+
+### Writing off invoices
+
+Press **Write off** beside an approved or paid invoice on the organisation's page. The whole invoice is then left out of every total in the CRM: outstanding, overdue, invoiced and VAT, on the organisation and in the financial summary. Those figures can therefore differ from Xero, where nothing is changed. Press **Restore** to count it again.
+
+Write-offs are kept when the figures are updated, when Xero is disconnected and reconnected, and when the plugin is deleted and installed again. If the invoice is later paid or credited in Xero it stays written off until restored. If it is voided in Xero it is shown as voided.
 
 ### Financial summary
 
@@ -235,7 +242,7 @@ define( 'BE_CRM_REMOVE_DATA', true );
 
 ## Data
 
-Custom tables (prefix `wp_be_crm_`): `organisations`, `contacts`, `contact_roles` (links contacts to organisations), `projects`, `products`, `actions`, `time_entries` (time stored as whole minutes), `notes`, `links`, `files`, `lookups`, `xero_documents` (a copy of figures from Xero). Uploaded files are kept in `wp-content/uploads/be-crm-files/` (random names, deny-all `.htaccess`) and served only to CRM users. On Nginx hosts such as WP Engine, ask the host to deny direct access to that folder as well.
+Custom tables (prefix `wp_be_crm_`): `organisations`, `contacts`, `contact_roles` (links contacts to organisations), `projects`, `products`, `actions`, `time_entries` (time stored as whole minutes), `notes`, `links`, `files`, `lookups`, `xero_documents` (a copy of figures from Xero), `xero_write_offs` (invoices written off in the CRM). Uploaded files are kept in `wp-content/uploads/be-crm-files/` (random names, deny-all `.htaccess`) and served only to CRM users. On Nginx hosts such as WP Engine, ask the host to deny direct access to that folder as well.
 
 ## Development
 

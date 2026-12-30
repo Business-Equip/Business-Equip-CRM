@@ -331,6 +331,10 @@ body.be-crm-app {
 	color: var(--be-crm-danger);
 }
 
+.be-crm__table tr.is-written-off td:not(.be-crm__row-actions) {
+	opacity: 0.6;
+}
+
 /* Buttons */
 .be-crm__button {
 	display: inline-block;

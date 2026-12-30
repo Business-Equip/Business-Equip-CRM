@@ -186,7 +186,10 @@ final class Xero_Invoices {
 			'voided'      => "kind = 'invoice' AND status = 'VOIDED'",
 		);
 
-		$where = array( $statuses[ $filters['status'] ], $wpdb->prepare( 'currency = %s', Xero_Summary::CURRENCY ) );
+		// Drafts and voided invoices are in no total, so writing off makes no difference to them.
+		$counted = in_array( $filters['status'], array( 'draft', 'voided' ), true ) ? '1 = 1' : Xero_Write_Offs::not_written_off();
+
+		$where = array( $counted, $statuses[ $filters['status'] ], $wpdb->prepare( 'currency = %s', Xero_Summary::CURRENCY ) );
 		if ( '' !== $filters['from'] ) {
 			$where[] = $wpdb->prepare( 'issue_date >= %s', $filters['from'] );
 		}

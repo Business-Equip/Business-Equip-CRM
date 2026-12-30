@@ -456,6 +456,7 @@ final class Xero_Sync {
 				'due'       => (float) $row['due'],
 			);
 		}
+		$documents['invoices'] = Xero_Write_Offs::add_dates( $documents['invoices'] );
 
 		return $documents;
 	}

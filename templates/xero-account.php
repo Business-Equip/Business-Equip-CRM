@@ -14,14 +14,16 @@
  *     search: string|null,
  *     results: array<int, array{id: string, name: string, email: string}>,
  *     account: array{invoices: array<int, array<string, mixed>>, credits: array<int, array<string, mixed>>, fetched_at: int}|null,
- *     totals: array<string, array{balance: float, due: float, overdue: float, credit: float, invoiced: float, last_year: float, this_year: float}>,
+ *     totals: array<string, array{balance: float, due: float, overdue: float, credit: float, invoiced: float, last_year: float, this_year: float, written_off: float}>,
  *     show_all: bool
  * } $data
  */
 
 use BusinessEquip\CRM\Controller;
 use BusinessEquip\CRM\Router;
+use BusinessEquip\CRM\View;
 use BusinessEquip\CRM\Xero_Accounts;
+use BusinessEquip\CRM\Xero_Write_Offs;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -142,6 +144,11 @@ $be_crm_date     = static fn( string $date ): string => '' === $date ? '—' : (
 						<span class="be-crm__card-label"><?php echo esc_html( $be_crm_label ); ?></span>
 					</div>
 				<?php endforeach; ?>
+				<div class="be-crm__card">
+					<span class="be-crm__card-count"><?php echo esc_html( Xero_Accounts::money( $be_crm_total['written_off'], $be_crm_currency ) ); ?></span>
+					<span class="be-crm__card-label"><?php esc_html_e( 'Written off', 'business-equip-crm' ); ?></span>
+					<span class="be-crm__hint"><?php esc_html_e( 'Not counted in the other totals', 'business-equip-crm' ); ?></span>
+				</div>
 			<?php endforeach; ?>
 		</div>
 
@@ -159,6 +166,7 @@ $be_crm_date     = static fn( string $date ): string => '' === $date ? '—' : (
 							<th scope="col"><?php esc_html_e( 'Status', 'business-equip-crm' ); ?></th>
 							<th scope="col" class="be-crm__num"><?php esc_html_e( 'Total', 'business-equip-crm' ); ?></th>
 							<th scope="col" class="be-crm__num"><?php esc_html_e( 'Due', 'business-equip-crm' ); ?></th>
+							<th scope="col"><span class="screen-reader-text"><?php esc_html_e( 'Actions', 'business-equip-crm' ); ?></span></th>
 						</tr>
 					</thead>
 					<tbody>
@@ -166,8 +174,10 @@ $be_crm_date     = static fn( string $date ): string => '' === $date ? '—' : (
 							<?php
 							$be_crm_url    = Xero_Accounts::invoice_url( $be_crm_invoice['id'] );
 							$be_crm_number = '' !== $be_crm_invoice['number'] ? $be_crm_invoice['number'] : __( 'No number', 'business-equip-crm' );
+							$be_crm_class  = Xero_Write_Offs::is_written_off( $be_crm_invoice ) ? 'is-written-off' : '';
+							$be_crm_class  = Xero_Accounts::is_overdue( $be_crm_invoice ) ? 'is-overdue' : $be_crm_class;
 							?>
-							<tr class="<?php echo Xero_Accounts::is_overdue( $be_crm_invoice ) ? 'is-overdue' : ''; ?>">
+							<tr class="<?php echo esc_attr( $be_crm_class ); ?>">
 								<td>
 									<?php if ( '' !== $be_crm_url ) : ?>
 										<a href="<?php echo esc_url( $be_crm_url ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $be_crm_number ); ?></a>
@@ -181,6 +191,7 @@ $be_crm_date     = static fn( string $date ): string => '' === $date ? '—' : (
 								<td><?php echo esc_html( Xero_Accounts::status_label( $be_crm_invoice ) ); ?></td>
 								<td class="be-crm__num"><?php echo esc_html( Xero_Accounts::money( $be_crm_invoice['total'], $be_crm_invoice['currency'] ) ); ?></td>
 								<td class="be-crm__num"><?php echo esc_html( Xero_Accounts::money( $be_crm_invoice['due'], $be_crm_invoice['currency'] ) ); ?></td>
+								<td class="be-crm__row-actions"><?php View::output( 'xero-write-off', $be_crm_invoice ); ?></td>
 							</tr>
 						<?php endforeach; ?>
 					</tbody>

@@ -119,7 +119,7 @@ final class Xero_Summary {
 	/**
 	 * Amounts in pounds.
 	 *
-	 * Invoices count by their date, when approved, paid or not, and before any credit notes.
+	 * Invoices count by their date, when approved, paid or not, and before any credit notes. Those written off do not count.
 	 * What is still due on a month's invoices excludes VAT too: a part payment pays the same share of the VAT.
 	 *
 	 * @param \DateTimeImmutable $month First day of this month.
@@ -129,10 +129,13 @@ final class Xero_Summary {
 	private static function totals( \DateTimeImmutable $month, \DateTimeImmutable $today ): array {
 		global $wpdb;
 
+		$counted = Xero_Write_Offs::not_written_off();
+
 		$this_from = $month->format( 'Y-m-d' );
 		$last_from = $month->modify( '-1 month' )->format( 'Y-m-d' );
 		$to        = $today->format( 'Y-m-d' );
 
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Prepared in not_written_off().
 		$row = (array) $wpdb->get_row(
 			$wpdb->prepare(
 				"SELECT SUM(CASE WHEN kind = 'invoice' AND issue_date BETWEEN %s AND %s THEN net ELSE 0 END) AS this_net,
@@ -144,7 +147,7 @@ final class Xero_Summary {
 				SUM(CASE WHEN kind = 'invoice' AND status = 'AUTHORISED' THEN due ELSE 0 END) AS due,
 				SUM(CASE WHEN kind = 'credit' THEN due ELSE 0 END) AS credit,
 				SUM(CASE WHEN kind = 'invoice' AND status = 'AUTHORISED' AND due_date < %s THEN due ELSE 0 END) AS overdue
-				FROM %i WHERE status IN ('AUTHORISED', 'PAID') AND currency = %s",
+				FROM %i WHERE status IN ('AUTHORISED', 'PAID') AND currency = %s AND {$counted}",
 				$this_from,
 				$to,
 				$this_from,
@@ -163,6 +166,7 @@ final class Xero_Summary {
 			),
 			ARRAY_A
 		);
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 		// Every sum is null when there are no invoices.
 		$totals            = array_map( 'floatval', $row );
@@ -186,10 +190,13 @@ final class Xero_Summary {
 	private static function most_overdue( \DateTimeImmutable $today, int $limit ): array {
 		global $wpdb;
 
+		$counted = Xero_Write_Offs::not_written_off();
+
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Prepared in not_written_off().
 		$rows = (array) $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT contact_id, MAX(contact_name) AS name, SUM(due) AS overdue, COUNT(*) AS invoices, MIN(due_date) AS oldest
-				FROM %i WHERE kind = 'invoice' AND status = 'AUTHORISED' AND due > 0 AND due_date < %s AND currency = %s
+				FROM %i WHERE kind = 'invoice' AND status = 'AUTHORISED' AND due > 0 AND due_date < %s AND currency = %s AND {$counted}
 				GROUP BY contact_id ORDER BY overdue DESC, oldest, contact_id LIMIT %d",
 				Schema::table_name( Xero_Sync::TABLE ),
 				$today->format( 'Y-m-d' ),
@@ -198,6 +205,7 @@ final class Xero_Summary {
 			),
 			ARRAY_A
 		);
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 		$linked = Xero_Accounts::linked_organisations();
 		foreach ( $rows as &$row ) {
