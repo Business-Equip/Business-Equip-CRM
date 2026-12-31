@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.40.1] - 2026-12-31
+
+### Fixed
+- The link to an email on an interaction opens it in Gmail, instead of "The conversation that you requested could not be loaded". Links already saved are corrected by the update.
+- While an email is a draft, the interaction also has a link to the draft. It goes when the email is marked as sent.
+
+Database version 21.
+
 ## [2.40.0] - 2026-12-31
 
 ### Added

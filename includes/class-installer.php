@@ -111,6 +111,11 @@ final class Installer {
 			self::offer_links_on_interactions();
 		}
 
+		// Version 20 saved links to emails that Gmail could not open.
+		if ( 20 === $previous ) {
+			Interactions::repair_links();
+		}
+
 		// Fix the amounts of time already marked as invoiced.
 		Time_Reports::sync_invoiced_amounts();
 

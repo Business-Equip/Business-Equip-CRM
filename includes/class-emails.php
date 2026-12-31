@@ -382,7 +382,7 @@ final class Emails {
 	 * @param array{email: string, name: string, first_name: string, note: string, contact_id: int}                       $recipient    Recipient.
 	 * @param array<string, mixed>                                                                                        $organisation Organisation the email is about.
 	 * @param array{to: string, template: int, subject: string, body: string, invoices: array<int, string>, attach: bool} $values       Submitted values.
-	 * @return array{subject: string, text: string, link: string, attached: string[]}|\WP_Error Final subject and text, link to it in Gmail, and the numbers of the invoices attached.
+	 * @return array{subject: string, text: string, links: array{email: string, draft: string}, attached: string[]}|\WP_Error Final subject and text, links to it in Gmail, and the numbers of the invoices attached.
 	 */
 	private static function save_draft( array $recipient, array $organisation, array $values ) {
 		if ( ! Gmail_Client::is_connected() ) {
@@ -423,7 +423,7 @@ final class Emails {
 		return is_wp_error( $saved ) ? $saved : array(
 			'subject'  => $email['subject'],
 			'text'     => $email['text'],
-			'link'     => $saved,
+			'links'    => $saved,
 			'attached' => $files ? array_column( $account['invoices'], 'number' ) : array(),
 		);
 	}

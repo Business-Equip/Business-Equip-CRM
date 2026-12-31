@@ -161,7 +161,7 @@ final class Gmail_Client {
 	 * @return string
 	 */
 	public static function drafts_url(): string {
-		return 'https://mail.google.com/mail/?authuser=' . rawurlencode( self::settings()['email'] ) . '#drafts';
+		return self::mailbox_url( 'drafts' );
 	}
 
 	/**
@@ -239,7 +239,7 @@ final class Gmail_Client {
 	 * Save an email as a draft in the connected mailbox.
 	 *
 	 * @param string $message Whole email, in RFC 822 format.
-	 * @return string|\WP_Error Link to the email in Gmail, or '' if Gmail did not say where it is.
+	 * @return array{email: string, draft: string}|\WP_Error Links to the email once sent and to the draft until then, '' if Gmail did not say where it is.
 	 */
 	public static function create_draft( string $message ) {
 		$result = self::request( 'POST', self::DRAFTS_URL, $message );
@@ -251,10 +251,43 @@ final class Gmail_Client {
 			return self::failed( 200 );
 		}
 
-		// The draft gets another ID when it is sent, so link to its conversation.
-		$thread = (string) ( $result['message']['threadId'] ?? '' );
+		$thread = self::thread_number( (string) ( $result['message']['threadId'] ?? '' ) );
+		if ( '' === $thread ) {
+			return array(
+				'email' => '',
+				'draft' => '',
+			);
+		}
 
-		return ctype_xdigit( $thread ) ? 'https://mail.google.com/mail/?authuser=' . rawurlencode( self::settings()['email'] ) . '#all/' . $thread : '';
+		return array(
+			'email' => self::mailbox_url( 'all/thread-f:' . $thread ),
+			'draft' => self::mailbox_url( 'all?compose=thread-f:' . $thread . '%2Bmsg-a:' . rawurlencode( (string) $result['id'] ) ),
+		);
+	}
+
+	/**
+	 * A conversation's number as Gmail's web addresses have it.
+	 *
+	 * The API gives it in hexadecimal. Gmail's website wants the same number in decimal,
+	 * and says that the conversation could not be loaded otherwise.
+	 *
+	 * @param string $thread_id Thread ID from the API.
+	 * @return string Decimal number, or '' if it is not a thread ID.
+	 */
+	public static function thread_number( string $thread_id ): string {
+		$number = ctype_xdigit( $thread_id ) ? hexdec( $thread_id ) : 0;
+
+		return is_int( $number ) && $number > 0 ? (string) $number : '';
+	}
+
+	/**
+	 * Address of a place in the connected mailbox.
+	 *
+	 * @param string $place What comes after the #.
+	 * @return string
+	 */
+	private static function mailbox_url( string $place ): string {
+		return 'https://mail.google.com/mail/?authuser=' . rawurlencode( self::settings()['email'] ) . '#' . $place;
 	}
 
 	/**

@@ -38,6 +38,7 @@ final class Interactions {
 		add_filter( 'be_crm_new_record_values', array( $this, 'defaults' ), 10, 2 );
 		add_action( 'be_crm_form_fields', array( $this, 'file_field' ), 10, 2 );
 		add_action( 'be_crm_saved', array( $this, 'save_files' ), 10, 2 );
+		add_action( 'be_crm_saved', array( $this, 'drop_draft_link' ), 10, 3 );
 		add_action( 'be_crm_single_actions', array( $this, 'sent_button' ), 10, 2 );
 		add_filter( 'be_crm_operations', array( $this, 'add_operations' ) );
 	}
@@ -86,13 +87,56 @@ final class Interactions {
 	}
 
 	/**
+	 * Remove the link to the draft once the email has been sent, as Gmail no longer has the draft.
+	 *
+	 * @param string               $entity_key Entity key.
+	 * @param int                  $id         Record ID.
+	 * @param array<string, mixed> $data       Saved values.
+	 * @return void
+	 */
+	public function drop_draft_link( string $entity_key, int $id, array $data ): void {
+		if ( self::ENTITY !== $entity_key || ! empty( $data['is_draft'] ) ) {
+			return;
+		}
+
+		$links = Links::normalise( $data['links'] ?? array() );
+		$kept  = array_values( array_filter( $links, static fn( array $link ): bool => ! preg_match( '~^https://mail\.google\.com/.*#all\?compose=thread-f:~', $link['url'] ) ) );
+		if ( count( $kept ) !== count( $links ) ) {
+			Links::save( self::ENTITY, $id, $kept );
+		}
+	}
+
+	/**
+	 * Correct the Gmail links saved by version 2.40.0, which Gmail could not open.
+	 *
+	 * @return void
+	 */
+	public static function repair_links(): void {
+		global $wpdb;
+
+		$table = Schema::table_name( 'links' );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One-off upgrade of a custom table.
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT id, url FROM %i WHERE object_type = %s AND url LIKE %s', $table, self::ENTITY, 'https://mail.google.com/mail/?authuser=%#all/%' ), ARRAY_A );
+		foreach ( (array) $rows as $row ) {
+			if ( ! preg_match( '~^(.+#all/)([0-9a-f]{12,16})$~', (string) $row['url'], $match ) ) {
+				continue;
+			}
+			$number = Gmail_Client::thread_number( $match[2] );
+			if ( '' !== $number ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One-off upgrade of a custom table.
+				$wpdb->update( $table, array( 'url' => $match[1] . 'thread-f:' . $number ), array( 'id' => (int) $row['id'] ) );
+			}
+		}
+	}
+
+	/**
 	 * Record an email the CRM saved as a draft in Gmail.
 	 *
 	 * The CRM cannot see whether it is sent, so it stays marked as a draft until someone says so.
 	 *
-	 * @param array{email: string, contact_id: int}                                  $recipient       Recipient.
-	 * @param int                                                                    $organisation_id Organisation the email is about.
-	 * @param array{subject: string, text: string, link: string, attached: string[]} $email           The draft.
+	 * @param array{email: string, contact_id: int}                                                                $recipient       Recipient.
+	 * @param int                                                                                                  $organisation_id Organisation the email is about.
+	 * @param array{subject: string, text: string, links: array{email: string, draft: string}, attached: string[]} $email           The draft.
 	 * @return bool
 	 */
 	public static function record_draft( array $recipient, int $organisation_id, array $email ): bool {
@@ -104,12 +148,18 @@ final class Interactions {
 		}
 
 		$links = array();
-		if ( '' !== $email['link'] ) {
+		if ( '' !== $email['links']['email'] ) {
 			$type    = array_search( self::EMAIL_LINK, Links::types( self::ENTITY ), true );
 			$links[] = array(
 				'type_id' => false === $type ? Links::OTHER : $type,
 				'name'    => false === $type ? __( 'Email', 'business-equip-crm' ) : '',
-				'url'     => $email['link'],
+				'url'     => $email['links']['email'],
+			);
+			// Gmail opens drafts at another address, which stops working once the email is sent.
+			$links[] = array(
+				'type_id' => Links::OTHER,
+				'name'    => __( 'Draft (until it is sent)', 'business-equip-crm' ),
+				'url'     => $email['links']['draft'],
 			);
 		}
 
@@ -173,12 +223,14 @@ final class Interactions {
 	public function mark_sent(): string {
 		$id         = isset( $_POST['be_crm_id'] ) ? absint( $_POST['be_crm_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified by Controller::handle().
 		$repository = Entities::get( self::ENTITY )->repository();
-		if ( ! $repository->find( $id ) ) {
+		$record     = $repository->find( $id );
+		if ( ! $record ) {
 			Notices::add( 'error', __( 'That record no longer exists.', 'business-equip-crm' ) );
 			return Router::url( self::ENTITY );
 		}
 
 		if ( $repository->update( $id, array( 'is_draft' => 0 ) ) ) {
+			do_action( 'be_crm_saved', self::ENTITY, $id, array_merge( array_intersect_key( $record, Entities::get( self::ENTITY )->fields ), array( 'is_draft' => 0 ) ) );
 			Notices::add( 'success', __( 'Email marked as sent.', 'business-equip-crm' ) );
 		} else {
 			Notices::add( 'error', __( 'Sorry, the record could not be saved.', 'business-equip-crm' ) );

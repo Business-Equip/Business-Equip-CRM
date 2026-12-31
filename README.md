@@ -68,7 +68,7 @@ Press **Add interaction** on a contact's or organisation's page, or under **Inte
 
 - **Links:** paste the address of the email with the link type **Email**. Use any other type, or Other, for a recording or a shared document.
 - **Files:** choose them on the form, or add them later on the interaction's page.
-- **Emails written in the CRM** are added when the draft is created, with a link to it in Gmail. They are marked **(draft)**, because the CRM cannot see when a draft is sent. Press **Mark as sent** on the interaction once it has gone, or delete the interaction if you discard the draft. The list can be filtered by **Draft, not sent yet**.
+- **Emails written in the CRM** are added when the draft is created, with two links to Gmail: **Email** for once it has been sent, and **Draft** until then, which goes when you mark it as sent. They are marked **(draft)**, because the CRM cannot see when a draft is sent. Press **Mark as sent** on the interaction once it has gone, or delete the interaction if you discard the draft. The list can be filtered by **Draft, not sent yet**.
 
 ## Recording time and invoicing
 
