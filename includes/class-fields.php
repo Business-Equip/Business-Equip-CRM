@@ -310,7 +310,8 @@ final class Fields {
 			case 'relation':
 				$filter = ! empty( $field['filter_by'] ) ? ' data-filter-by="be-crm-' . esc_attr( $field['filter_by'] ) . '"' : '';
 				echo '<select ' . $attrs . $filter . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $attrs and $filter are escaped above.
-				if ( 'select' !== $field['type'] || ! $required ) {
+				// A required list without a default starts empty, so that it is chosen and not left on the first entry.
+				if ( 'select' !== $field['type'] || ! $required || ! isset( $field['default'] ) ) {
 					echo '<option value="">' . esc_html__( '— Select —', 'business-equip-crm' ) . '</option>';
 				}
 				foreach ( self::choices( $field, $value ) as $option_value => $option ) {

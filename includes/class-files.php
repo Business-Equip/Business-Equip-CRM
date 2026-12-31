@@ -61,9 +61,9 @@ final class Files {
 		/**
 		 * Filters the record types that have a Files panel.
 		 *
-		 * @param array<int, string> $entities Entity keys. Default: projects.
+		 * @param array<int, string> $entities Entity keys. Default: projects and interactions.
 		 */
-		return (array) apply_filters( 'be_crm_file_entities', array( 'projects' ) );
+		return (array) apply_filters( 'be_crm_file_entities', array( 'projects', 'interactions' ) );
 	}
 
 	/**
@@ -256,17 +256,29 @@ final class Files {
 			return Router::url();
 		}
 
-		$back    = Router::with_from( Router::url( $type, $id ) ) . '#be-crm-files';
-		$uploads = self::posted_files();
-
-		if ( ! $uploads ) {
+		if ( ! self::attach_posted( $type, $id ) ) {
 			Notices::add( 'error', __( 'Please choose one or more files to upload.', 'business-equip-crm' ) );
-			return $back;
+		}
+
+		return Router::with_from( Router::url( $type, $id ) ) . '#be-crm-files';
+	}
+
+	/**
+	 * Add the files in the submitted form to a record, and report the result in notices.
+	 *
+	 * @param string $type Entity key.
+	 * @param int    $id   Record ID.
+	 * @return bool False when no files were chosen.
+	 */
+	public static function attach_posted( string $type, int $id ): bool {
+		$uploads = self::posted_files();
+		if ( ! $uploads ) {
+			return false;
 		}
 
 		if ( '' === self::directory() ) {
 			Notices::add( 'error', __( 'The CRM could not create its files folder in wp-content/uploads. Please check the folder permissions.', 'business-equip-crm' ) );
-			return $back;
+			return true;
 		}
 
 		$saved = 0;
@@ -285,7 +297,7 @@ final class Files {
 			Notices::add( 'success', sprintf( _n( '%d file uploaded.', '%d files uploaded.', $saved, 'business-equip-crm' ), $saved ) );
 		}
 
-		return $back;
+		return true;
 	}
 
 	/**

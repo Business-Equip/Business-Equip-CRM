@@ -194,7 +194,7 @@ final class Email_Message {
 	 * @param string                                                                                                         $body         Message as plain text, with placeholders.
 	 * @param array{invoices: array<int, array<string, mixed>>, credits: array<int, array{currency: string, amount: float}>} $account      Invoices and credit notes for the statement.
 	 * @param array<string, string>                                                                                          $files        PDF files to attach: file name => contents.
-	 * @return array{subject: string, message: string}|\WP_Error
+	 * @return array{subject: string, text: string, message: string}|\WP_Error Final subject and plain text, and the whole email.
 	 */
 	public static function build( array $recipient, string $organisation, string $subject, string $body, array $account, array $files ) {
 		$values                      = self::placeholders( $recipient, $organisation );
@@ -245,6 +245,7 @@ final class Email_Message {
 
 		return array(
 			'subject' => $subject,
+			'text'    => $text,
 			'message' => $headers . "\r\n\r\n" . $content,
 		);
 	}

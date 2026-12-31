@@ -75,6 +75,7 @@ final class Entities {
 			'projects'      => array( self::class, 'projects' ),
 			'products'      => array( self::class, 'products' ),
 			'actions'       => array( self::class, 'actions' ),
+			'interactions'  => array( self::class, 'interactions' ),
 			'time_entries'  => array( self::class, 'time_entries' ),
 		);
 	}
@@ -187,6 +188,11 @@ final class Entities {
 					'blocks_delete' => true,
 				),
 				array(
+					'entity'        => 'interactions',
+					'foreign_key'   => 'organisation_id',
+					'blocks_delete' => true,
+				),
+				array(
 					'entity'        => 'time_entries',
 					'foreign_key'   => 'organisation_id',
 					'blocks_delete' => true,
@@ -275,6 +281,11 @@ final class Entities {
 					'delete_with'     => true,
 					'panel'           => false,
 					'summary_columns' => array( 'organisation_id', 'role', 'email', 'is_primary', 'start_date', 'end_date' ),
+				),
+				array(
+					'entity'        => 'interactions',
+					'foreign_key'   => 'contact_id',
+					'blocks_delete' => false,
 				),
 				array(
 					'entity'        => 'projects',
@@ -708,6 +719,96 @@ final class Entities {
 					self::belongs_to_organisation( $data, 'project_id', 'projects' ),
 					self::belongs_to_organisation( $data, 'product_id', 'products' )
 				);
+			},
+		);
+	}
+
+	/**
+	 * Interactions: emails, calls and meetings with a contact.
+	 *
+	 * @return Entity
+	 */
+	private static function interactions(): Entity {
+		return new Entity(
+			key: 'interactions',
+			singular: __( 'Interaction', 'business-equip-crm' ),
+			plural: __( 'Interactions', 'business-equip-crm' ),
+			fields: array(
+				'interaction_date' => array(
+					'label'    => __( 'Date', 'business-equip-crm' ),
+					'type'     => 'date',
+					'required' => true,
+				),
+				'type'             => array(
+					'label'    => __( 'Type', 'business-equip-crm' ),
+					'type'     => 'select',
+					'required' => true,
+					'options'  => array(
+						'email'     => __( 'Email', 'business-equip-crm' ),
+						'phone'     => __( 'Phone call', 'business-equip-crm' ),
+						'video'     => __( 'Video call', 'business-equip-crm' ),
+						'in_person' => __( 'In person', 'business-equip-crm' ),
+					),
+				),
+				'direction'        => array(
+					'label'    => __( 'Inbound / outbound', 'business-equip-crm' ),
+					'type'     => 'select',
+					'required' => true,
+					'options'  => array(
+						'inbound'  => __( 'Inbound', 'business-equip-crm' ),
+						'outbound' => __( 'Outbound', 'business-equip-crm' ),
+					),
+				),
+				'organisation_id'  => self::organisation_field(),
+				'contact_id'       => array(
+					'label'     => __( 'Contact', 'business-equip-crm' ),
+					'type'      => 'relation',
+					'entity'    => 'contacts',
+					'filter_by' => 'organisation_id',
+					'hint'      => __( 'Leave empty only if it was with the organisation in general, e.g. its shared email address.', 'business-equip-crm' ),
+				),
+				'topic'            => array(
+					'label'    => __( 'Topic', 'business-equip-crm' ),
+					'type'     => 'text',
+					'required' => true,
+				),
+				'details'          => array(
+					'label' => __( 'Details', 'business-equip-crm' ),
+					'type'  => 'textarea',
+				),
+				'is_draft'         => array(
+					'label'   => __( 'Draft, not sent yet', 'business-equip-crm' ),
+					'type'    => 'checkbox',
+					'hint'    => __( 'Ticked for emails the CRM saved as drafts in Gmail. Untick it once the email has been sent.', 'business-equip-crm' ),
+					'show_if' => array( 'type' => 'email' ),
+				),
+				'links'            => self::links_field(),
+			),
+			title_fields: array( 'topic' ),
+			list_columns: array( 'topic', 'interaction_date', 'type', 'direction', 'organisation_id', 'contact_id' ),
+			search_columns: array( 'topic', 'details', 'links' ),
+			filters: array( 'type', 'direction', 'is_draft', 'organisation_id', 'contact_id' ),
+			order_by: 'interaction_date',
+			order: 'DESC',
+			title: static function ( array $row ): string {
+				$topic = (string) ( $row['topic'] ?? '' );
+
+				/* translators: %s: subject of an email that has not been sent. */
+				return '' !== $topic && ! empty( $row['is_draft'] ) ? sprintf( __( '%s (draft)', 'business-equip-crm' ), $topic ) : $topic;
+			},
+			prepare: static function ( array $data ): array {
+				if ( 'email' !== $data['type'] ) {
+					$data['is_draft'] = 0;
+				}
+				// With only a contact chosen, it was about their main organisation.
+				if ( empty( $data['organisation_id'] ) && ! empty( $data['contact_id'] ) ) {
+					$contact                 = self::get( 'contacts' )->repository()->find( (int) $data['contact_id'] );
+					$data['organisation_id'] = $contact ? (int) $contact['organisation_id'] : null;
+				}
+				return $data;
+			},
+			validate: static function ( array $data ): array {
+				return self::contact_matches_organisation( $data );
 			},
 		);
 	}

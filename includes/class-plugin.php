@@ -59,6 +59,7 @@ final class Plugin {
 		( new Shortcode() )->register();
 		( new Controller() )->register();
 		( new Action_Status() )->register();
+		( new Interactions() )->register();
 		( new Time_Tracking() )->register();
 		( new Time_Reports() )->register();
 		( new Contact_Roles() )->register();

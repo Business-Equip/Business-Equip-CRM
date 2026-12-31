@@ -35,24 +35,25 @@ final class Installer {
 	private const DEFAULT_LOOKUPS = array(
 		'product_type' => array( 'Website', 'CRM', 'Database', 'Domain', 'Other' ),
 		'platform'     => array( 'WP Engine', '20i', 'Other' ),
-		'link_type'    => array( 'Website', 'LinkedIn', 'Facebook', 'Instagram', 'X (Twitter)', 'YouTube', 'Xero Account', 'Google Drive', 'Documentation', 'Staging site', 'Admin login' ),
+		'link_type'    => array( 'Website', 'LinkedIn', 'Facebook', 'Instagram', 'X (Twitter)', 'YouTube', 'Xero Account', 'Google Drive', 'Documentation', 'Staging site', 'Admin login', 'Email' ),
 	);
 
 	/**
 	 * Record types each default link type is offered for.
 	 */
 	private const DEFAULT_LINK_ENTITIES = array(
-		'Website'       => 'organisations,contacts,projects,products,actions',
+		'Website'       => 'organisations,contacts,projects,products,actions,interactions',
 		'LinkedIn'      => 'organisations,contacts',
 		'Facebook'      => 'organisations,contacts',
 		'Instagram'     => 'organisations,contacts',
 		'X (Twitter)'   => 'organisations,contacts',
 		'YouTube'       => 'organisations,contacts',
 		'Xero Account'  => 'organisations',
-		'Google Drive'  => 'organisations,projects,products,actions',
-		'Documentation' => 'projects,products,actions',
+		'Google Drive'  => 'organisations,projects,products,actions,interactions',
+		'Documentation' => 'projects,products,actions,interactions',
 		'Staging site'  => 'projects,products',
 		'Admin login'   => 'products',
+		'Email'         => 'interactions',
 	);
 
 	/**
@@ -103,6 +104,16 @@ final class Installer {
 		// Email templates were added in version 19. Only then, so that deleting them all is respected.
 		if ( $previous < 19 ) {
 			Email_Templates::seed();
+		}
+
+		// Interactions were added in version 20.
+		if ( $previous > 0 && $previous < 20 ) {
+			self::offer_links_on_interactions();
+		}
+
+		// Version 20 saved links to emails that Gmail could not open.
+		if ( 20 === $previous ) {
+			Interactions::repair_links();
 		}
 
 		// Fix the amounts of time already marked as invoiced.
@@ -163,6 +174,30 @@ final class Installer {
 
 		foreach ( $capabilities as $capability => $grant ) {
 			$role->add_cap( $capability, $grant );
+		}
+	}
+
+	/**
+	 * Offer the default link types that suit interactions there, and add the Email type.
+	 *
+	 * @return void
+	 */
+	private static function offer_links_on_interactions(): void {
+		$existing = array_column( Lookups::all( Links::LIST_KEY ), null, 'label' );
+
+		foreach ( self::DEFAULT_LINK_ENTITIES as $label => $entities ) {
+			if ( ! in_array( 'interactions', explode( ',', $entities ), true ) ) {
+				continue;
+			}
+
+			$row = $existing[ $label ] ?? null;
+			if ( $row ) {
+				$offered = array_unique( array_merge( Links::type_entities( $row ), array( 'interactions' ) ) );
+				Lookups::update( (int) $row['id'], (string) $row['label'], (int) $row['sort_order'], (bool) (int) $row['is_active'], implode( ',', $offered ) );
+			} elseif ( Interactions::EMAIL_LINK === $label ) {
+				$order = $existing ? max( array_map( 'intval', array_column( $existing, 'sort_order' ) ) ) + 1 : 0;
+				Lookups::add( Links::LIST_KEY, $label, $order, $entities );
+			}
 		}
 	}
 

@@ -30,7 +30,7 @@ $be_crm_title  = $data['id']
 	<h2 class="be-crm__title"><?php echo esc_html( $be_crm_title ); ?></h2>
 </header>
 
-<form class="be-crm__form" method="post" action="<?php echo esc_url( Router::base_url() ); ?>" novalidate>
+<form class="be-crm__form" method="post" action="<?php echo esc_url( Router::base_url() ); ?>" enctype="multipart/form-data" novalidate>
 	<?php Controller::form_fields( 'save' ); ?>
 	<input type="hidden" name="be_crm_entity" value="<?php echo esc_attr( $be_crm_entity->key ); ?>">
 	<input type="hidden" name="be_crm_id" value="<?php echo esc_attr( (string) $data['id'] ); ?>">
@@ -40,6 +40,14 @@ $be_crm_title  = $data['id']
 		foreach ( $be_crm_entity->fields as $be_crm_column => $be_crm_field ) {
 			Fields::input( $be_crm_column, $be_crm_field, $data['values'][ $be_crm_column ] ?? null, $data['errors'][ $be_crm_column ] ?? '', $be_crm_entity->key );
 		}
+
+		/**
+		 * Fires after the fields of an add / edit form.
+		 *
+		 * @param Entity                $entity Entity.
+		 * @param array<string, string> $errors Errors from the last attempt, column => message.
+		 */
+		do_action( 'be_crm_form_fields', $be_crm_entity, $data['errors'] );
 		?>
 	</div>
 

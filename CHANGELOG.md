@@ -2,6 +2,29 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.40.1] - 2026-12-31
+
+### Fixed
+- The link to an email on an interaction opens it in Gmail, instead of "The conversation that you requested could not be loaded". Links already saved are corrected by the update.
+- While an email is a draft, the interaction also has a link to the draft. It goes when the email is marked as sent.
+
+Database version 21.
+
+## [2.40.0] - 2026-12-31
+
+### Added
+- **Interactions**, next to Actions in the menu, records every email, phone call, video call and meeting: date, type, inbound or outbound, organisation, contact, topic, details, links and files. Files can be added on the form or on the interaction's page. A contact's page and an organisation's page list their interactions, newest first.
+- **Emails written in the CRM are added to Interactions automatically**, with the text, the invoices attached and a link to the email in Gmail. The CRM saves drafts and cannot see when they are sent, so the interaction is marked as a draft until you press **Mark as sent**.
+- **Email** link type, for interactions. The Website, Google Drive and Documentation link types can be used there too.
+- `be_crm_form_fields` action, for adding to the add and edit forms.
+
+### Changed
+- A draft email no longer adds a note to the record, as the interaction holds the same details and more.
+- An organisation cannot be deleted while it has interactions.
+- Time entries on the same date are listed with the latest added first.
+
+Database version 20.
+
 ## [2.39.0] - 2026-12-31
 
 ### Added
