@@ -134,6 +134,7 @@ Write-offs are kept when the figures are updated, when Xero is disconnected and 
 - **VAT** last month and this month to date, on invoices raised in the month. This is a guide and not a VAT return: it leaves out credit notes and purchases, and goes by invoice date rather than payment date.
 - **Outstanding** and **Overdue**, including VAT. Outstanding is less any unused credit notes.
 - The 10 customers with the **largest overdue balances**. **Show more** adds the next 10 each time.
+- **Organisations by amount invoiced**, excluding VAT: the top 10, with **Show more** for the next 10. Choose this month, last month, the current year, last year, all, or two dates. Invoices count by their date, paid or not, before any credit notes. Those written off do not count.
 
 Invoices count by their date once approved, paid or not. Drafts and voided invoices do not count. Only invoices in pounds are included.
 

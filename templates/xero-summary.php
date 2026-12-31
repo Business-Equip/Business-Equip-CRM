@@ -12,7 +12,8 @@
  *     totals: array{}|array{this_net: float, this_tax: float, this_due: float, this_paid: float, last_net: float, last_tax: float, last_due: float, last_paid: float, due: float, credit: float, overdue: float, balance: float},
  *     written_off: array{}|array{invoices: int, total: float},
  *     overdue: array<int, array{contact_id: string, name: string, overdue: float, invoices: int, oldest: string, organisations: array<int, string>}>,
- *     more_url: string
+ *     more_url: string,
+ *     invoiced: array{period: array{key: string, from: string, to: string}, periods: array<string, array{label: string, url: string}>, form_args: array<string, int|string>, rows: array<int, array<string, string>>, customers: int, net: float, organisations: array<string, array<int, string>>, more_url: string}
  * } $data
  */
 
@@ -38,6 +39,16 @@ $be_crm_cards = array(
 	'this_tax' => array( sprintf( __( 'VAT in %s', 'business-equip-crm' ), $be_crm_this ), __( 'This month to date, on invoices raised', 'business-equip-crm' ), $data['this_month'] ),
 	'overdue'  => array( __( 'Overdue', 'business-equip-crm' ), __( 'Including VAT', 'business-equip-crm' ), array( 'status' => 'overdue' ) ),
 );
+
+// The customer's organisations in the CRM, linked to their pages, or its name in Xero.
+$be_crm_print_customer = static function ( string $name, array $organisations ): void {
+	if ( ! $organisations ) {
+		echo esc_html( $name ) . ' <span class="be-crm__muted">' . esc_html__( '(not linked)', 'business-equip-crm' ) . '</span>';
+	}
+	foreach ( $organisations as $id => $organisation ) {
+		echo '<div><a href="' . esc_url( Xero_Accounts::organisation_url( (int) $id ) ) . '">' . esc_html( $organisation ) . '</a></div>';
+	}
+};
 ?>
 <section class="be-crm__section" id="be-crm-xero-summary">
 	<header class="be-crm__header">
@@ -133,13 +144,7 @@ $be_crm_cards = array(
 							<?php $be_crm_url = Xero_Accounts::contact_url( $be_crm_row['contact_id'] ); ?>
 							<tr id="be-crm-overdue-<?php echo esc_attr( (string) ( $be_crm_index + 1 ) ); ?>">
 								<td>
-									<?php if ( ! $be_crm_row['organisations'] ) : ?>
-										<?php echo esc_html( $be_crm_row['name'] ); ?>
-										<span class="be-crm__muted"><?php esc_html_e( '(not linked)', 'business-equip-crm' ); ?></span>
-									<?php endif; ?>
-									<?php foreach ( $be_crm_row['organisations'] as $be_crm_id => $be_crm_name ) : ?>
-										<div><a href="<?php echo esc_url( Xero_Accounts::organisation_url( (int) $be_crm_id ) ); ?>"><?php echo esc_html( $be_crm_name ); ?></a></div>
-									<?php endforeach; ?>
+									<?php $be_crm_print_customer( $be_crm_row['name'], $be_crm_row['organisations'] ); ?>
 								</td>
 								<td class="be-crm__num"><?php echo esc_html( Xero_Accounts::money( $be_crm_row['overdue'], Xero_Summary::CURRENCY ) ); ?></td>
 								<td class="be-crm__num"><?php echo esc_html( number_format_i18n( $be_crm_row['invoices'] ) ); ?></td>
@@ -157,6 +162,80 @@ $be_crm_cards = array(
 			<?php if ( '' !== $data['more_url'] ) : ?>
 				<p class="be-crm__xero-more">
 					<a class="be-crm__button be-crm__button--small" href="<?php echo esc_url( $data['more_url'] ); ?>"><?php esc_html_e( 'Show more', 'business-equip-crm' ); ?></a>
+				</p>
+			<?php endif; ?>
+		<?php endif; ?>
+
+		<?php $be_crm_invoiced = $data['invoiced']; ?>
+		<h3 id="be-crm-invoiced"><?php esc_html_e( 'Organisations by amount invoiced', 'business-equip-crm' ); ?></h3>
+		<nav class="be-crm__presets" aria-label="<?php esc_attr_e( 'Quick periods', 'business-equip-crm' ); ?>">
+			<?php foreach ( $be_crm_invoiced['periods'] as $be_crm_key => $be_crm_period ) : ?>
+				<?php $be_crm_is_current = $be_crm_key === $be_crm_invoiced['period']['key']; ?>
+				<a
+					class="be-crm__preset<?php echo $be_crm_is_current ? ' is-active' : ''; ?>"
+					href="<?php echo esc_url( $be_crm_period['url'] ); ?>"
+					<?php echo $be_crm_is_current ? 'aria-current="true"' : ''; ?>
+				><?php echo esc_html( $be_crm_period['label'] ); ?></a>
+			<?php endforeach; ?>
+		</nav>
+		<form class="be-crm__toolbar be-crm__xero-filters" method="get" action="<?php echo esc_url( Router::base_url() . '#be-crm-invoiced' ); ?>">
+			<input type="hidden" name="<?php echo esc_attr( Router::VIEW_ARG ); ?>" value="<?php echo esc_attr( Xero_Summary::VIEW ); ?>">
+			<?php foreach ( $be_crm_invoiced['form_args'] as $be_crm_key => $be_crm_value ) : ?>
+				<input type="hidden" name="<?php echo esc_attr( $be_crm_key ); ?>" value="<?php echo esc_attr( (string) $be_crm_value ); ?>">
+			<?php endforeach; ?>
+			<label for="be-crm-invoiced-from"><?php esc_html_e( 'Between', 'business-equip-crm' ); ?></label>
+			<input type="date" id="be-crm-invoiced-from" name="<?php echo esc_attr( Xero_Invoices::FROM_ARG ); ?>" value="<?php echo esc_attr( $be_crm_invoiced['period']['from'] ); ?>">
+			<label for="be-crm-invoiced-to"><?php esc_html_e( 'and', 'business-equip-crm' ); ?></label>
+			<input type="date" id="be-crm-invoiced-to" name="<?php echo esc_attr( Xero_Invoices::TO_ARG ); ?>" value="<?php echo esc_attr( $be_crm_invoiced['period']['to'] ); ?>">
+			<button type="submit" class="be-crm__button"><?php esc_html_e( 'Show', 'business-equip-crm' ); ?></button>
+		</form>
+		<?php if ( ! $be_crm_invoiced['rows'] ) : ?>
+			<p class="be-crm__empty"><?php esc_html_e( 'Nothing was invoiced in this period.', 'business-equip-crm' ); ?></p>
+		<?php else : ?>
+			<div class="be-crm__table-wrap">
+				<table class="be-crm__table">
+					<thead>
+						<tr>
+							<th scope="col"><?php esc_html_e( 'Position', 'business-equip-crm' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Organisation', 'business-equip-crm' ); ?></th>
+							<th scope="col" class="be-crm__num"><?php esc_html_e( 'Invoiced, excluding VAT', 'business-equip-crm' ); ?></th>
+							<th scope="col" class="be-crm__num"><?php esc_html_e( 'Invoices', 'business-equip-crm' ); ?></th>
+						</tr>
+					</thead>
+					<tbody>
+						<?php foreach ( $be_crm_invoiced['rows'] as $be_crm_index => $be_crm_row ) : ?>
+							<?php
+							$be_crm_filters = array(
+								'contact' => $be_crm_row['contact_id'],
+								'from'    => $be_crm_invoiced['period']['from'],
+								'to'      => $be_crm_invoiced['period']['to'],
+							);
+							?>
+							<tr id="be-crm-invoiced-<?php echo esc_attr( (string) ( $be_crm_index + 1 ) ); ?>">
+								<td><?php echo esc_html( number_format_i18n( $be_crm_index + 1 ) ); ?></td>
+								<td><?php $be_crm_print_customer( $be_crm_row['name'], $be_crm_invoiced['organisations'][ $be_crm_row['contact_id'] ] ?? array() ); ?></td>
+								<td class="be-crm__num"><?php echo esc_html( Xero_Accounts::money( (float) $be_crm_row['net'], Xero_Summary::CURRENCY ) ); ?></td>
+								<td class="be-crm__num"><a href="<?php echo esc_url( Xero_Invoices::url( $be_crm_filters ) ); ?>"><?php echo esc_html( number_format_i18n( (int) $be_crm_row['invoices'] ) ); ?></a></td>
+							</tr>
+						<?php endforeach; ?>
+					</tbody>
+					<tfoot>
+						<tr>
+							<th scope="row" colspan="2">
+								<?php
+								/* translators: %s: number of organisations. */
+								echo esc_html( sprintf( _n( 'Total of %s organisation', 'Total of all %s organisations', $be_crm_invoiced['customers'], 'business-equip-crm' ), number_format_i18n( $be_crm_invoiced['customers'] ) ) );
+								?>
+							</th>
+							<td class="be-crm__num"><?php echo esc_html( Xero_Accounts::money( $be_crm_invoiced['net'], Xero_Summary::CURRENCY ) ); ?></td>
+							<td></td>
+						</tr>
+					</tfoot>
+				</table>
+			</div>
+			<?php if ( '' !== $be_crm_invoiced['more_url'] ) : ?>
+				<p class="be-crm__xero-more">
+					<a class="be-crm__button be-crm__button--small" href="<?php echo esc_url( $be_crm_invoiced['more_url'] ); ?>"><?php esc_html_e( 'Show more', 'business-equip-crm' ); ?></a>
 				</p>
 			<?php endif; ?>
 		<?php endif; ?>

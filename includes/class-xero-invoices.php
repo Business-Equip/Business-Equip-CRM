@@ -91,35 +91,35 @@ final class Xero_Invoices {
 	/**
 	 * Common ranges of dates.
 	 *
-	 * @return array<int, array{label: string, from: string, to: string}>
+	 * @return array<string, array{label: string, from: string, to: string}>
 	 */
-	private static function presets(): array {
+	public static function presets(): array {
 		$today = current_datetime();
 		$month = $today->modify( 'first day of this month' );
 		$year  = (int) $today->format( 'Y' );
 
 		return array(
-			array(
+			'all'        => array(
 				'label' => __( 'All dates', 'business-equip-crm' ),
 				'from'  => '',
 				'to'    => '',
 			),
-			array(
+			'this_month' => array(
 				'label' => __( 'This month', 'business-equip-crm' ),
 				'from'  => $month->format( 'Y-m-d' ),
 				'to'    => $today->format( 'Y-m-d' ),
 			),
-			array(
+			'last_month' => array(
 				'label' => __( 'Last month', 'business-equip-crm' ),
 				'from'  => $month->modify( '-1 month' )->format( 'Y-m-d' ),
 				'to'    => $month->modify( '-1 day' )->format( 'Y-m-d' ),
 			),
-			array(
+			'this_year'  => array(
 				'label' => __( 'This year', 'business-equip-crm' ),
 				'from'  => $year . '-01-01',
 				'to'    => $today->format( 'Y-m-d' ),
 			),
-			array(
+			'last_year'  => array(
 				'label' => __( 'Last year', 'business-equip-crm' ),
 				'from'  => ( $year - 1 ) . '-01-01',
 				'to'    => ( $year - 1 ) . '-12-31',
@@ -460,19 +460,41 @@ final class Xero_Invoices {
 	}
 
 	/**
+	 * Customers in order of what they were invoiced, excluding VAT.
+	 *
+	 * It uses the condition of the list, so each amount matches the invoices the list shows for the customer.
+	 *
+	 * @param string $from First invoice date, or '' for no limit.
+	 * @param string $to   Last invoice date, or '' for no limit.
+	 * @return array<int, array{contact_id: string, name: string, invoices: string, net: string, total: string}>
+	 */
+	public static function most_invoiced( string $from, string $to ): array {
+		$filters = array(
+			'status'  => '',
+			'from'    => $from,
+			'to'      => $to,
+			'contact' => '',
+			'search'  => '',
+		);
+
+		return self::by_customer( self::where( $filters, array() ), 'net' );
+	}
+
+	/**
 	 * Number of invoices and their value for each customer, largest first.
 	 *
 	 * @param string $where Prepared condition.
-	 * @return array<int, array{contact_id: string, name: string, invoices: string, total: string}>
+	 * @param string $order Amount to sort by, net or total, not from user input.
+	 * @return array<int, array{contact_id: string, name: string, invoices: string, net: string, total: string}>
 	 */
-	private static function by_customer( string $where ): array {
+	private static function by_customer( string $where, string $order = 'total' ): array {
 		global $wpdb;
 
-		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Prepared in where().
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Prepared in where(), and a fixed order.
 		return (array) $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT contact_id, MAX(contact_name) AS name, COUNT(*) AS invoices, SUM(total) AS total
-				FROM %i WHERE {$where} GROUP BY contact_id ORDER BY total DESC, name",
+				"SELECT contact_id, MAX(contact_name) AS name, COUNT(*) AS invoices, SUM(net) AS net, SUM(total) AS total
+				FROM %i WHERE {$where} GROUP BY contact_id ORDER BY {$order} DESC, name, contact_id",
 				Schema::table_name( Xero_Sync::TABLE )
 			),
 			ARRAY_A
