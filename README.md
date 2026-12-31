@@ -113,6 +113,8 @@ Press **Write off** beside an approved or paid invoice on the organisation's pag
 
 The **Written off invoices** report lists them all, with a total for each organisation. Open it from the line under the boxes in the financial summary, or from an organisation's **Written off** box.
 
+**Export to Excel** on that report downloads it as an `.xlsx` file with two sheets: **Summary**, with the total for each organisation, and **Invoices**, with every invoice. It follows the filters on the page, and includes the invoices on all pages of the list. It needs PHP's zip extension on the server.
+
 Write-offs are kept when the figures are updated, when Xero is disconnected and reconnected, and when the plugin is deleted and installed again. If the invoice is later paid or credited in Xero it stays written off until restored. If it is voided in Xero it is shown as voided.
 
 ### Financial summary

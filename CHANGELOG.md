@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.39.0] - 2026-12-31
+
+### Added
+- **Export to Excel** on the **Written off invoices** report: an Excel file with a **Summary** sheet, giving the number of invoices and the total for each organisation, and an **Invoices** sheet listing every invoice with its dates and amounts. It follows the customer, date and search filters on the page.
+
 ## [2.38.0] - 2026-12-30
 
 ### Added
