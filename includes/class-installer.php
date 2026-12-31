@@ -100,6 +100,11 @@ final class Installer {
 			Links::migrate();
 		}
 
+		// Email templates were added in version 19. Only then, so that deleting them all is respected.
+		if ( $previous < 19 ) {
+			Email_Templates::seed();
+		}
+
 		// Fix the amounts of time already marked as invoiced.
 		Time_Reports::sync_invoiced_amounts();
 

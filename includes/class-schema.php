@@ -246,6 +246,14 @@ created_at datetime NOT NULL,
 created_by bigint(20) unsigned NOT NULL DEFAULT 0,
 PRIMARY KEY  (invoice_id)',
 
+			'email_templates' => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+name varchar(191) NOT NULL,
+subject varchar(191) NOT NULL DEFAULT '',
+body longtext NOT NULL,
+attach_invoices tinyint(1) unsigned NOT NULL DEFAULT 0,
+{$audit}
+PRIMARY KEY  (id)",
+
 			'lookups'         => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 list_key varchar(40) NOT NULL,
 label varchar(100) NOT NULL,

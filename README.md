@@ -140,6 +140,54 @@ Only numbers, references, dates, statuses, customer names and amounts are stored
 
 A staging copy of the site has its own redirect URI. Add it to the Xero app too, or leave Xero unconnected there.
 
+## Gmail
+
+The CRM can save draft emails in one Gmail mailbox. You check and send each draft in Gmail. **The CRM never sends email.**
+
+Google has no permission for drafts alone. The narrowest one that allows them is "Manage drafts and send emails", so Google's consent page mentions sending too. The plugin contains no code that sends, and this permission does not let it read your other mail.
+
+### Connecting
+
+You need to be an administrator of the site, and the site must use HTTPS. The same steps, with links, are in the CRM under **Settings → Gmail**.
+
+1. Create a project in [Google Cloud](https://console.cloud.google.com/projectcreate), signed in with the Google account you send email from.
+2. Turn on the [Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com) for that project.
+3. Open [Google Auth Platform](https://console.cloud.google.com/auth/overview) and press **Get started**. For the audience choose **Internal** if it is offered (it needs Google Workspace), otherwise **Personal**. With **External**, Google ends the connection every 7 days while the app is in testing.
+4. Under **Clients**, create a client of type **Web application** with the redirect URI shown in the CRM.
+5. Paste the client ID and secret into the CRM and save. Google shows the secret only once.
+6. Press **Connect to Gmail** and allow access.
+
+If Google Workspace blocks the app, a Workspace administrator has to allow it in the Google Admin console under **Security → Access and data control → API controls**.
+
+The client secret and sign-in tokens are encrypted in the database with the site's keys from `wp-config.php`, as for Xero. **Disconnect** removes the CRM's access at Google as well. A staging copy of the site has its own redirect URI.
+
+### Writing an email
+
+Press **Email** on an organisation or contact.
+
+- **To:** for an organisation, its own address or any of its current contacts with an address. If the contact has an address on their link to that organisation, that one is used, otherwise their main address. For a contact with several organisations, **About** chooses which one the email is about.
+- **Template:** pick one, or write your own. You can change the text before creating the draft.
+- **Outstanding invoices:** shown when the organisation is linked to Xero. These are approved invoices not fully paid, due or not, without those written off. Tick the ones to put in the statement and to attach.
+
+**Create draft in Gmail** saves the email in Gmail's Drafts and adds a note to the record. If anything goes wrong, such as an invoice that cannot be read from Xero, no draft is created and your text is kept.
+
+Invoice PDFs come from Xero with its read-only access, one request each, and are not stored in the CRM. Up to 20 can be attached to one email.
+
+### Templates and signature
+
+Edit these under **Settings → Email templates**. A statement template is there to start with. In the subject and message you can use:
+
+| Placeholder | Becomes |
+| --- | --- |
+| `{first_name}` | First name of the contact, or "there" for an organisation's own address |
+| `{name}` | Full name of the contact or organisation |
+| `{organisation}` | Name of the organisation |
+| `{date}` | Today's date |
+| `{statement}` | Table of the ticked invoices with the total (message only) |
+| `{outstanding}` | The total alone |
+
+Unused credit notes are taken off the total when all invoices are ticked. Gmail does not add your Gmail signature to drafts made by other programs, so enter one here.
+
 ## AI access (MCP)
 
 An AI assistant such as Claude can work with the CRM through the [Model Context Protocol](https://modelcontextprotocol.io) (MCP). It can **search, read, create and edit** organisations, contacts, contact roles, projects, products, actions and time entries, add notes, and read the dashboard. It **cannot delete** anything.
@@ -244,7 +292,7 @@ define( 'BE_CRM_REMOVE_DATA', true );
 
 ## Data
 
-Custom tables (prefix `wp_be_crm_`): `organisations`, `contacts`, `contact_roles` (links contacts to organisations), `projects`, `products`, `actions`, `time_entries` (time stored as whole minutes), `notes`, `links`, `files`, `lookups`, `xero_documents` (a copy of figures from Xero), `xero_write_offs` (invoices written off in the CRM). Uploaded files are kept in `wp-content/uploads/be-crm-files/` (random names, deny-all `.htaccess`) and served only to CRM users. On Nginx hosts such as WP Engine, ask the host to deny direct access to that folder as well.
+Custom tables (prefix `wp_be_crm_`): `organisations`, `contacts`, `contact_roles` (links contacts to organisations), `projects`, `products`, `actions`, `time_entries` (time stored as whole minutes), `notes`, `links`, `files`, `lookups`, `xero_documents` (a copy of figures from Xero), `xero_write_offs` (invoices written off in the CRM), `email_templates`. Uploaded files are kept in `wp-content/uploads/be-crm-files/` (random names, deny-all `.htaccess`) and served only to CRM users. On Nginx hosts such as WP Engine, ask the host to deny direct access to that folder as well.
 
 ## Development
 

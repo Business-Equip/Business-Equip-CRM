@@ -265,6 +265,76 @@
 		} );
 	}
 
+	/**
+	 * Email form: fill in the subject and message from the chosen template and recipient
+	 * (data-email holds the templates, signature and placeholder values).
+	 *
+	 * @param {HTMLElement} root CRM root element.
+	 */
+	function initEmail( root ) {
+		var form = root.querySelector( '[data-email]' );
+		if ( ! form ) {
+			return;
+		}
+
+		var data = JSON.parse( form.getAttribute( 'data-email' ) );
+		var to = form.querySelector( '[name="be_crm_to"]' );
+		var template = form.querySelector( '[name="be_crm_template"]' );
+		var subject = form.querySelector( '[name="be_crm_subject"]' );
+		var body = form.querySelector( '[name="be_crm_body"]' );
+		var attach = form.querySelector( '[name="be_crm_attach"]' );
+		var submit = form.querySelector( '[type="submit"]' );
+		var current = template.value;
+		var filled = null;
+
+		function complete( text ) {
+			var values = data.placeholders[ to.value ] || {};
+			return text.replace( /\{[a-z_]+\}/g, function ( name ) {
+				return Object.prototype.hasOwnProperty.call( values, name ) ? values[ name ] : name;
+			} );
+		}
+
+		function isUntouched() {
+			return filled !== null && subject.value === filled.subject && body.value === filled.body;
+		}
+
+		function fill() {
+			var chosen = data.templates[ template.value ] || { subject: '', body: '' };
+			subject.value = complete( chosen.subject );
+			body.value = complete( chosen.body ) + ( data.signature ? '\n\n' + data.signature : '' );
+			filled = { subject: subject.value, body: body.value };
+		}
+
+		template.addEventListener( 'change', function () {
+			if ( ! isUntouched() && ( subject.value || body.value ) && ! window.confirm( form.getAttribute( 'data-replace' ) ) ) {
+				template.value = current;
+				return;
+			}
+			current = template.value;
+			fill();
+			if ( attach ) {
+				attach.checked = !! ( data.templates[ current ] && data.templates[ current ].attach );
+			}
+		} );
+
+		// What the user has typed or changed is left alone.
+		to.addEventListener( 'change', function () {
+			if ( isUntouched() ) {
+				fill();
+			}
+		} );
+
+		// Attaching invoices takes a few seconds: do not create the draft twice.
+		form.addEventListener( 'submit', function () {
+			submit.disabled = true;
+			submit.textContent = submit.getAttribute( 'data-busy' );
+		} );
+
+		if ( ! data.keep ) {
+			fill();
+		}
+	}
+
 	function init() {
 		var root = document.getElementById( 'be-crm' );
 		if ( ! root ) {
@@ -281,6 +351,7 @@
 		initSelectAll( root );
 		initFileSize( root );
 		initLinks( root );
+		initEmail( root );
 	}
 
 	if ( document.readyState === 'loading' ) {

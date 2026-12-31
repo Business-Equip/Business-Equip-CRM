@@ -73,7 +73,7 @@ final class Xero_Client {
 		);
 
 		foreach ( self::SECRETS as $key ) {
-			$values[ $key ] = self::decrypt( (string) $values[ $key ] );
+			$values[ $key ] = Secrets::decrypt( (string) $values[ $key ], self::OPTION );
 		}
 
 		return $values;
@@ -88,7 +88,7 @@ final class Xero_Client {
 	private static function store( array $changes ): void {
 		$values = array_merge( self::settings(), $changes );
 		foreach ( self::SECRETS as $key ) {
-			$values[ $key ] = self::encrypt( (string) $values[ $key ] );
+			$values[ $key ] = Secrets::encrypt( (string) $values[ $key ], self::OPTION );
 		}
 
 		update_option( self::OPTION, $values, false );
@@ -302,6 +302,45 @@ final class Xero_Client {
 	 * @return array<int|string, mixed>|\WP_Error Decoded JSON.
 	 */
 	public static function get( string $path, array $query = array(), bool $with_tenant = true, int $since = 0 ) {
+		$answer = self::fetch( $path, $query, $with_tenant, $since );
+		if ( is_wp_error( $answer ) ) {
+			return $answer;
+		}
+		if ( 304 === $answer['code'] ) {
+			return array();
+		}
+
+		$body = json_decode( $answer['body'], true );
+
+		return is_array( $body ) ? $body : self::failed( $answer['code'] );
+	}
+
+	/**
+	 * Read an invoice as a PDF file, as Xero would send it to the customer.
+	 *
+	 * @param string $invoice_id Invoice ID.
+	 * @return string|\WP_Error Contents of the file.
+	 */
+	public static function invoice_pdf( string $invoice_id ) {
+		$answer = self::fetch( 'api.xro/2.0/Invoices/' . rawurlencode( $invoice_id ), array(), true, 0, 'application/pdf' );
+		if ( is_wp_error( $answer ) ) {
+			return $answer;
+		}
+
+		return str_starts_with( $answer['body'], '%PDF' ) ? $answer['body'] : self::failed( $answer['code'] );
+	}
+
+	/**
+	 * Send a GET request to Xero.
+	 *
+	 * @param string                $path        Path.
+	 * @param array<string, string> $query       Query parameters.
+	 * @param bool                  $with_tenant Whether the request is for the chosen Xero organisation.
+	 * @param int                   $since       Only records changed since this time, or 0 for all.
+	 * @param string                $accept      Type of answer wanted.
+	 * @return array{code: int, body: string}|\WP_Error The code is 200 or 304.
+	 */
+	private static function fetch( string $path, array $query, bool $with_tenant, int $since, string $accept = 'application/json' ) {
 		$url = self::API_URL . $path;
 		if ( $query ) {
 			$url .= '?' . http_build_query( $query, '', '&', PHP_QUERY_RFC3986 );
@@ -316,7 +355,7 @@ final class Xero_Client {
 
 			$headers = array(
 				'Authorization' => 'Bearer ' . $token,
-				'Accept'        => 'application/json',
+				'Accept'        => $accept,
 			);
 			if ( $with_tenant ) {
 				$headers['Xero-Tenant-Id'] = self::settings()['tenant_id'];
@@ -344,12 +383,11 @@ final class Xero_Client {
 		}
 
 		$code = (int) wp_remote_retrieve_response_code( $response );
-		$body = json_decode( wp_remote_retrieve_body( $response ), true );
-		if ( 200 === $code && is_array( $body ) ) {
-			return $body;
-		}
-		if ( 304 === $code ) {
-			return array();
+		if ( 200 === $code || 304 === $code ) {
+			return array(
+				'code' => $code,
+				'body' => wp_remote_retrieve_body( $response ),
+			);
 		}
 
 		if ( 401 === $code || 403 === $code ) {
@@ -359,6 +397,16 @@ final class Xero_Client {
 			return new \WP_Error( 'be_crm_xero_limit', __( 'Xero\'s limit on the number of requests has been reached. Please try again later.', 'business-equip-crm' ) );
 		}
 
+		return self::failed( $code );
+	}
+
+	/**
+	 * Error for an answer that makes no sense or has no better explanation.
+	 *
+	 * @param int $code HTTP status code.
+	 * @return \WP_Error
+	 */
+	private static function failed( int $code ): \WP_Error {
 		/* translators: %d: HTTP status code. */
 		return new \WP_Error( 'be_crm_xero_error', sprintf( __( 'Xero could not answer the request (error %d). Please try again later.', 'business-equip-crm' ), $code ) );
 	}
@@ -533,53 +581,5 @@ final class Xero_Client {
 	 */
 	private static function unreachable(): \WP_Error {
 		return new \WP_Error( 'be_crm_xero_unreachable', __( 'Xero could not be reached. Please try again later.', 'business-equip-crm' ) );
-	}
-
-	/**
-	 * Key for encrypting secrets, from the site's own keys in wp-config.php.
-	 *
-	 * @return string
-	 */
-	private static function key(): string {
-		return hash( 'sha256', wp_salt( 'secure_auth' ) . self::OPTION, true );
-	}
-
-	/**
-	 * Encrypt a secret, so a copy of the database alone does not give access to Xero.
-	 *
-	 * @param string $value Secret.
-	 * @return string
-	 */
-	private static function encrypt( string $value ): string {
-		if ( '' === $value ) {
-			return '';
-		}
-
-		$nonce = random_bytes( SODIUM_CRYPTO_SECRETBOX_NONCEBYTES );
-
-		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Stores binary data as text.
-		return base64_encode( $nonce . sodium_crypto_secretbox( $value, $nonce, self::key() ) );
-	}
-
-	/**
-	 * Decrypt a secret.
-	 *
-	 * @param string $value Encrypted secret.
-	 * @return string '' if it cannot be read, for example because the keys in wp-config.php have changed.
-	 */
-	private static function decrypt( string $value ): string {
-		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- Stored by encrypt().
-		$raw = base64_decode( $value, true );
-		if ( false === $raw || strlen( $raw ) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES + SODIUM_CRYPTO_SECRETBOX_MACBYTES ) {
-			return '';
-		}
-
-		$plain = sodium_crypto_secretbox_open(
-			substr( $raw, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ),
-			substr( $raw, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ),
-			self::key()
-		);
-
-		return false === $plain ? '' : $plain;
 	}
 }
