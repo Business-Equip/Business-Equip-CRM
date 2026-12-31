@@ -45,7 +45,12 @@ $be_crm_title          = 'written_off' === $be_crm_filters['status'] ? __( 'Writ
 ?>
 <header class="be-crm__header" id="be-crm-xero">
 	<h2 class="be-crm__title"><?php echo esc_html( $be_crm_title ); ?></h2>
-	<a class="be-crm__button" href="<?php echo esc_url( Router::url( Xero_Summary::VIEW ) ); ?>">&larr; <?php esc_html_e( 'Financial summary', 'business-equip-crm' ); ?></a>
+	<div class="be-crm__header-actions">
+		<?php if ( 'written_off' === $be_crm_filters['status'] && $data['rows'] ) : ?>
+			<a class="be-crm__button" href="<?php echo esc_url( Xero_Invoices::export_url( $be_crm_filters ) ); ?>"><?php esc_html_e( 'Export to Excel', 'business-equip-crm' ); ?></a>
+		<?php endif; ?>
+		<a class="be-crm__button" href="<?php echo esc_url( Router::url( Xero_Summary::VIEW ) ); ?>">&larr; <?php esc_html_e( 'Financial summary', 'business-equip-crm' ); ?></a>
+	</div>
 </header>
 
 <?php if ( $data['updated_at'] ) : ?>
