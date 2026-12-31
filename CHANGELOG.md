@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.41.0] - 2026-12-31
+
+### Added
+- **Organisations by amount invoiced** on the financial summary: who was invoiced the most, excluding VAT, with buttons for this month, last month, the current year, last year and all, or between two dates. It starts with the top 10, and **Show more** adds the next 10 each time. The number of invoices opens the list of them.
+
 ## [2.40.1] - 2026-12-31
 
 ### Fixed

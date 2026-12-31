@@ -810,7 +810,8 @@ body.be-crm-app {
 }
 
 /* Keep a few rows in view above the first new one. */
-[id^="be-crm-overdue-"] {
+[id^="be-crm-overdue-"],
+tr[id^="be-crm-invoiced-"] {
 	scroll-margin-top: 40vh;
 }
 

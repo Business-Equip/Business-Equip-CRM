@@ -32,6 +32,22 @@ final class Xero_Summary {
 	private const SHOW_ARG = 'be_overdue';
 
 	/**
+	 * Number of customers listed by what they were invoiced, and how many more each press of the button adds.
+	 */
+	public const MOST_INVOICED = 10;
+
+	/**
+	 * Query arguments of that list: the period, and the number of customers.
+	 */
+	public const PERIOD_ARG         = 'be_period';
+	private const INVOICED_SHOW_ARG = 'be_invoiced';
+
+	/**
+	 * Period between the dates entered. The others are the keys of Xero_Invoices::presets().
+	 */
+	public const CUSTOM = 'custom';
+
+	/**
 	 * The only currency shown.
 	 */
 	public const CURRENCY = 'GBP';
@@ -90,7 +106,14 @@ final class Xero_Summary {
 		$state = Xero_Sync::state();
 		$today = current_datetime();
 		$month = $today->modify( 'first day of this month' );
-		$limit = max( self::MOST_OVERDUE, min( 1000, absint( Router::query_text( self::SHOW_ARG ) ) ) );
+		$limit = self::limit( self::SHOW_ARG, self::MOST_OVERDUE );
+		$shown = self::limit( self::INVOICED_SHOW_ARG, self::MOST_INVOICED );
+		$dates = self::period();
+
+		// Changing one list leaves the other as it is.
+		$overdue_args  = $limit > self::MOST_OVERDUE ? array( self::SHOW_ARG => $limit ) : array();
+		$invoiced_args = self::period_args( $dates ) + ( $shown > self::MOST_INVOICED ? array( self::INVOICED_SHOW_ARG => $shown ) : array() );
+		$invoiced      = $state['synced_at'] ? Xero_Invoices::most_invoiced( $dates['from'], $dates['to'] ) : array();
 
 		// One more than is shown tells whether there are more.
 		$overdue = $state['synced_at'] ? self::most_overdue( $today, $limit + 1 ) : array();
@@ -111,10 +134,107 @@ final class Xero_Summary {
 				'written_off' => $state['synced_at'] ? self::written_off() : array(),
 				'overdue'     => array_slice( $overdue, 0, $limit ),
 				'more_url'    => count( $overdue ) > $limit
-					? Router::url( self::VIEW, 0, array( self::SHOW_ARG => $limit + self::MOST_OVERDUE ) ) . '#be-crm-overdue-' . ( $limit + 1 )
+					? Router::url( self::VIEW, 0, array( self::SHOW_ARG => $limit + self::MOST_OVERDUE ) + $invoiced_args ) . '#be-crm-overdue-' . ( $limit + 1 )
 					: '',
+				'invoiced'    => array(
+					'period'        => $dates,
+					'periods'       => self::period_urls( $overdue_args ),
+					'form_args'     => array( self::PERIOD_ARG => self::CUSTOM ) + $overdue_args,
+					'rows'          => array_slice( $invoiced, 0, $shown ),
+					'customers'     => count( $invoiced ),
+					'net'           => array_sum( array_map( 'floatval', array_column( $invoiced, 'net' ) ) ),
+					'organisations' => Xero_Accounts::linked_organisations(),
+					'more_url'      => count( $invoiced ) > $shown
+						? Router::url( self::VIEW, 0, array( self::INVOICED_SHOW_ARG => $shown + self::MOST_INVOICED ) + $invoiced_args + $overdue_args ) . '#be-crm-invoiced-' . ( $shown + 1 )
+						: '',
+				),
 			)
 		);
+	}
+
+	/**
+	 * Number of customers to list, from the address.
+	 *
+	 * @param string $arg   Query argument.
+	 * @param int    $least Fewest to list.
+	 * @return int
+	 */
+	private static function limit( string $arg, int $least ): int {
+		return max( $least, min( 1000, absint( Router::query_text( $arg ) ) ) );
+	}
+
+	/**
+	 * The period chosen for the customers invoiced the most: all dates unless the address has another.
+	 *
+	 * @return array{key: string, from: string, to: string}
+	 */
+	private static function period(): array {
+		$presets = Xero_Invoices::presets();
+		$key     = Router::query_text( self::PERIOD_ARG );
+		$from    = '';
+		$to      = '';
+		if ( self::CUSTOM === $key ) {
+			$from = (string) Time_Reports::valid_date( Router::query_text( Xero_Invoices::FROM_ARG ) );
+			$to   = (string) Time_Reports::valid_date( Router::query_text( Xero_Invoices::TO_ARG ) );
+			if ( '' !== $from && '' !== $to && $from > $to ) {
+				[ $from, $to ] = array( $to, $from );
+			}
+		} elseif ( isset( $presets[ $key ] ) ) {
+			$from = $presets[ $key ]['from'];
+			$to   = $presets[ $key ]['to'];
+		}
+
+		return array(
+			'key'  => '' === $from && '' === $to ? 'all' : $key,
+			'from' => $from,
+			'to'   => $to,
+		);
+	}
+
+	/**
+	 * Query arguments for a period.
+	 *
+	 * @param array{key: string, from: string, to: string} $period From period().
+	 * @return array<string, string>
+	 */
+	private static function period_args( array $period ): array {
+		if ( 'all' === $period['key'] ) {
+			return array();
+		}
+
+		$args = array( self::PERIOD_ARG => $period['key'] );
+		if ( self::CUSTOM === $period['key'] ) {
+			$args[ Xero_Invoices::FROM_ARG ] = $period['from'];
+			$args[ Xero_Invoices::TO_ARG ]   = $period['to'];
+		}
+
+		return $args;
+	}
+
+	/**
+	 * Buttons for the periods.
+	 *
+	 * @param array<string, int> $args Other query arguments to keep.
+	 * @return array<string, array{label: string, url: string}>
+	 */
+	private static function period_urls( array $args ): array {
+		$labels = array(
+			'this_month' => __( 'This month', 'business-equip-crm' ),
+			'last_month' => __( 'Last month', 'business-equip-crm' ),
+			'this_year'  => __( 'Current year', 'business-equip-crm' ),
+			'last_year'  => __( 'Last year', 'business-equip-crm' ),
+			'all'        => __( 'All', 'business-equip-crm' ),
+		);
+
+		$periods = array();
+		foreach ( $labels as $key => $label ) {
+			$periods[ $key ] = array(
+				'label' => $label,
+				'url'   => Router::url( self::VIEW, 0, array( self::PERIOD_ARG => $key ) + $args ) . '#be-crm-invoiced',
+			);
+		}
+
+		return $periods;
 	}
 
 	/**
