@@ -130,7 +130,7 @@ final class Emails {
 	 * @param string               $entity_key   Entity key.
 	 * @param array<string, mixed> $record       Record.
 	 * @param array<string, mixed> $organisation Organisation the email is about.
-	 * @return array<string, array{email: string, name: string, first_name: string, note: string}> Keyed by a value for the form.
+	 * @return array<string, array{email: string, name: string, first_name: string, note: string, contact_id: int}> Keyed by a value for the form.
 	 */
 	private static function recipients( string $entity_key, array $record, array $organisation ): array {
 		$organisation_id = (int) $organisation['id'];
@@ -145,7 +145,7 @@ final class Emails {
 	 *
 	 * @param array<string, mixed> $organisation    Organisation.
 	 * @param int                  $organisation_id Its ID.
-	 * @return array<string, array{email: string, name: string, first_name: string, note: string}>
+	 * @return array<string, array{email: string, name: string, first_name: string, note: string, contact_id: int}>
 	 */
 	private static function organisation_recipients( array $organisation, int $organisation_id ): array {
 		$recipients = array();
@@ -155,6 +155,7 @@ final class Emails {
 				'name'       => (string) $organisation['name'],
 				'first_name' => '',
 				'note'       => __( 'organisation\'s address', 'business-equip-crm' ),
+				'contact_id' => 0,
 			);
 		}
 
@@ -210,7 +211,7 @@ final class Emails {
 	 *
 	 * @param array<string, mixed> $contact         Contact.
 	 * @param int                  $organisation_id Organisation the email is about.
-	 * @return array<string, array{email: string, name: string, first_name: string, note: string}>
+	 * @return array<string, array{email: string, name: string, first_name: string, note: string, contact_id: int}>
 	 */
 	private static function contact_recipients( array $contact, int $organisation_id ): array {
 		$here       = array();
@@ -240,7 +241,7 @@ final class Emails {
 	 * @param array<string, mixed> $contact Contact.
 	 * @param string               $email   Address to use.
 	 * @param string               $note    What tells this address apart.
-	 * @return array{email: string, name: string, first_name: string, note: string}
+	 * @return array{email: string, name: string, first_name: string, note: string, contact_id: int}
 	 */
 	private static function person( array $contact, string $email, string $note ): array {
 		return array(
@@ -248,6 +249,7 @@ final class Emails {
 			'name'       => trim( $contact['first_name'] . ' ' . $contact['last_name'] ),
 			'first_name' => trim( (string) $contact['first_name'] ),
 			'note'       => $note,
+			'contact_id' => (int) $contact['id'],
 		);
 	}
 
@@ -359,18 +361,14 @@ final class Emails {
 			return self::url( $entity_key, $id, $about );
 		}
 
-		/* translators: 1: email address, 2: subject. */
-		$note = sprintf( __( 'Draft email to %1$s created in Gmail: %2$s', 'business-equip-crm' ), $recipient['email'], $result['subject'] );
-		if ( $result['attached'] ) {
-			/* translators: %s: list of invoice numbers. */
-			$note .= "\n" . sprintf( __( 'Invoices attached: %s', 'business-equip-crm' ), implode( ', ', $result['attached'] ) );
+		if ( ! Interactions::record_draft( $recipient, (int) $organisation['id'], $result ) ) {
+			Notices::add( 'error', __( 'The draft was created in Gmail, but it could not be added to Interactions. Please add it there yourself.', 'business-equip-crm' ) );
 		}
-		Notes::insert( $entity_key, $id, $note );
 
 		Notices::add(
 			'success',
 			/* translators: %s: email address. */
-			sprintf( __( 'Draft to %s created in Gmail. It has not been sent: check it there and press Send.', 'business-equip-crm' ), $recipient['email'] ),
+			sprintf( __( 'Draft to %s created in Gmail. It has not been sent: check it there and press Send. It is in Interactions, marked as a draft.', 'business-equip-crm' ), $recipient['email'] ),
 			Gmail_Client::drafts_url(),
 			__( 'Open Gmail drafts', 'business-equip-crm' )
 		);
@@ -381,10 +379,10 @@ final class Emails {
 	/**
 	 * Check the form, collect the invoices and save the draft in Gmail.
 	 *
-	 * @param array{email: string, name: string, first_name: string, note: string}                                        $recipient    Recipient.
+	 * @param array{email: string, name: string, first_name: string, note: string, contact_id: int}                       $recipient    Recipient.
 	 * @param array<string, mixed>                                                                                        $organisation Organisation the email is about.
 	 * @param array{to: string, template: int, subject: string, body: string, invoices: array<int, string>, attach: bool} $values       Submitted values.
-	 * @return array{subject: string, attached: string[]}|\WP_Error Final subject and the numbers of the invoices attached.
+	 * @return array{subject: string, text: string, link: string, attached: string[]}|\WP_Error Final subject and text, link to it in Gmail, and the numbers of the invoices attached.
 	 */
 	private static function save_draft( array $recipient, array $organisation, array $values ) {
 		if ( ! Gmail_Client::is_connected() ) {
@@ -424,6 +422,8 @@ final class Emails {
 
 		return is_wp_error( $saved ) ? $saved : array(
 			'subject'  => $email['subject'],
+			'text'     => $email['text'],
+			'link'     => $saved,
 			'attached' => $files ? array_column( $account['invoices'], 'number' ) : array(),
 		);
 	}

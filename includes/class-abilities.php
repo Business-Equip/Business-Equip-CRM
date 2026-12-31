@@ -65,7 +65,7 @@ final class Abilities {
 			self::CATEGORY,
 			array(
 				'label'       => __( 'Business Equip CRM', 'business-equip-crm' ),
-				'description' => __( 'Search, read, create and edit organisations, contacts, projects, products, actions and notes in the Business Equip CRM.', 'business-equip-crm' ),
+				'description' => __( 'Search, read, create and edit organisations, contacts, projects, products, actions, interactions and notes in the Business Equip CRM.', 'business-equip-crm' ),
 			)
 		);
 	}
@@ -235,7 +235,7 @@ final class Abilities {
 
 		$definitions[ self::name( 'add-note' ) ] = self::definition(
 			__( 'Add a note', 'business-equip-crm' ),
-			__( 'Adds a note to any CRM record, for example a summary of a call or email.', 'business-equip-crm' ),
+			__( 'Adds a note to any CRM record. To record a call, email or meeting with a contact, create an interaction instead.', 'business-equip-crm' ),
 			array(
 				'type'                 => 'object',
 				'properties'           => array(

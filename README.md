@@ -1,6 +1,6 @@
 # Business Equip CRM
 
-A lightweight WordPress CRM plugin for Business Equip. It manages **Organisations, Contacts, Projects, Products, Actions, Notes and recorded time** from a single front-end shortcode, `[be_crm]`.
+A lightweight WordPress CRM plugin for Business Equip. It manages **Organisations, Contacts, Projects, Products, Actions, Interactions, Notes and recorded time** from a single front-end shortcode, `[be_crm]`.
 
 No build step is needed: upload the plugin folder and activate it.
 
@@ -36,15 +36,16 @@ The CRM page is automatically excluded from page caching and marked `noindex`.
 | Area | What you can do |
 | --- | --- |
 | Dashboard | Record counts, open actions (overdue highlighted, "Mark done" button), annual renewals due this month and next |
-| Organisations | Name, type, status, address, phone, email, hourly rate, links. Shows its contacts, projects, products, actions, time entries and notes. "Record time" and "Time report" buttons |
+| Organisations | Name, type, status, address, phone, email, hourly rate, links. Shows its contacts, projects, products, actions, interactions, time entries and notes. "Record time" and "Time report" buttons |
 | Contacts | Name, main organisation, job title, email, phone, mobile. Can be linked to any number of organisations, each with a role, an optional email and start and end dates, and whether they are its primary contact |
 | Projects | Name, organisation, contact, status, start/due dates, value, hourly rate (starts as the client's rate), GitHub repositories (one per line, shown as links), description, links. Shows its products, actions and time entries, the total time recorded and a "Record time" button. **Files** panel for uploading documents and images |
 | Products | Name, organisation, project, product type, platform, environment (PRD/STG/DEV), environment name, PHP version, WP version, live since, renewal price, billing cycle, renewal month (annual only), status, links. Shows its actions |
 | Actions | Title, organisation, optional project and/or product, assigned user, due date, priority, status, details, links. "Mark done" / "Reopen". Shows its time entries, the total time recorded and a "Record time" button |
+| Interactions | Emails, phone calls, video calls and meetings: date, type, inbound or outbound, organisation, contact, topic, details, links and files. Listed on the contact's and the organisation's page. Emails written in the CRM are added automatically |
 | Time | Time entries: date, time spent, organisation (the client), optional project and/or action, work done, who it is recorded for, billable, invoiced. Time can be typed as `1:30`, `1.5`, `1h 30m` or `45m` |
 | Time reports | Time recorded in a day, week or month, by client and broken down by project and action, with total, billable and non-billable time in hours and minutes and in decimal hours. Filter by client, person and billable; optionally list each entry; print or download as CSV for invoicing |
 | Notes | Add and delete notes on any record |
-| Links | Any number of web addresses on organisations, contacts, projects, products and actions. Each has a link type (Website, LinkedIn, Xero Account and so on), or Other with a free-text name |
+| Links | Any number of web addresses on organisations, contacts, projects, products, actions and interactions. Each has a link type (Website, LinkedIn, Xero Account and so on), or Other with a free-text name |
 | Settings | Add, rename, reorder and deactivate product types, platforms and link types, and choose which records each link type can be used on. AI access status and connection address |
 | Xero | Outstanding balance, overdue amount and all sales invoices on each organisation, read from your Xero account (see below) |
 | AI access | Claude and other AI assistants can search, read, create and edit records over MCP (see below) |
@@ -60,6 +61,14 @@ A contact has one **main organisation** and job title, and can be linked to as m
 - **Projects** can use any contact linked to the project's organisation, including through an ended role.
 - **Main organisation:** the contact's job title and their role there are kept in step, so changing one changes the other. To switch, press **Make main** beside another organisation on the contact's page: the job title changes to their role there, and the earlier organisation stays linked until you end or delete that role. Changing the organisation on the edit form does the same.
 - **Primary contact:** each organisation has one. Press **Make primary** beside a person on the organisation's page to choose or replace it. The same person can be primary at several organisations.
+
+## Recording interactions
+
+Press **Add interaction** on a contact's or organisation's page, or under **Interactions** in the menu. The date starts as today, and from a contact's page the contact and their main organisation are filled in; change the organisation if it was about another one they are linked to. Leave the contact empty only when it was with the organisation in general, such as its shared email address.
+
+- **Links:** paste the address of the email with the link type **Email**. Use any other type, or Other, for a recording or a shared document.
+- **Files:** choose them on the form, or add them later on the interaction's page.
+- **Emails written in the CRM** are added when the draft is created, with a link to it in Gmail. They are marked **(draft)**, because the CRM cannot see when a draft is sent. Press **Mark as sent** on the interaction once it has gone, or delete the interaction if you discard the draft. The list can be filtered by **Draft, not sent yet**.
 
 ## Recording time and invoicing
 
@@ -171,7 +180,7 @@ Press **Email** on an organisation or contact.
 - **Template:** pick one, or write your own. You can change the text before creating the draft.
 - **Outstanding invoices:** shown when the organisation is linked to Xero. These are approved invoices not fully paid, due or not, without those written off. Tick the ones to put in the statement and to attach.
 
-**Create draft in Gmail** saves the email in Gmail's Drafts and adds a note to the record. If anything goes wrong, such as an invoice that cannot be read from Xero, no draft is created and your text is kept.
+**Create draft in Gmail** saves the email in Gmail's Drafts and adds it to **Interactions** as a draft. If anything goes wrong, such as an invoice that cannot be read from Xero, no draft is created and your text is kept.
 
 Invoice PDFs come from Xero with its read-only access, one request each, and are not stored in the CRM. Up to 20 can be attached to one email.
 
@@ -192,7 +201,7 @@ Unused credit notes are taken off the total when all invoices are ticked. Gmail 
 
 ## AI access (MCP)
 
-An AI assistant such as Claude can work with the CRM through the [Model Context Protocol](https://modelcontextprotocol.io) (MCP). It can **search, read, create and edit** organisations, contacts, contact roles, projects, products, actions and time entries, add notes, and read the dashboard. It **cannot delete** anything.
+An AI assistant such as Claude can work with the CRM through the [Model Context Protocol](https://modelcontextprotocol.io) (MCP). It can **search, read, create and edit** organisations, contacts, contact roles, projects, products, actions, interactions and time entries, add notes, and read the dashboard. It **cannot delete** anything.
 
 The plugin registers its actions with the WordPress **Abilities API** (built into WordPress 6.9+), and the official **MCP Adapter** plugin turns them into MCP tools. The CRM adds its own MCP server with one tool per action, so the assistant sees them straight away.
 
@@ -204,7 +213,7 @@ The status of each part, and the connection address for your site, are shown on 
 | --- | --- |
 | `be-crm-describe-crm` | Record types, fields, allowed values, product types, platforms, link types and users (with IDs). The assistant should call this first. |
 | `be-crm-get-dashboard` | Record counts, next open actions (overdue first), annual renewals this month and next |
-| `be-crm-search-…` | Search organisations, contacts, contact roles, projects, products, actions or time entries, with exact-match filters, sorting and paging |
+| `be-crm-search-…` | Search organisations, contacts, contact roles, projects, products, actions, interactions or time entries, with exact-match filters, sorting and paging |
 | `be-crm-get-…` | One record with all its fields, its linked records and its notes |
 | `be-crm-create-…` | Create a record. The same validation as the CRM forms applies. |
 | `be-crm-update-…` | Change only the fields given. Each change is written as a note on the record, e.g. "Updated by AI assistant: Status: Open → Done". |
@@ -262,10 +271,10 @@ Every tool checks that the signed-in user has the `manage_be_crm` capability.
 
 Records are permanently deleted.
 
-- An **organisation** cannot be deleted while it still has linked contacts, projects, products, actions or time entries.
+- An **organisation** cannot be deleted while it still has linked contacts, projects, products, actions, interactions or time entries.
 - Deleting a **contact, project or product** unlinks it from the records that pointed to it (for example, actions under a deleted product stay, without the product, and time recorded on a deleted project or action stays with the client).
 - Deleting a **contact** also deletes its roles.
-- A record's **notes** are deleted with it, and a project's **files** too.
+- A record's **notes** are deleted with it, and the **files** of a project or interaction too.
 - A product type or platform that is in use cannot be deleted; untick "Active" to hide it instead.
 
 ## Uninstalling
@@ -283,6 +292,7 @@ define( 'BE_CRM_REMOVE_DATA', true );
 - **Hooks:**
   - `be_crm_saved` (`$entity_key, $id, $data`) and `be_crm_deleted` (`$entity_key, $id`) actions.
   - `be_crm_single_actions` and `be_crm_after_single` (`$entity, $record`) actions for adding to record pages.
+  - `be_crm_form_fields` (`$entity, $errors`) action for adding to the add and edit forms.
   - `be_crm_before_related` (`$entity, $record`) action for adding panels above a record's related records.
   - `be_crm_update_data` filter (`$data, $entity, $existing`) for adjusting an existing record's values before saving.
   - `be_crm_saved_url` filter (`$url, $entity, $id`) for where to go after saving a record.
@@ -294,7 +304,7 @@ define( 'BE_CRM_REMOVE_DATA', true );
 
 ## Data
 
-Custom tables (prefix `wp_be_crm_`): `organisations`, `contacts`, `contact_roles` (links contacts to organisations), `projects`, `products`, `actions`, `time_entries` (time stored as whole minutes), `notes`, `links`, `files`, `lookups`, `xero_documents` (a copy of figures from Xero), `xero_write_offs` (invoices written off in the CRM), `email_templates`. Uploaded files are kept in `wp-content/uploads/be-crm-files/` (random names, deny-all `.htaccess`) and served only to CRM users. On Nginx hosts such as WP Engine, ask the host to deny direct access to that folder as well.
+Custom tables (prefix `wp_be_crm_`): `organisations`, `contacts`, `contact_roles` (links contacts to organisations), `projects`, `products`, `actions`, `interactions`, `time_entries` (time stored as whole minutes), `notes`, `links`, `files`, `lookups`, `xero_documents` (a copy of figures from Xero), `xero_write_offs` (invoices written off in the CRM), `email_templates`. Uploaded files are kept in `wp-content/uploads/be-crm-files/` (random names, deny-all `.htaccess`) and served only to CRM users. On Nginx hosts such as WP Engine, ask the host to deny direct access to that folder as well.
 
 ## Development
 

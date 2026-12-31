@@ -542,6 +542,7 @@ body.be-crm-app {
 }
 
 .be-crm__field--textarea,
+.be-crm__field--files,
 .be-crm__field--links {
 	grid-column: 1 / -1;
 }
@@ -833,6 +834,10 @@ body.be-crm-app {
 
 .be-crm__file-form input[type="file"] {
 	flex: 1 1 260px;
+}
+
+.be-crm__file-form input[type="file"],
+.be-crm__field--files input[type="file"] {
 	padding: 0.4rem;
 	border: 1px dashed var(--be-crm-border);
 	border-radius: var(--be-crm-radius);

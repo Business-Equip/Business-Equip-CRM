@@ -91,6 +91,7 @@ final class Router {
 			'projects'      => __( 'Projects', 'business-equip-crm' ),
 			'products'      => __( 'Products', 'business-equip-crm' ),
 			'actions'       => __( 'Actions', 'business-equip-crm' ),
+			'interactions'  => __( 'Interactions', 'business-equip-crm' ),
 			'time_entries'  => __( 'Time', 'business-equip-crm' ),
 			'reports'       => __( 'Time reports', 'business-equip-crm' ),
 			'finance'       => __( 'Financial summary', 'business-equip-crm' ),

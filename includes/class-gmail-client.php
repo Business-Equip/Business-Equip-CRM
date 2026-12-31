@@ -239,7 +239,7 @@ final class Gmail_Client {
 	 * Save an email as a draft in the connected mailbox.
 	 *
 	 * @param string $message Whole email, in RFC 822 format.
-	 * @return true|\WP_Error
+	 * @return string|\WP_Error Link to the email in Gmail, or '' if Gmail did not say where it is.
 	 */
 	public static function create_draft( string $message ) {
 		$result = self::request( 'POST', self::DRAFTS_URL, $message );
@@ -247,7 +247,14 @@ final class Gmail_Client {
 			return $result;
 		}
 
-		return empty( $result['id'] ) ? self::failed( 200 ) : true;
+		if ( empty( $result['id'] ) ) {
+			return self::failed( 200 );
+		}
+
+		// The draft gets another ID when it is sent, so link to its conversation.
+		$thread = (string) ( $result['message']['threadId'] ?? '' );
+
+		return ctype_xdigit( $thread ) ? 'https://mail.google.com/mail/?authuser=' . rawurlencode( self::settings()['email'] ) . '#all/' . $thread : '';
 	}
 
 	/**

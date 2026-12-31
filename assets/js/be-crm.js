@@ -188,16 +188,35 @@
 	function initFileSize( root ) {
 		root.querySelectorAll( 'input[type="file"][data-max-size]' ).forEach( function ( input ) {
 			var max = parseInt( input.getAttribute( 'data-max-size' ), 10 );
+			// The files travel with the rest of the form, so leave some room for it.
+			var maxTotal = parseInt( input.getAttribute( 'data-max-total' ) || '0', 10 ) * 0.95;
 
 			input.addEventListener( 'change', function () {
+				var total = 0;
 				var tooBig = Array.prototype.filter.call( input.files, function ( file ) {
+					total += file.size;
 					return max > 0 && file.size > max;
 				} ).map( function ( file ) {
 					return file.name;
 				} );
+				var message = '';
 
-				input.setCustomValidity( tooBig.length ? 'Too large to upload: ' + tooBig.join( ', ' ) : '' );
+				if ( tooBig.length ) {
+					message = 'Too large to upload: ' + tooBig.join( ', ' );
+				} else if ( maxTotal > 0 && total > maxTotal ) {
+					message = 'These files are too large to upload together. Please add some of them later.';
+				}
+
+				input.setCustomValidity( message );
 				input.reportValidity();
+			} );
+
+			// Forms with novalidate would send them anyway, and everything typed would be lost.
+			input.form.addEventListener( 'submit', function ( event ) {
+				if ( input.validationMessage && input.validity.customError ) {
+					event.preventDefault();
+					input.reportValidity();
+				}
 			} );
 		} );
 	}

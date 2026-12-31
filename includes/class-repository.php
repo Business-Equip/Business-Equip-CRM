@@ -113,7 +113,7 @@ final class Repository {
 
 		$orderby  = $this->is_column( (string) $args['orderby'] ) ? (string) $args['orderby'] : 'id';
 		$order    = 'DESC' === strtoupper( (string) $args['order'] ) ? 'DESC' : 'ASC';
-		$sql      = "SELECT * FROM %i WHERE {$where} ORDER BY %i {$order}, id ASC";
+		$sql      = "SELECT * FROM %i WHERE {$where} ORDER BY %i {$order}, id {$order}";
 		$values[] = $orderby;
 
 		$per_page = max( 0, (int) $args['per_page'] );
